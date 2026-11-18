@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://j56kpmondcdo"
-path="res://.godot/imported/aurora.jpg-317e905db1c01f3a3d035c746deec954.ctex"
+uid="uid://r7txgpuf42cu"
+path="res://.godot/imported/abend.jpg-20340e8cd575e617ca276ca0727217b4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/loading/aurora.jpg"
-dest_files=["res://.godot/imported/aurora.jpg-317e905db1c01f3a3d035c746deec954.ctex"]
+source_file="res://assets/loading/abend.jpg"
+dest_files=["res://.godot/imported/abend.jpg-20340e8cd575e617ca276ca0727217b4.ctex"]
 
 [params]
 

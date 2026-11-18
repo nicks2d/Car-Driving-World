@@ -52,9 +52,10 @@ static func label(text: String, size: int, weight: String = "regular", color: Co
 
 
 ## Text in einer Zeile zeichnen. align: 0 = links, 0.5 = Mitte, 1 = rechts (bezogen auf pos.x).
-## pos.y ist die Grundlinie.
+## pos.y ist die Grundlinie. Der Text wird übersetzt (Lang.t; Texte ohne Eintrag wie Ortsnamen bleiben).
 static func draw_text(canvas: CanvasItem, text: String, pos: Vector2, size: int, weight: String,
 		color: Color, align: float = 0.0, spacing: int = 0) -> float:
+	text = Lang.t(text)
 	var f := font(weight, spacing)
 	var width := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	canvas.draw_string(f, Vector2(pos.x - width * align, pos.y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
@@ -63,7 +64,7 @@ static func draw_text(canvas: CanvasItem, text: String, pos: Vector2, size: int,
 
 ## Breite eines Texts
 static func text_width(text: String, size: int, weight: String) -> float:
-	return font(weight).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	return font(weight).get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 
 
 ## Abgerundetes Rechteck als StyleBox (für Knöpfe und Kästchen)

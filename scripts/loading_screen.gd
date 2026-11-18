@@ -3,7 +3,7 @@ extends ColorRect
 ## Ladebildschirm: Im Hintergrund wechseln Bilder aus dem Spiel (weich überblendet, langsam zoomend), unten
 ## ein Fortschrittsbalken mit dem echten Ladestand (setzt game.gd mit set_progress: Straßen, Gelände-Kacheln,
 ## Horizont, Automodell) und wechselnde Tipps zu Tasten und Funktionen (mit der aktuellen Tastenbelegung).
-## Die Bilder liegen in assets/loading/ (Fotos aus dem README: nur Autos mit CC-BY-Lizenz).
+## Die Bilder liegen in assets/loading/ (Fotos aus dem Spiel ohne HUD, nur Autos mit CC-BY-Lizenz).
 
 ## So lange bleibt ein Bild bzw. ein Tipp stehen (Sekunden), so lange dauert das Überblenden
 @export var image_seconds: float = 5.0
@@ -14,8 +14,8 @@ extends ColorRect
 ## So lange blendet der Ladebildschirm am Ende aus (Sekunden)
 @export var fade_out_seconds: float = 0.5
 
-const IMAGES: Array[String] = ["hero", "motorway", "rain", "rainbow", "tunnel", "waterfall", "winter", "village",
-	"aurora", "dam"]
+## Bilder ohne HUD (--nohud --traffic=0, nur Autos mit CC-BY-Lizenz), Befehle in docs/hud-menues.md
+const IMAGES: Array[String] = ["autobahn", "dorf", "regen", "winter", "polarlicht", "bruecke", "abend", "herbst"]
 ## Tipps: [Text mit {Aktion} für die Taste]
 const TIPS: Array[String] = [
 	"{cycle_camera} wechselt die Kamera: Verfolger, Cockpit und Ego-Sicht.",
@@ -176,7 +176,7 @@ func _draw_overlay(canvas: Control) -> void:
 
 ## {aktion} durch die Taste ersetzen, mit der sie gerade belegt ist
 func _tip_text(template: String) -> String:
-	var text := template
+	var text := Lang.t(template)
 	while text.contains("{"):
 		var a := text.find("{")
 		var b := text.find("}", a)

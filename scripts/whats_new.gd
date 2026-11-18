@@ -13,6 +13,7 @@ signal closed
 ## Speicherdatei (über SaveFiles: Versionsnummer, Umwandeln, kaputte Dateien)
 const SETTINGS_FILE := "einstellungen.cfg"
 const CHANGELOG_PATH := "res://CHANGELOG.md"
+const CHANGELOG_EN_PATH := "res://CHANGELOG.en.md"
 
 var is_open: bool = false
 var _text: RichTextLabel
@@ -80,7 +81,7 @@ func _input(event: InputEvent) -> void:
 
 func _fill() -> void:
 	var section := _changelog_section(version())
-	_title.text = "Version %s" % version()
+	_title.text = Lang.t("Version %s") % version()
 	if section.is_empty():
 		_text.text = "Keine Notizen zu dieser Version gefunden."
 		return
@@ -95,7 +96,7 @@ func _fill() -> void:
 ## Zeilen des Abschnitts „## VERSION …“ bis zum nächsten „## “
 static func _changelog_section(wanted: String) -> PackedStringArray:
 	var result := PackedStringArray()
-	var file := FileAccess.open(CHANGELOG_PATH, FileAccess.READ)
+	var file := FileAccess.open(CHANGELOG_EN_PATH if Lang.is_english() else CHANGELOG_PATH, FileAccess.READ)
 	if file == null:
 		return result
 	var inside := false

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bthd104kg68oi"
-path="res://.godot/imported/tunnel.jpg-6209e91dfcd595569192da956bc4b2a1.ctex"
+uid="uid://cleiqo21y7qa0"
+path="res://.godot/imported/polarlicht.jpg-d9af6dbd1b4339713d455c43f36d0560.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/loading/tunnel.jpg"
-dest_files=["res://.godot/imported/tunnel.jpg-6209e91dfcd595569192da956bc4b2a1.ctex"]
+source_file="res://assets/loading/polarlicht.jpg"
+dest_files=["res://.godot/imported/polarlicht.jpg-d9af6dbd1b4339713d455c43f36d0560.ctex"]
 
 [params]
 

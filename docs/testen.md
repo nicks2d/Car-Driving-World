@@ -125,7 +125,7 @@ einzelne Themen (Orte, Koordinaten) stehen in der jeweiligen Themen-Datei unter 
 - Testfahrer: `--bench` fährt mit dem Testfahrer (`DebugTools._drive_test_driver`, Ausgaben „Testfahrer: …“,
   `BENCH testfahrer`); das ist nicht der Autopilot aus dem Pausemenü (`--bench --autopilot`, früher `--chill`).
 - Oberfläche: `--loadshot=S` (Foto des Ladebildschirms nach S Sekunden), `--midfade=S` (Menü erst S Sekunden
-  vor dem Foto öffnen: mitten in der Animation), `--hints` (Tastenhilfe auch im Testlauf), `--whatsnew` (Fenster „Was ist neu“), z. B.
+  vor dem Foto öffnen: mitten in der Animation), `--hints` (Tastenhilfe auch im Testlauf), `--whatsnew` (Fenster „Was ist neu“), `--lang=en` (Englisch), `--tts` (Navi-Stimme im Testlauf), z. B.
   `--shot=hinweise --hints --wait=4` oder `--shot=menu_mitte --pause=0 --midfade=0.08`.
 
 ## Prüfwerkzeuge (`tools/`)

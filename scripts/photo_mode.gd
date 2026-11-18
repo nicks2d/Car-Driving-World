@@ -278,10 +278,10 @@ func _draw_panel() -> void:
 	var hour := day_night.time_of_day if day_night else 12.0
 	var minutes := roundi(hour * 60.0) % (24 * 60)
 	var columns := [
-		["BELICHTUNG  ↑ ↓", ("%+.1f EV" % (log(_exposure) / log(2.0))).replace(".", ",")],
+		["BELICHTUNG  ↑ ↓", ("+" if _exposure >= 1.0 else "") + Lang.t("%s EV") % Lang.number(log(_exposure) / log(2.0), 1)],
 		["TAGESZEIT  ← →", "%02d:%02d" % [floori(minutes / 60.0), minutes % 60]],
 		["SCHÄRFE  G", "Auf das Auto" if _focus else "Aus"],
-		["ZOOM  Mausrad", "%d mm" % roundi(_focal_length())],
+		["ZOOM  Mausrad", Lang.t("%d mm") % roundi(_focal_length())],
 	]
 	x += 28.0
 	for column: Array in columns:

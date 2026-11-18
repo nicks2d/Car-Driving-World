@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://3yv877846am4"
-path="res://.godot/imported/rainbow.jpg-8cdf06a89046f3fa0487a234b2492d17.ctex"
+uid="uid://dsccyy7ps7ll0"
+path="res://.godot/imported/autobahn.jpg-a8f90c742f8267e7a5af1fc56abd82af.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/loading/rainbow.jpg"
-dest_files=["res://.godot/imported/rainbow.jpg-8cdf06a89046f3fa0487a234b2492d17.ctex"]
+source_file="res://assets/loading/autobahn.jpg"
+dest_files=["res://.godot/imported/autobahn.jpg-a8f90c742f8267e7a5af1fc56abd82af.ctex"]
 
 [params]
 

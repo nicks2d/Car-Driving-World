@@ -27,6 +27,7 @@
 [ext_resource type="Script" path="res://scripts/key_hints.gd" id="97_hints"]
 [ext_resource type="Script" path="res://scripts/whats_new.gd" id="98_whatsnew"]
 [ext_resource type="Script" path="res://scripts/save_game.gd" id="99_savegame"]
+[ext_resource type="Script" path="res://scripts/nav_voice.gd" id="100_navvoice"]
 [ext_resource type="Texture2D" path="res://assets/textures/leafy_grass/leafy_grass_diff_1k.jpg" id="11_grass_a"]
 [ext_resource type="Texture2D" path="res://assets/textures/leafy_grass/leafy_grass_nor_gl_1k.jpg" id="12_grass_n"]
 [ext_resource type="Texture2D" path="res://assets/textures/forrest_ground_01/forrest_ground_01_diff_1k.jpg" id="13_dirt_a"]
@@ -716,3 +717,9 @@ car = NodePath("../Car")
 garage = NodePath("../Garage")
 day_night = NodePath("../DayNight")
 weather = NodePath("../Weather")
+
+[node name="NavVoice" type="Node" parent="." node_paths=PackedStringArray("navigation", "settings", "debug_tools")]
+script = ExtResource("100_navvoice")
+navigation = NodePath("../Navigation")
+settings = NodePath("../Settings")
+debug_tools = NodePath("../DebugTools")

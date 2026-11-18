@@ -86,7 +86,7 @@ func _timed_process(delta: float) -> void:
 	var info := "Ziel auf der Karte setzen"
 	if navigation and navigation.has_target and not navigation.route_points.is_empty():
 		var minutes := maxi(roundi(navigation.remaining_minutes()), 1)
-		var time := "%d min" % minutes if minutes < 60 else "%d h %02d min" % [floori(minutes / 60.0), minutes % 60]
+		var time := Lang.t("%d min") % minutes if minutes < 60 else Lang.t("%d h %02d min") % [floori(minutes / 60.0), minutes % 60]
 		info = "%s · %s" % [Navigation.format_distance(navigation.remaining_distance()), time]
 	if info != _info:
 		_info = info

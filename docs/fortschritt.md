@@ -93,3 +93,5 @@ erledigten Aufgaben in der Reihenfolge, in der sie gebaut wurden.
   in „Autopilot“ umbenannt, Benchmark-Fahrer im Code „Testfahrer“
 - [x] Teil 3 (18.11.): Spielstand beim Beenden und alle 3 Minuten, Weiterspielen am gleichen Ort, „Am Startpunkt neu
   beginnen“, alle Speicherdateien mit Versionsnummer, Umwandlung von 1.0, kaputte Dateien gesichert und ersetzt
+- [x] Teil 4 (18.11.): Englische Version (Sprachschalter, beim ersten Start nach System; 338 Texte; Welt bleibt
+  deutsch), Navi-Sprachansagen mit der Systemstimme, englischer Changelog, neue Ladebilder ohne HUD

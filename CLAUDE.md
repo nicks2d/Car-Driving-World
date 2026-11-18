@@ -58,6 +58,7 @@ Als Mac-App heißt das Spiel „Car Driving World“.
 
 ```
 scenes/   .tscn-Szenen (main.tscn, car.tscn, …)     cars/    Auto-Profile (*.tres)
+translations/  texte.csv (Deutsch als Schlüssel, Englisch daneben)
 scripts/  .gd-Skripte, eins pro Aufgabe              tools/   Prüf- und Mess-Werkzeuge, Build
 shaders/  .gdshader-Dateien                          docs/    Technik-Notizen, README-Bilder
 assets/   models/ (nicht im Repo), textures/, hdri/, icon/, CREDITS.md (Quelle + Lizenz)
@@ -80,7 +81,7 @@ bis dahin Platzhalter. Automodelle liegen wegen ihrer Lizenzen nie im Repo
 | Fahrphysik, Profile, Modelle, Licht, Sound-Mix, Kennzeichen, Prüfstand, Cockpit, Rücklauf | `docs/autos.md` |
 | KI-Verkehr, Tempolimits, Schilder, Tempomat, Rennen | `docs/verkehr.md` |
 | Wetter, Jahreszeiten, Himmel, Mond, Polarlicht, Wolkenschatten | `docs/wetter-himmel.md` |
-| HUD, alle Tasten, Garage, Karte/Navi, Entdecker-Karte, Fotomodus, Autopilot, Einstellungen | `docs/hud-menues.md` |
+| HUD, alle Tasten, Garage, Karte/Navi, Entdecker-Karte, Fotomodus, Autopilot, Einstellungen, Sprache | `docs/hud-menues.md` |
 | FPS messen, Qualitätsstufen, Messungen | `docs/leistung.md` |
 | Testbefehle, Testlauf, Prüfwerkzeuge | `docs/testen.md` |
 | Mac-App bauen, Speicherdateien und Spielstand, Version und Changelog, Logo, README-Bilder | `docs/mac-app.md` |
@@ -141,4 +142,5 @@ Alle Argumente im Kopf von `scripts/debug_tools.gd`, mehr in `docs/testen.md`.
 - [x] Start ohne Hänger: Lade-Wächter mit Bericht und Selbsthilfe, Balken und Start aus derselben Rechnung,
   Shader-Vorbereitung sichtbar, Start meist 3–6 s (Details `docs/leistung.md`)
 - [x] Ego-Sicht mit Spiegelglas ohne Kamerabild · „Chill-Modus“ heißt jetzt „Autopilot“ (Test-Autopilot im Code:
-  „Testfahrer“) · Spielstand (Weiterspielen nach Neustart, alle 3 min), Speicherdateien mit Versionen und Umwandlung
+  „Testfahrer“) · Spielstand (Weiterspielen nach Neustart, alle 3 min), Speicherdateien mit Versionen und Umwandlung ·
+  Englische Version (Sprachschalter, Navi-Sprachansagen, Welt bleibt deutsch)

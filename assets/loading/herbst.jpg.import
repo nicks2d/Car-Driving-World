@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://btl0saqb7e10r"
-path="res://.godot/imported/rain.jpg-6be95580bb303cade24a91236b517e25.ctex"
+uid="uid://nf3j0moes8xq"
+path="res://.godot/imported/herbst.jpg-2b3435585922c43d6af72760ec9d4795.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/loading/rain.jpg"
-dest_files=["res://.godot/imported/rain.jpg-6be95580bb303cade24a91236b517e25.ctex"]
+source_file="res://assets/loading/herbst.jpg"
+dest_files=["res://.godot/imported/herbst.jpg-2b3435585922c43d6af72760ec9d4795.ctex"]
 
 [params]
 

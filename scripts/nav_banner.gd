@@ -1,3 +1,4 @@
+class_name NavBanner
 extends Control
 ## Navi-Karte oben in der Mitte (Entwurf „Glas“): links ein Feld in Akzentfarbe mit dem
 ## Abbiege-Pfeil, daneben die Entfernung groß und die Anweisung, darunter „Danach …“,
@@ -41,12 +42,12 @@ func _process(_delta: float) -> void:
 		else:
 			_distance_text = Navigation.format_distance(distance)
 		# Eigene Ansage (Auffahrt, Ausfahrt) oder normale Abbiegung
-		_action_text = turn["text"] if turn["text"] != "" else _action(_direction)
+		_action_text = turn["text"] if turn["text"] != "" else action_text(_direction)
 		var after := navigation.turn_after_next()
 		if after.is_empty() or after["direction"] == 0:
-			_after_text = "Danach %s bis zum Ziel" % Navigation.format_distance(after.get("distance", 0.0))
+			_after_text = Lang.t("Danach %s bis zum Ziel") % Navigation.format_distance(after.get("distance", 0.0))
 		else:
-			_after_text = "Danach %s geradeaus" % Navigation.format_distance(after["distance"])
+			_after_text = Lang.t("Danach %s geradeaus") % Navigation.format_distance(after["distance"])
 		# Bei Ausfahrten steht der Ortsname davor: „Tannbach · Danach …“
 		if turn["detail"] != "":
 			_after_text = "%s · %s" % [turn["detail"], _after_text]
@@ -57,15 +58,17 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 
 
-func _action(direction: int) -> String:
-	var side := "links" if direction > 0 else "rechts"
+## Anweisung als ganzer Satz (im Englischen ist die Wortstellung anders: „turn slightly left“), auch für die
+## Sprachansage (NavVoice)
+static func action_text(direction: int) -> String:
+	var left := direction > 0
 	match absi(direction):
 		1:
-			return "leicht " + side
+			return "leicht links" if left else "leicht rechts"
 		2:
-			return side + " abbiegen"
+			return "links abbiegen" if left else "rechts abbiegen"
 		3:
-			return "scharf " + side
+			return "scharf links" if left else "scharf rechts"
 	return "geradeaus"
 
 

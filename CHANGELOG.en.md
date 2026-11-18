@@ -1,0 +1,86 @@
+# Changelog
+
+All notable changes to **Car Driving World** (project "Endlose Welt"). The German version is
+[CHANGELOG.md](CHANGELOG.md); the versions before 1.0 are a rough summary of the Git history.
+
+## 1.0.0 – 2026-11-17
+
+### New
+- **Loading screen** with changing pictures from the game, the real loading progress (roads, terrain, distant
+  view, car) and tips about keys and features.
+- **Soft animations** in the pause menu, garage, map, photo mode and HUD; notifications stack without overlapping.
+- **Key hints**: when you stop, at rest areas, viewpoints and on the dyno the right keys appear at the bottom of the
+  screen (can be switched off under Settings > Game).
+- **Cockpit and first-person view** (Tab) with a turning steering wheel, instrument cluster and rear-view mirrors.
+- **Rewind** (hold Backspace, up to 10 seconds, traffic included) and a **2WD mode** for the M5 (U).
+- **Right of way at junctions**: signs, stop lines, AI cars wait; traffic follows the time of day with rush hours
+  and queues.
+- **Long tunnels** with emergency call niches, escape route signs, jet fans, breakdown bays and a name at the portal.
+- **Trees in three levels of detail** with soft transitions, groves, clearings, reeds and stones along the shores.
+- Raindrops, snow and ice on the car, a soft shadow under every car.
+- Indicators in the lamp glass, a welcome light when the engine starts, headlights with a cut-off line.
+- A **"What's new"** window after every update, the version number in the pause menu.
+
+### Improved
+- Camera on a spring, the body pitches and rolls, crashes with sparks and scraping.
+- Engine sound at 48 kHz with a limiter, quieter during announcements, reverb that matches the surroundings.
+- Crests and dips are rounded off: even at 250 km/h the car no longer takes off.
+- Rock without visible repetition, grass along the verge, tyre tracks and patches in the asphalt.
+- Fewer stutters while streaming the world, shaders are prepared while the game loads.
+
+## 0.9 – 2026-11-05 to 11-13
+
+- New garage cars: BMW M4 CSL, Mercedes SL 65 AMG and C 63 AMG Black Series.
+- Traffic with real models, rest areas with a petrol station, car and lorry parking.
+- Speed limits with signs, adaptive cruise control, races by flashing the headlights.
+- Windows down, number plates, puddles, autumn leaves.
+- Workshop with a dyno.
+- Dams with reservoirs, waterfalls, arch and suspension bridges, life at the lakes.
+- Moon phases, shooting stars, light pollution.
+- Explorer map with fog and a collection of places, autopilot with a cinematic camera (called "Chill-Modus" until
+  1.0).
+- Mac app "Car Driving World" with its own icon and splash screen, README in English.
+- Automatic test drive and world checker; many road and tunnel bugs fixed, reset to safe spots.
+
+## 0.8 – 2026-10-23 to 10-27
+
+- Weather and seasons: rain with reflections, valley fog, snow, thunderstorms, autumn and winter.
+- Tunnels with lights, portals, reverb and eye adaptation.
+- Glass HUD, new garage in the world.
+- Motorways without a speed limit, with junctions and rest areas.
+- Viewpoints and photo mode, pops and bangs with flames, turbo with blow-off valve.
+- Rainbow, cloud shadows, northern lights.
+- Grip levels, calmer steering, indicators, hazard lights and horn.
+
+## 0.7 – 2026-10-23: Garage and navigation
+
+- Five cars with their own driving values, garage with a showroom.
+- Minimap with navigation, full map (M) with route and turn directions.
+
+## 0.6 – 2026-10-27: Villages and traffic
+
+- Villages with houses, gardens, street lamps and town signs.
+- AI traffic on country roads and motorways.
+
+## 0.5 – 2026-10-27: Menu and settings
+
+- Pause menu, settings with five tabs, quality presets from Low to Ultra, remappable keys.
+
+## 0.4 – 2026-10-23: BMW M2
+
+- BMW M2 Competition with a torque curve, 7-speed automatic, lights, tyre marks, smoke and engine sound.
+
+## 0.3 – 2026-10-22 to 10-23: Water and nature
+
+- Rivers, lakes, water shader and bridges.
+- Forests, bushes, rocks and grass.
+
+## 0.2 – 2026-10-21 to 10-23: Sky and roads
+
+- Sky, day and night, light, fog and shadows.
+- Procedural road network with hairpin bends, junctions, embankments and crash barriers.
+
+## 0.1 – 2026-10-21: Basics
+
+- Car with driving physics, chase camera and speedometer.
+- Endless procedural terrain with a horizon ring (same seed, same world).

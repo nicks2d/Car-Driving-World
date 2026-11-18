@@ -330,7 +330,7 @@ func _discover(key: Vector3i, segment: RoadSegment) -> void:
 func _announce(cell: Vector2i) -> void:
 	_save()
 	var counts := region_counts(cell)
-	Toasts.post(get_tree(), "view", "Aussichtspunkt entdeckt", "%d von %d in dieser Gegend" % [counts[0], counts[1]],
+	Toasts.post(get_tree(), "view", "Aussichtspunkt entdeckt", Lang.t("%d von %d in dieser Gegend") % [counts[0], counts[1]],
 		"P", "Foto")
 	_update_map_spots()
 
@@ -389,7 +389,7 @@ func fill_collection(list: VBoxContainer) -> void:
 		list.add_child(UiStyle.label("Noch keine Aussichtspunkte entdeckt. Halte an einem an (Schild „Aussichtspunkt“).",
 			15, "regular", UiStyle.TEXT_DIM))
 		return
-	var count_text := "1 Aussichtspunkt entdeckt" if _found.size() == 1 else "%d Aussichtspunkte entdeckt" % _found.size()
+	var count_text := "1 Aussichtspunkt entdeckt" if _found.size() == 1 else Lang.t("%d Aussichtspunkte entdeckt") % _found.size()
 	list.add_child(UiStyle.label(count_text, 15, "medium", UiStyle.TEXT_DIM))
 	var ids := _found.keys()
 	ids.sort_custom(func(a: String, b: String) -> bool: return _found[a]["time"] > _found[b]["time"])
@@ -398,7 +398,7 @@ func fill_collection(list: VBoxContainer) -> void:
 		var date := Time.get_datetime_dict_from_unix_time(int(spot["time"]))
 		var texture := thumbnail(spot["photo"])
 		var photo_text := "Foto gemacht" if texture else "Noch kein Foto (P drücken)"
-		list.add_child(collection_row(spot["name"], "Entdeckt am %d.%d.%d · %s" % [date.day, date.month, date.year,
+		list.add_child(collection_row(spot["name"], Lang.t("Entdeckt am %d.%d.%d · %s") % [date.day, date.month, date.year,
 			photo_text], texture))
 
 

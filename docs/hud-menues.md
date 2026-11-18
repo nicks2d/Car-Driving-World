@@ -38,8 +38,13 @@
 
 ## Ladebildschirm
 
-- `loading_screen.gd` (Knoten Loading/LoadingScreen, Ebene 40): Bilder aus `assets/loading/` (Fotos aus
-  dem README, nur Autos mit CC-BY-Lizenz) wechseln alle 5 s mit 1,2 s Überblendung und langsamem Zoom
+- `loading_screen.gd` (Knoten Loading/LoadingScreen, Ebene 40): Bilder aus `assets/loading/` (Fotos ohne HUD,
+  nur CC-BY-Autos, kein Verkehr: `--nohud --traffic=0 --wait=4` plus autobahn `--car=e92 --highway --season=autumn
+  --time=16.5`, dorf `--car=e30 --pos=-660,459 --heading=103 --time=22`, regen `--car=f90 --weather=rain --time=17
+  --pos=2400,4180`, winter `--car=m4csl --season=winter --time=11 --pos=-3634,-2690`, polarlicht `--car=e92
+  --season=winter --time=23 --heading=180 --aurora`, bruecke `--car=m4csl --pos=-10183,-9442 --cam=-10183,-10100,30
+  --lookat=-10183,-9442,35`, abend `--car=e30 --time=19.2 --pos=3783,-3219`, herbst `--car=m4csl --season=autumn
+  --time=10 --pos=-13762,-9799`; `--nohud` blendet auch Meldungen aus) wechseln alle 5 s mit 1,2 s Überblendung und langsamem Zoom
   (1,0 → 1,08), unten Titel, ein Tipp alle 4,5 s (15 Tipps, Tasten mit der aktuellen Belegung über
   `GameSettings.action_key`) und ein Fortschrittsbalken mit Prozent und Status.
 - Ladestand (`game.gd` → `_update_loading`): 40 % Straßen rund um den Start
@@ -214,3 +219,31 @@
   Tunnel-Bus mit Hall), Umgebung (Regen, Wind, Donner), Musik (vorbereitet, noch keine Musik).
   Spiel: HUD-Farbe, Sportauspuff, km/h oder mph (Tacho), automatisches Wetter, Tageslänge,
   Tastenhilfe.
+
+## Sprache: Deutsch und Englisch (Teil 4, 18.11.)
+
+- Einstellungen > Anzeige > Sprache (`anzeige/sprache`, „de“/„en“). Beim ersten Start nach der Systemsprache
+  (`Lang.system_language`), danach gespeichert; „Zurücksetzen“ behält sie. Testläufe sind Deutsch, `--lang=en`
+  Englisch.
+- Übersetzung über Godot (TranslationServer): `translations/texte.csv`, Spalte 1 der deutsche Text als Schlüssel,
+  Spalte „en“ (338 Einträge; Godot macht daraus `texte.en.translation`, eingetragen unter
+  `internationalization/locale/translations`). Neue Texte: Zeile in der CSV ergänzen, dann `--import`.
+- Regeln im Code (`scripts/lang.gd`): Beschriftungen und Knöpfe übersetzt Godot von selbst (Text = Schlüssel).
+  `UiStyle.draw_text`/`text_width` übersetzen gezeichnete Texte (Toasts, HUD, Tastenhilfe, Ladebildschirm).
+  Texte mit Zahlen: erst die Vorlage übersetzen, dann einsetzen (`Lang.t("%d PS") % ps`). Zahlen mit
+  `Lang.number(wert, stellen)` (1.530 / 4,4 bzw. 1,530 / 4.4). Ganze Sätze statt Wortteile (Navi:
+  „links abbiegen“ → „turn left“, nicht „links“ + „abbiegen“). Beim Wechsel: Godot schickt
+  `NOTIFICATION_TRANSLATION_CHANGED`; Garage (Credits, Karten), Pausemenü (Versionsknopf, offener Reiter) setzen
+  zusammengesetzte Texte neu.
+- Die Welt bleibt deutsch: Straßen, Gelände, Wasser, Gras und Horizont haben `auto_translate_mode = DISABLED`
+  (game.gd), Ortsnamen, Schilder, Tunnelnamen, Namen von Aussichtspunkten und Talsperren werden nie übersetzt.
+- „Was ist neu“ liest auf Englisch `CHANGELOG.en.md` (kommt per `include_filter` mit in die App).
+- Lange englische Texte: Segment-Knöpfe in Garage und Einstellungen schneiden mit „…“ ab, statt die Zeile zu
+  verbreitern (`clip_text`). Geprüft mit Fotos auf Englisch: Pausemenü, alle Einstellungs-Reiter, Garage, HUD mit
+  Navi und Tastenhilfe, Ladebildschirm, Karte, Fotomodus, „What's new“.
+- Navi-Sprachansagen (`scripts/nav_voice.gd`, `NavVoice`): Systemstimme (macOS Anna bzw. Samantha, Spaß-Stimmen
+  ausgeschlossen) bei 400 m („In 400 Metern links abbiegen“) und 80 m („Jetzt links abbiegen“) und bei der
+  Ankunft. Einstellungen > Audio > Navi-Sprachansagen (`audio/navi_stimme`, an). Braucht
+  `audio/general/text_to_speech=true`. Lautstärke folgt „Gesamt“ (die Systemstimme läuft nicht über die Busse
+  des Spiels). In Testläufen still, außer mit `--tts`.
+

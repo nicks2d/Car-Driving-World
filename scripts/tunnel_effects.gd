@@ -105,8 +105,8 @@ func _process(delta: float) -> void:
 		var ahead := roads.tunnel_ahead(car.global_position, car.global_basis.z, announce_distance)
 		if not ahead.is_empty() and not _announced.has(ahead["id"]):
 			_announced[ahead["id"]] = true
-			Toasts.post(get_tree(), "tunnel", "Tunnel in %s" % Navigation.format_distance(ahead["distance"]),
-				"Länge %s · Licht geht automatisch an" % Navigation.format_distance(ahead["length"]))
+			Toasts.post(get_tree(), "tunnel", Lang.t("Tunnel in %s") % Navigation.format_distance(ahead["distance"]),
+				Lang.t("Länge %s · Licht geht automatisch an") % Navigation.format_distance(ahead["length"]))
 
 
 ## Die echten Lichter an die Lampen setzen, die dem Auto am nächsten sind

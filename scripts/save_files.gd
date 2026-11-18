@@ -20,7 +20,7 @@ extends RefCounted
 const VERSIONS := {"einstellungen.cfg": 2, "orte.cfg": 2, "aussichtspunkte.cfg": 2, "spielstand.cfg": 1,
 	"karte": 2, "fotos": 2}
 
-## Meldungen über kaputte Dateien (game.gd zeigt sie nach dem Laden als Toast)
+## Kaputte Dateien, die ersetzt wurden (Dateinamen; game.gd zeigt sie nach dem Laden als Toast)
 static var problems: Array[String] = []
 static var _base: String = ""
 static var _checked: Dictionary = {}
@@ -117,7 +117,7 @@ static func load_image(file: String) -> Image:
 		var broken := file.get_base_dir().path_join("kaputt")
 		DirAccess.make_dir_recursive_absolute(broken)
 		DirAccess.rename_absolute(file, broken.path_join(file.get_file()))
-		problems.append("Ein Bild (%s) war beschädigt und wurde beiseitegelegt." % file.get_file())
+		problems.append(file.get_file())
 	return null
 
 
@@ -152,8 +152,8 @@ static func _set_aside(file_name: String, error: Error) -> void:
 	push_warning("Speicher: %s ließ sich nicht lesen (%s)" % [file_name, error_string(error)])
 	if can_save():
 		DirAccess.rename_absolute(path(file_name), path(broken))
-		problems.append("„%s“ war beschädigt. Gesichert als „%s“, es geht mit einer neuen Datei weiter." % [
-			file_name, broken])
+		problems.append(file_name)
+		print("Speicher: %s war beschädigt, gesichert als %s, es geht mit einer neuen Datei weiter" % [file_name, broken])
 
 
 static func _write(config: ConfigFile, file_name: String) -> void:

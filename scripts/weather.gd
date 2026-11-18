@@ -292,7 +292,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var next := mode + 1 if mode < Kind.size() - 1 else -1
 		set_mode(next, false)
 		if mode < 0:
-			Toasts.post(get_tree(), "cloud", "Wetter: Automatisch", "Wechselt alle paar Minuten, gerade %s" % KIND_NAMES[kind])
+			Toasts.post(get_tree(), "cloud", "Wetter: Automatisch", Lang.t("Wechselt alle paar Minuten, gerade %s") % Lang.t(KIND_NAMES[kind]))
 		else:
 			_announce_weather()
 		get_viewport().set_input_as_handled()

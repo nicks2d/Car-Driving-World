@@ -158,7 +158,7 @@ func _timed_process(delta: float) -> void:
 		message = "Ziel erreicht"
 		message_timer = 4.0
 		var average := _trip_distance / maxf(_trip_seconds, 1.0) * 3.6
-		Toasts.post(get_tree(), "check", "Ziel erreicht", "%s in %d:%02d min · Ø %d km/h" % [
+		Toasts.post(get_tree(), "check", "Ziel erreicht", Lang.t("%s in %d:%02d min · Ø %d km/h") % [
 			format_distance(_trip_distance), floori(_trip_seconds / 60.0), int(_trip_seconds) % 60, roundi(average)])
 		clear_target()
 		arrived.emit()
@@ -200,7 +200,7 @@ static func format_distance(meters: float) -> String:
 		return "%d m" % (roundi(meters / 10.0) * 10)
 	if meters < 1000.0:
 		return "%d m" % (roundi(meters / 50.0) * 50)
-	return ("%.1f km" % (meters / 1000.0)).replace(".", ",")
+	return Lang.t("%s km") % Lang.number(meters / 1000.0, 1)
 
 
 ## Fortschritt: welcher Routenpunkt ist dem Auto am nächsten? (nur ein Stück voraus suchen)
@@ -741,7 +741,7 @@ func _joint_turn(index: int, after: Array) -> Array:
 		if RoadNetwork.is_interchange_key(key) and RoadNetwork.interchange_part(key) != 0:
 			if _is_exit(key):
 				var interchange := roads.highways.interchange_at(RoadNetwork.highway_axis(key), key.y, key.x)
-				return [index, -1, "Ausfahrt %d nehmen" % interchange["number"], interchange["name"]]
+				return [index, -1, Lang.t("Ausfahrt %d nehmen") % interchange["number"], interchange["name"]]
 			var onto := _turn_at(index)
 			return [index, onto if onto != 0 else -1, "Auf die Autobahn", ""]
 		if RoadNetwork.is_highway_key(key):

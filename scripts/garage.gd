@@ -87,6 +87,7 @@ var _drive_button: Button
 var _cards: Array[CarCard] = []
 var _brand_tabs: Array[Button] = []
 var _credits: Control
+var _credits_label: RichTextLabel
 var _collection: Control
 ## Liste in der Sammlung (füllt fill_collection)
 var collection_list: VBoxContainer
@@ -268,6 +269,18 @@ func open() -> void:
 	_credits.visible = false
 	_collection.visible = false
 	_refresh_all()
+
+
+func _notification(what: int) -> void:
+	# Sprache gewechselt: Beschriftungen übersetzt Godot selbst, zusammengesetzte Texte hier neu
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _credits_label:
+		_credits_label.text = _credits_text()
+		for i in _cards.size():
+			if _cards[i]:
+				_cards[i].subtitle = Lang.t("%d · %d PS") % [cars[i].year, cars[i].power_ps]
+				_cards[i].queue_redraw()
+		if is_open:
+			_refresh_all()
 
 
 ## Spielstand: dieses Auto mit diesem Lack nehmen (nur, wenn sein Modell da ist)
@@ -630,12 +643,12 @@ func _fill_bars(p: CarProfile) -> void:
 			best_sprint = minf(best_sprint, other.measured_0_100)
 	var sprint := p.measured_0_100
 	var rows := [
-		["Leistung", "%d PS" % p.power_ps, p.power_ps / max_power],
-		["Drehmoment", "%d Nm" % roundi(p.max_torque_nm), p.max_torque_nm / max_torque],
-		["Gewicht", "%s kg · %s" % [_thousands(roundi(p.mass)), _short_drive(p)], p.mass / max_mass],
-		["0–100 km/h", ("%.1f s" % sprint).replace(".", ",") if sprint > 0.0 else "–",
+		["Leistung", Lang.t("%d PS") % p.power_ps, p.power_ps / max_power],
+		["Drehmoment", Lang.t("%d Nm") % roundi(p.max_torque_nm), p.max_torque_nm / max_torque],
+		["Gewicht", Lang.t("%s kg · %s") % [_thousands(roundi(p.mass)), _short_drive(p)], p.mass / max_mass],
+		["0–100 km/h", (Lang.number(sprint, 1) + " s") if sprint > 0.0 else "–",
 			best_sprint / sprint if sprint > 0.0 else 0.0],
-		["Spitze", "%d km/h" % roundi(_top_speed(p)), _top_speed(p) / max_top],
+		["Spitze", Lang.t("%d km/h") % roundi(_top_speed(p)), _top_speed(p) / max_top],
 	]
 	for i in rows.size():
 		(_bars[i][0] as Label).text = rows[i][0]
@@ -646,7 +659,7 @@ func _fill_bars(p: CarProfile) -> void:
 
 ## „Allrad (M xDrive, heckbetont)“ → „Allrad“
 func _short_drive(p: CarProfile) -> String:
-	return p.drive_text.get_slice(" (", 0)
+	return Lang.t(p.drive_text.get_slice(" (", 0))
 
 
 func _top_speed(p: CarProfile) -> float:
@@ -654,8 +667,7 @@ func _top_speed(p: CarProfile) -> float:
 
 
 func _thousands(value: int) -> String:
-	var text := str(value)
-	return text if text.length() <= 3 else text.substr(0, text.length() - 3) + "." + text.substr(text.length() - 3)
+	return Lang.number(value)
 
 
 func _fill_paint() -> void:
@@ -715,6 +727,7 @@ func _build_ui() -> void:
 	text.add_theme_font_size_override("normal_font_size", 15)
 	text.add_theme_font_size_override("bold_font_size", 15)
 	text.text = _credits_text()
+	_credits_label = text
 	_credits.get_meta("content").add_child(text)
 	_collection = _build_overlay("Sammlung")
 	var tabs := HBoxContainer.new()
@@ -739,7 +752,7 @@ func _build_ui() -> void:
 ## Credits: nur Modelle, die wirklich im Spiel sind (Garage, Verkehr, Tankstelle), dazu Schrift, Texturen, Engine
 func _credits_text() -> String:
 	var credits := "[b]Car Driving World %s[/b] · © 2026 Nick Aldinger\n\n" % WhatsNew.version()
-	credits += "Automodelle (von Sketchfab, für das Spiel verändert: skaliert, Räder getrennt, Teile ausgeblendet, eigene Materialien):\n\n"
+	credits += Lang.t("Automodelle (von Sketchfab, für das Spiel verändert: skaliert, Räder getrennt, Teile ausgeblendet, eigene Materialien):") + "\n\n"
 	for profile in cars:
 		if CarModel.is_available(profile):
 			credits += "[b]%s[/b] (%s)\n%s\n\n" % [profile.display_name, profile.subtitle, profile.credit]
@@ -749,12 +762,12 @@ func _credits_text() -> String:
 		if info.has("model") and ResourceLoader.exists(Traffic.MODEL_PATH % info["model"]):
 			others += "[b]%s[/b]\n%s\n\n" % [info["name"], info["credit"]]
 	if ResourceLoader.exists(RoadNetwork.STATION_MODEL):
-		others += "[b]Tankstelle[/b]\n%s\n\n" % RoadNetwork.STATION_CREDIT
+		others += "[b]%s[/b]\n%s\n\n" % [Lang.t("Tankstelle"), RoadNetwork.STATION_CREDIT]
 	if others != "":
-		credits += "Verkehr und Raststätte:\n\n" + others
-	credits += "Schrift: Inter von Rasmus Andersson und The Inter Project Authors (SIL Open Font License 1.1).\n"
-	credits += "Texturen: Poly Haven (CC0). Engine: Godot Engine (MIT-Lizenz), Physik Jolt (MIT).\n"
-	credits += "Alles andere (Welt, Straßen, Himmel, Klang): im Spiel selbst erzeugt."
+		credits += Lang.t("Verkehr und Raststätte:") + "\n\n" + others
+	credits += Lang.t("Schrift: Inter von Rasmus Andersson und The Inter Project Authors (SIL Open Font License 1.1).") + "\n"
+	credits += Lang.t("Texturen: Poly Haven (CC0). Engine: Godot Engine (MIT-Lizenz), Physik Jolt (MIT).") + "\n"
+	credits += Lang.t("Alles andere (Welt, Straßen, Himmel, Klang): im Spiel selbst erzeugt.")
 	return credits
 
 
@@ -926,7 +939,7 @@ func _build_cards() -> void:
 			var p := cars[i]
 			var card := CarCard.new()
 			card.title = p.display_name.trim_prefix("BMW ")
-			card.subtitle = "%d · %d PS" % [p.year, p.power_ps]
+			card.subtitle = Lang.t("%d · %d PS") % [p.year, p.power_ps]
 			card.available = CarModel.is_available(p)
 			# So schmal wie möglich, damit alle Autos einer Marke nebeneinander passen
 			card.custom_minimum_size.x = maxf(132.0, maxf(UiStyle.text_width(card.title, 18, "semibold"),
@@ -1003,6 +1016,9 @@ func _segmented(parent: Control, names: Array, on_pick: Callable) -> Array[Butto
 		button.text = names[i]
 		button.custom_minimum_size = Vector2(0.0, 38.0)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# Alle gleich breit; zu lange Texte (z. B. auf Englisch) enden mit „…“, statt die Zeile zu verbreitern
+		button.clip_text = true
+		button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		button.focus_mode = Control.FOCUS_NONE
 		button.add_theme_font_size_override("font_size", 15)
 		button.pressed.connect(on_pick.bind(i))
@@ -1063,8 +1079,8 @@ func open_dyno() -> void:
 ## Statistik der Lichthupe-Rennen (Race)
 func _show_races() -> void:
 	var stats := Race.statistics()
-	Toasts.post(get_tree(), "check", "Rennen: %d gewonnen, %d verloren" % [stats[0], stats[1]],
-		("%d abgebrochen · zuletzt %s" % [stats[2], stats[3]]) if stats[3] != "" else "Noch kein Rennen gefahren")
+	Toasts.post(get_tree(), "check", Lang.t("Rennen: %d gewonnen, %d verloren") % [stats[0], stats[1]],
+		(Lang.t("%d abgebrochen · zuletzt %s") % [stats[2], stats[3]]) if stats[3] != "" else "Noch kein Rennen gefahren")
 
 
 func _show_collection(page: int = -1) -> void:

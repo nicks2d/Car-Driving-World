@@ -68,7 +68,7 @@ func request_reset() -> void:
 	if cooldown_left > 0.0:
 		if not _blocked_shown:
 			_blocked_shown = true
-			Toasts.post(get_tree(), "warning", "Reset gesperrt", "In %d s wieder möglich" % ceili(cooldown_left))
+			Toasts.post(get_tree(), "warning", "Reset gesperrt", Lang.t("In %d s wieder möglich") % ceili(cooldown_left))
 		return
 	var ground := _ground_below(4.0)
 	var on_road := not ground.is_empty() and _is_road(ground["collider"])
@@ -78,10 +78,10 @@ func request_reset() -> void:
 		var yaw := atan2(forward.x, forward.z)
 		car.teleport(Transform3D(Basis(Vector3.UP, yaw), (ground["position"] as Vector3) + Vector3.UP * (drop_height + 0.4)))
 		cooldown_left = cooldown
-		Toasts.post(get_tree(), "check", "Aufgerichtet", "Nächster Reset in %d s" % roundi(cooldown))
+		Toasts.post(get_tree(), "check", "Aufgerichtet", Lang.t("Nächster Reset in %d s") % roundi(cooldown))
 		return
 	back_to_road()
-	Toasts.post(get_tree(), "pin", "Zurück auf die Straße", "Nächster Reset in %d s" % roundi(cooldown))
+	Toasts.post(get_tree(), "pin", "Zurück auf die Straße", Lang.t("Nächster Reset in %d s") % roundi(cooldown))
 
 
 ## Zurück auf die Straße: ein paar Meter vor die Stelle, an der das Auto sie verlassen hat

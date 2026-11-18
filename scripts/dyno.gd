@@ -135,7 +135,7 @@ class DynoChart extends Control:
 				best_nm = maxf(best_nm, nm)
 				best_ps = maxf(best_ps, nm * rpm * TAU / 60.0 / 1000.0 * 1.36)
 			draw_circle(Vector2(area.position.x + 18.0, y - 5.0), 5.0, run[1])
-			UiStyle.draw_text(self, "%s  ·  %d PS  ·  %d Nm" % [run[2], roundi(best_ps), roundi(best_nm)],
+			UiStyle.draw_text(self, Lang.t("%s  ·  %d PS  ·  %d Nm") % [run[2], roundi(best_ps), roundi(best_nm)],
 				Vector2(area.position.x + 32.0, y), 14, "semibold", UiStyle.TEXT)
 			y += 22.0
 		# Live-Messung als helle Punkte
@@ -262,8 +262,8 @@ func _process(delta: float) -> void:
 	for roller in _rollers:
 		roller.rotation.x = -_wheel_angle * p.wheel_radius / ROLLER_RADIUS
 	_fan.rotation.z += delta * (18.0 if _running else 3.0)
-	_screen.text = "%d /min\n%d PS" % [roundi(_rpm), roundi(_peak.x)]
-	_values.text = "Spitze  %d PS bei %d /min\n%d Nm bei %d /min" % [roundi(_peak.x), roundi(_peak.y),
+	_screen.text = Lang.t("%d /min\n%d PS") % [roundi(_rpm), roundi(_peak.x)]
+	_values.text = Lang.t("Spitze  %d PS bei %d /min\n%d Nm bei %d /min") % [roundi(_peak.x), roundi(_peak.y),
 		roundi(_peak.z), roundi(_peak.w)] if _peak.x > 0.0 else "Messlauf: Vollgas im 4. Gang\nvon 2.000 /min bis zum Begrenzer"
 	_move_camera(delta)
 	_chart.queue_redraw()

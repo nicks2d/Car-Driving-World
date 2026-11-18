@@ -84,13 +84,13 @@ func _process(_delta: float) -> void:
 	if not is_open:
 		return
 	_map.queue_redraw()
-	var text := "Linksklick Ziel setzen  ·  Rechtsklick Ziel löschen  ·  Mausrad zoomen  ·  Ziehen verschiebt  ·  M schließen"
+	var text := Lang.t("Linksklick Ziel setzen  ·  Rechtsklick Ziel löschen  ·  Mausrad zoomen  ·  Ziehen verschiebt  ·  M schließen")
 	if navigation.has_target and not navigation.route_points.is_empty():
-		text = "Ziel: %s · ca. %d min      " % [Navigation.format_distance(navigation.remaining_distance()),
+		text = Lang.t("Ziel: %s · ca. %d min      ") % [Navigation.format_distance(navigation.remaining_distance()),
 			maxi(roundi(navigation.remaining_minutes()), 1)] + text
-	text += "\nGestrichelt: noch nicht berechnete Verbindungen und Tunnel"
+	text += "\n" + Lang.t("Gestrichelt: noch nicht berechnete Verbindungen und Tunnel")
 	if exploration and exploration.enabled:
-		text += "  ·  Im Nebel: noch nicht entdeckt"
+		text += "  ·  " + Lang.t("Im Nebel: noch nicht entdeckt")
 	_info.text = text
 
 

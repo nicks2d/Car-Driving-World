@@ -90,7 +90,7 @@ func start(candidate: Traffic.TrafficCar) -> bool:
 		_had_target = navigation.has_target
 		_old_target = navigation.target
 		navigation.set_target(finish)
-	Toasts.post(get_tree(), "check", "Rennen gegen %s!" % opponent_name, "Ziel: %s" % finish_name)
+	Toasts.post(get_tree(), "check", Lang.t("Rennen gegen %s!") % opponent_name, Lang.t("Ziel: %s") % finish_name)
 	_panel.visible = true
 	return true
 
@@ -109,7 +109,8 @@ func _find_finish(c: Traffic.TrafficCar) -> bool:
 		if s_finish - c.s < min_length:
 			return false
 		finish = traffic.point_on_leg(c, s_finish)
-		finish_name = ("Ortsschild " + roads.highways.place_name(end_cell)) if reach > 0.0 else "nächste Kreuzung"
+		finish_name = (Lang.t("Ortsschild %s") % roads.highways.place_name(end_cell)) if reach > 0.0 \
+			else Lang.t("nächste Kreuzung")
 		return true
 	if leg.kind == Traffic.Kind.HIGHWAY:
 		var axis := RoadNetwork.highway_axis(leg.key)
@@ -125,7 +126,7 @@ func _find_finish(c: Traffic.TrafficCar) -> bool:
 			var to := point - c.position
 			if to.dot(c.forward) > min_length:
 				finish = point
-				finish_name = "Ausfahrt %d" % interchange["number"]
+				finish_name = Lang.t("Ausfahrt %d") % interchange["number"]
 				return true
 	return false
 
@@ -162,12 +163,12 @@ func _physics_process(delta: float) -> void:
 		var behind_left := opponent_left if player_first else player_left
 		var behind_speed := maxf(opponent.speed if player_first else speed, 5.0)
 		var margin := behind_left / behind_speed
-		_finish_race("gewonnen" if player_first else "verloren", "%s s Vorsprung" % ("%.1f" % margin).replace(".", ","))
+		_finish_race("gewonnen" if player_first else "verloren", Lang.t("%s s Vorsprung") % Lang.number(margin, 1))
 		return
 	if absf(lead) > give_up_distance:
-		_finish_race("gewonnen" if lead > 0.0 else "verloren", "%s abgehängt" % ("Gegner" if lead > 0.0 else "Du bist"))
+		_finish_race("gewonnen" if lead > 0.0 else "verloren", Lang.t("Gegner abgehängt") if lead > 0.0 else Lang.t("Du bist abgehängt"))
 		return
-	_label.text = "Rennen · %s · %s %d m · Ziel %d m" % [opponent_name, "vorne" if lead >= 0.0 else "hinten",
+	_label.text = Lang.t("Rennen · %s · %s %d m · Ziel %d m") % [opponent_name, Lang.t("vorne") if lead >= 0.0 else Lang.t("hinten"),
 		roundi(absf(lead)), roundi(player_left)]
 
 

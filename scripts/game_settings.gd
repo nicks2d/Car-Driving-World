@@ -45,9 +45,9 @@ const QUALITY_NAMES: Array[String] = ["niedrig", "mittel", "hoch", "ultra"]
 const DEFAULTS := {
 	"grafik": {"qualitaet": "hoch", "render_scale": 0.75, "sichtweite": 2000.0, "schatten": 2, "vegetation": 1.0,
 		"gras": 2, "ssao": true, "spiegelungen": true, "volumennebel": false, "wolkenschatten": true, "verkehr": 1.0},
-	"anzeige": {"vollbild": false, "aufloesung": "1280x720", "vsync": true, "fps_limit": 0, "fps_anzeige": false},
+	"anzeige": {"sprache": "", "vollbild": false, "aufloesung": "1280x720", "vsync": true, "fps_limit": 0, "fps_anzeige": false},
 	"steuerung": {"grip": "sport", "lenkung": 1.0, "tempolimit": true},
-	"audio": {"gesamt": 1.0, "motor": 1.0, "umgebung": 1.0, "musik": 0.8},
+	"audio": {"gesamt": 1.0, "motor": 1.0, "umgebung": 1.0, "musik": 0.8, "navi_stimme": true},
 	"spiel": {"einheit": "kmh", "tageslaenge": 10.0, "entdecker": true, "autopilot_zeit": 1, "tastenhilfe": true},
 }
 ## Einstellungen, die etwas neu bauen (verzögert anwenden)
@@ -82,7 +82,13 @@ func _ready() -> void:
 	_values = DEFAULTS.duplicate(true)
 	if not _testing:
 		_load()
+		# Erster Start: Sprache nach dem System wählen und merken
+		if _values["anzeige"]["sprache"] == "":
+			_values["anzeige"]["sprache"] = Lang.system_language()
+			_save()
 	else:
+		# Testläufe: Deutsch (vergleichbare Fotos), mit --lang=en Englisch
+		_values["anzeige"]["sprache"] = "en" if OS.get_cmdline_user_args().has("--lang=en") else "de"
 		if debug_tools.quality != "" and PRESETS.has(debug_tools.quality):
 			_values["grafik"]["qualitaet"] = debug_tools.quality
 			_values["grafik"].merge(PRESETS[debug_tools.quality], true)
@@ -128,7 +134,10 @@ func set_quality(quality: String) -> void:
 
 ## Einen Reiter auf die Standardwerte zurücksetzen
 func reset_section(section: String) -> void:
+	var language: String = _values["anzeige"]["sprache"]
 	_values[section] = DEFAULTS[section].duplicate(true)
+	# Die Sprache bleibt beim Zurücksetzen der Anzeige, wie sie ist
+	_values["anzeige"]["sprache"] = language
 	match section:
 		"steuerung":
 			InputMap.load_from_project_settings()
@@ -170,6 +179,9 @@ func _apply_all() -> void:
 func _apply(section: String, key: String) -> void:
 	var value: Variant = _values[section][key]
 	match key:
+		"sprache":
+			Lang.set_language(value)
+			changed.emit()
 		"tempolimit":
 			if cruise:
 				cruise.adopt_limits = value
@@ -295,7 +307,7 @@ static func key_name(code: int) -> String:
 		KEY_ENTER: "Eingabe", KEY_TAB: "Tab", KEY_BACKSPACE: "Rücktaste", KEY_UP: "↑", KEY_DOWN: "↓",
 		KEY_LEFT: "←", KEY_RIGHT: "→", KEY_META: "Cmd", KEY_CAPSLOCK: "Feststell"}
 	if names.has(code):
-		return names[code]
+		return Lang.t(names[code])
 	# Ohne Bildschirm (Welt-Prüfer, --headless) gibt es kein Tastatur-Layout: dann den einfachen Namen
 	if DisplayServer.get_name() == "headless":
 		return OS.get_keycode_string(code as Key)

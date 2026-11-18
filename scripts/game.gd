@@ -111,6 +111,10 @@ func _ready() -> void:
 		terrain.near_tree_distance = 0.0
 	if OS.get_cmdline_user_args().has("--noimpostor"):
 		terrain.use_impostors = false
+	# Die Welt bleibt deutsch (Ortsnamen, Schilder, Tunnelnamen): keine automatische Übersetzung darin
+	for world_node: Node in [roads, terrain, water, grass, horizon]:
+		if world_node:
+			world_node.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	terrain.start(world_gen, car, roads)
 	if debug_tools.stall_test:
 		_start_stall_test()
@@ -179,7 +183,8 @@ func _timed_process(delta: float) -> void:
 			debug_tools.on_world_ready(self)
 			# Kaputte Speicherdateien wurden ersetzt: Bescheid sagen
 			for problem in SaveFiles.problems:
-				Toasts.post(get_tree(), "warning", "Speicherdatei ersetzt", problem)
+				Toasts.post(get_tree(), "warning", "Speicherdatei ersetzt",
+					Lang.t("%s war beschädigt, Kopie gesichert") % problem)
 			SaveFiles.problems.clear()
 			if garage and not debug_tools.is_active():
 				garage.open()
@@ -231,11 +236,11 @@ func _update_loading(delta: float) -> void:
 		_note_time("auto")
 	var status := "Straßen werden geplant …"
 	if shader < 1.0:
-		status = "Grafik wird vorbereitet … %d %%" % roundi(shader * 100.0)
+		status = Lang.t("Grafik wird vorbereitet … %d %%") % roundi(shader * 100.0)
 		# Erster Start nach Installation oder Update: macOS übersetzt alle Grafik-Programme einmal (bis zu
 		# 1–2 Minuten), danach geht es in wenigen Sekunden
 		if _warmup.first_start:
-			status = "Erster Start: Grafik wird einmalig vorbereitet (bis zu 2 Minuten) … %d %%" % \
+			status = Lang.t("Erster Start: Grafik wird einmalig vorbereitet (bis zu 2 Minuten) … %d %%") % \
 				roundi(shader * 100.0)
 	if _car_on_road:
 		status = "Gelände, Bäume und Wasser werden erzeugt …"

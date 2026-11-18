@@ -38,6 +38,9 @@ var _quit_button: Button
 var _quit_armed: bool = false
 var _restart_button: Button
 var _restart_armed: bool = false
+var _version_button: Button
+## Sprache beim letzten Aufbau (Wechsel: Texte mit Zahlen neu)
+var _language: String = ""
 var _quality_buttons: Array[Button] = []
 var _quality_note: Label
 ## Tastenbelegung: Aktion, die auf eine Taste wartet (leer = keine)
@@ -215,7 +218,8 @@ func _build_main() -> void:
 	esc_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	footer.add_child(esc_hint)
 	var version_button := Button.new()
-	version_button.text = "Version %s · Was ist neu?" % WhatsNew.version()
+	_version_button = version_button
+	version_button.text = Lang.t("Version %s · Was ist neu?") % WhatsNew.version()
 	version_button.flat = true
 	version_button.focus_mode = Control.FOCUS_NONE
 	version_button.add_theme_font_override("font", UiStyle.font("medium"))
@@ -294,6 +298,12 @@ func _show_tab(index: int) -> void:
 
 
 func _on_settings_changed() -> void:
+	# Sprache gewechselt: Texte mit Zahlen neu setzen, offenen Reiter neu aufbauen
+	if Lang.current() != _language:
+		_language = Lang.current()
+		_version_button.text = Lang.t("Version %s · Was ist neu?") % WhatsNew.version()
+		if is_open and _settings_panel.visible:
+			_show_tab.call_deferred(_tab)
 	# Qualitätsstufe zeigt „Eigene“, sobald ein Regler davon abweicht
 	if _quality_buttons.is_empty() or _quality_note == null:
 		return
@@ -321,7 +331,7 @@ func _fill_graphics() -> void:
 	_slider_row("Render-Auflösung", "Anteil der Bildpunkte, MetalFX rechnet hoch", "grafik", "render_scale",
 		0.5, 1.0, 0.05, func(v: float) -> String: return "%d %%" % roundi(v * 100.0))
 	_slider_row("Sichtweite", "Wie weit Gelände in voller Form geladen wird", "grafik", "sichtweite",
-		1000.0, 3000.0, 100.0, func(v: float) -> String: return ("%.1f km" % (v / 1000.0)).replace(".", ","))
+		1000.0, 3000.0, 100.0, func(v: float) -> String: return Lang.t("%s km") % Lang.number(v / 1000.0, 1))
 	_choice_row("Schatten", "", "grafik", "schatten", ["Aus", "Niedrig", "Mittel", "Hoch"], [0, 1, 2, 3])
 	_slider_row("Vegetation", "Dichte der Bäume, Büsche und Felsen", "grafik", "vegetation",
 		0.4, 1.0, 0.1, func(v: float) -> String: return "%d %%" % roundi(v * 100.0))
@@ -335,6 +345,8 @@ func _fill_graphics() -> void:
 
 
 func _fill_display() -> void:
+	_choice_row("Sprache", "Menüs, HUD, Meldungen und Navi. Orte und Schilder bleiben deutsch.", "anzeige", "sprache",
+		["Deutsch", "English"], ["de", "en"])
 	_choice_row("Modus", "", "anzeige", "vollbild", ["Fenster", "Vollbild"], [false, true])
 	_choice_row("Auflösung (Fenster)", "Fenstergröße; im Vollbild gilt die des Bildschirms", "anzeige", "aufloesung",
 		["1280 × 720", "1600 × 900", "1920 × 1080", "2560 × 1440"], RESOLUTIONS)
@@ -356,7 +368,7 @@ func _fill_controls() -> void:
 	for entry: Array in GameSettings.ACTIONS:
 		var action: String = entry[0]
 		var twins := settings.duplicates_of(action)
-		var row := _row(entry[1], ("Doppelt belegt: " + ", ".join(PackedStringArray(twins))) if not twins.is_empty() else "",
+		var row := _row(entry[1], (Lang.t("Doppelt belegt:") + " " + ", ".join(PackedStringArray(twins.map(func(t: String) -> String: return Lang.t(t))))) if not twins.is_empty() else "",
 			not twins.is_empty())
 		var waiting := _waiting_action == action
 		var button := _outline_button("Taste drücken …" if waiting else GameSettings.key_name(settings.key_of(action)),
@@ -375,6 +387,8 @@ func _fill_audio() -> void:
 	_slider_row("Motor", "Motor, Reifen, Blinker, Hupe", "audio", "motor", 0.0, 1.0, 0.05, percent)
 	_slider_row("Umgebung", "Regen, Wind, Donner", "audio", "umgebung", 0.0, 1.0, 0.05, percent)
 	_slider_row("Musik", "Noch keine Musik im Spiel (vorbereitet)", "audio", "musik", 0.0, 1.0, 0.05, percent)
+	_toggle_row("Navi-Sprachansagen", "Die Stimme des Systems sagt Abbiegungen an (in der eingestellten Sprache)", "audio",
+		"navi_stimme")
 
 
 func _fill_game() -> void:
@@ -403,7 +417,7 @@ func _fill_game() -> void:
 			weather.set_mode(-1 if on else weather.kind, false))
 	weather_row.add_child(auto)
 	_slider_row("Tageslänge", "Echtzeit für 24 Stunden im Spiel", "spiel", "tageslaenge", 4.0, 60.0, 1.0,
-		func(v: float) -> String: return "%d min" % roundi(v))
+		func(v: float) -> String: return Lang.t("%d min") % roundi(v))
 	_choice_row("Autopilot: Zeitraffer", "So schnell vergeht die Zeit, während das Auto von selbst fährt", "spiel",
 		"autopilot_zeit", ["Normal", "4-fach", "12-fach"], [1, 4, 12])
 	_toggle_row("Entdecker-Karte", "Karte zeigt nur, wo du schon warst; der Rest liegt im Nebel", "spiel", "entdecker")
@@ -519,6 +533,9 @@ func _segmented(parent: Control, names: Array, on_pick: Callable) -> Array[Butto
 		button.text = names[i]
 		button.custom_minimum_size = Vector2(0.0, 38.0)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# Zu lange Texte (z. B. auf Englisch) enden mit „…“, statt die Zeile zu verbreitern
+		button.clip_text = true
+		button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		button.focus_mode = Control.FOCUS_NONE
 		button.add_theme_font_size_override("font_size", 15)
 		button.pressed.connect(on_pick.bind(i))

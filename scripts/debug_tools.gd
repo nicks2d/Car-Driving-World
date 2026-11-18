@@ -573,6 +573,9 @@ func on_world_ready(game: Node3D) -> void:
 		(camera as FollowCamera).set_view(FollowCamera.View.EGO if _view == "ego" else FollowCamera.View.COCKPIT)
 	if _no_hud and game.has_node("HUD"):
 		game.get_node("HUD").visible = false
+		# Auch Meldungen und Tastenhilfe weg (saubere Bilder, z. B. für den Ladebildschirm)
+		if game.has_node("Messages"):
+			game.get_node("Messages").visible = false
 	if _moon >= 0.0:
 		var day_night := game.get_node("DayNight") as DayNight
 		day_night.moon_age = _moon * DayNight.MOON_CYCLE

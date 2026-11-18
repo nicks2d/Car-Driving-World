@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://db3khhfyh3bwy"
-path="res://.godot/imported/dam.jpg-21996b9c0242cb333cef2e61c53f5889.ctex"
+uid="uid://c57r5i1701ki"
+path="res://.godot/imported/bruecke.jpg-ebe74ba20070fb4214b558a34461db25.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/loading/dam.jpg"
-dest_files=["res://.godot/imported/dam.jpg-21996b9c0242cb333cef2e61c53f5889.ctex"]
+source_file="res://assets/loading/bruecke.jpg"
+dest_files=["res://.godot/imported/bruecke.jpg-ebe74ba20070fb4214b558a34461db25.ctex"]
 
 [params]
 

@@ -148,7 +148,7 @@ func _handle_keys(delta: float, kmh: float) -> void:
 		elif kmh >= min_speed_kmh:
 			switch_on(kmh)
 		else:
-			Toasts.post(get_tree(), "clock", "Tempomat", "Erst ab %d km/h" % roundi(min_speed_kmh), "", "")
+			Toasts.post(get_tree(), "clock", "Tempomat", Lang.t("Erst ab %d km/h") % roundi(min_speed_kmh), "", "")
 	if Input.is_action_just_pressed("cruise_distance"):
 		gap_level = (gap_level + 1) % gaps.size()
 	if not active:

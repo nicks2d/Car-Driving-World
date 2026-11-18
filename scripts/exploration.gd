@@ -349,7 +349,7 @@ func _visit(id: String, cell: Vector2i, center: Vector2) -> void:
 	_places[id] = {"name": place, "time": Time.get_unix_time_from_system(), "x": center.x, "z": center.y, "photo": ""}
 	_save_places()
 	var count := _places.size()
-	Toasts.post(get_tree(), "pin", "Neuer Ort: %s" % place, ("1 Ort besucht" if count == 1 else "%d Orte besucht" % count),
+	Toasts.post(get_tree(), "pin", Lang.t("Neuer Ort: %s") % place, ("1 Ort besucht" if count == 1 else Lang.t("%d Orte besucht") % count),
 		"G", "Sammlung")
 	changed.emit()
 
@@ -382,12 +382,12 @@ func fill_places(list: VBoxContainer) -> void:
 			15, "regular", UiStyle.TEXT_DIM))
 		return
 	var count := _places.size()
-	list.add_child(UiStyle.label("1 Ort besucht" if count == 1 else "%d Orte besucht" % count, 15, "medium", UiStyle.TEXT_DIM))
+	list.add_child(UiStyle.label("1 Ort besucht" if count == 1 else Lang.t("%d Orte besucht") % count, 15, "medium", UiStyle.TEXT_DIM))
 	for entry: Dictionary in places():
 		var date := Time.get_datetime_dict_from_unix_time(int(entry["time"]))
 		var texture := Viewpoints.thumbnail(entry["photo"])
 		var photo_text := "Foto gemacht" if texture else "Noch kein Foto (P drücken)"
-		list.add_child(Viewpoints.collection_row(entry["name"], "Besucht am %d.%d.%d · %s" % [date.day, date.month,
+		list.add_child(Viewpoints.collection_row(entry["name"], Lang.t("Besucht am %d.%d.%d · %s") % [date.day, date.month,
 			date.year, photo_text], texture))
 
 

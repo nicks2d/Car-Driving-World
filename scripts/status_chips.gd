@@ -44,7 +44,7 @@ func _process(delta: float) -> void:
 	if weather:
 		var height := car.global_position.y if car else 100.0
 		var temperature := roundi(weather.temperature(height))
-		var text := "%s · %d °C" % [Weather.KIND_NAMES[weather.kind], temperature]
+		var text := "%s · %d °C" % [Lang.t(Weather.KIND_NAMES[weather.kind]), temperature]
 		chips.append([WEATHER_ICONS[weather.kind], WEATHER_COLORS[weather.kind], text.replace("-", "−")])
 		chips.append([SEASON_ICONS[weather.season], SEASON_COLORS[weather.season], Weather.SEASON_NAMES[weather.season]])
 	if car and car.two_wheel_drive:

@@ -439,7 +439,7 @@ func toggle_two_wheel_drive() -> void:
 		Toasts.post(get_tree(), "warning", "2WD gibt es nur beim M5", "Allrad lässt sich hier nicht abschalten")
 		return
 	if linear_velocity.length() * 3.6 > TWO_WD_MAX_KMH:
-		Toasts.post(get_tree(), "warning", "2WD nur im Stand", "Unter %d km/h umschalten" % roundi(TWO_WD_MAX_KMH))
+		Toasts.post(get_tree(), "warning", "2WD nur im Stand", Lang.t("Unter %d km/h umschalten") % roundi(TWO_WD_MAX_KMH))
 		return
 	two_wheel_drive = not two_wheel_drive
 	if two_wheel_drive:

@@ -18,7 +18,7 @@ func _process(delta: float) -> void:
 	if not visible or _timer < 0.25:
 		return
 	_timer = 0.0
-	var info := "FPS: %d" % Engine.get_frames_per_second()
+	var info := Lang.t("FPS: %d") % Engine.get_frames_per_second()
 	if terrain:
-		info += "    Kacheln: %d (%d in Arbeit)" % [terrain.chunk_count(), terrain.pending_count()]
+		info += Lang.t("    Kacheln: %d (%d in Arbeit)") % [terrain.chunk_count(), terrain.pending_count()]
 	text = info
