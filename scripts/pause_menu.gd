@@ -38,6 +38,8 @@ var _quit_button: Button
 var _quit_armed: bool = false
 var _restart_button: Button
 var _restart_armed: bool = false
+## Wartet auf einen Controller-Knopf für diese Aktion (Einstellungen > Steuerung)
+var _waiting_pad: String = ""
 var _version_button: Button
 ## Sprache beim letzten Aufbau (Wechsel: Texte mit Zahlen neu)
 var _language: String = ""
@@ -77,6 +79,7 @@ func open() -> void:
 	for button in _primary_buttons:
 		_style_big_button(button, true)
 	_show_main()
+	_focus_first(_main)
 
 
 func close() -> void:
@@ -85,29 +88,66 @@ func close() -> void:
 	is_open = false
 	UiFade.set_shown(self, false)
 	_waiting_action = ""
+	_waiting_pad = ""
 	get_tree().paused = false
 	if hud:
 		UiFade.set_shown(hud, _hud_was_visible)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_action_pressed("ui_cancel"):
-		return
+	# Öffnen: Esc oder Menu/Options am Controller (B am Controller ist beim Fahren Zurückspulen)
+	var open_pressed := event.is_action_pressed("pause_menu")
 	if not is_open:
 		# Etwas anderes (Garage, Karte, Fotomodus) hat angehalten: das schließt selbst
-		if not get_tree().paused:
+		if open_pressed and not get_tree().paused:
 			open()
 			get_viewport().set_input_as_handled()
 		return
+	# Controller: LB/RB wechseln die Reiter der Einstellungen
+	var pad := event as InputEventJoypadButton
+	if pad and pad.pressed and _settings_panel.visible and _waiting_action == "" and _waiting_pad == "":
+		if pad.button_index == JOY_BUTTON_LEFT_SHOULDER or pad.button_index == JOY_BUTTON_RIGHT_SHOULDER:
+			var step := -1 if pad.button_index == JOY_BUTTON_LEFT_SHOULDER else 1
+			_show_tab(posmod(_tab + step, TABS.size()))
+			_focus_tab()
+			get_viewport().set_input_as_handled()
+			return
+	if not (open_pressed or event.is_action_pressed("ui_cancel")):
+		return
 	if _settings_panel.visible:
 		_show_main()
+		_focus_first(_main)
 	else:
 		close()
 	get_viewport().set_input_as_handled()
 
 
-## Tastenbelegung: die nächste Taste gehört der wartenden Aktion (Esc bricht ab)
+## Controller: ersten bedienbaren Knopf in diesem Bereich auswählen (mit Maus und Tastatur nichts tun)
+func _focus_first(area: Control) -> void:
+	if not Controller.using_pad:
+		return
+	var stack: Array[Node] = [area]
+	while not stack.is_empty():
+		var node: Node = stack.pop_front()
+		var control := node as Control
+		if control and control != area and control.focus_mode == Control.FOCUS_ALL and control.is_visible_in_tree():
+			control.grab_focus.call_deferred()
+			return
+		stack.append_array(node.get_children())
+
+
+## Controller: den gerade gewählten Reiter auswählen
+func _focus_tab() -> void:
+	if Controller.using_pad and _tab < _tab_buttons.size():
+		_tab_buttons[_tab].grab_focus.call_deferred()
+
+
+## Tastenbelegung: die nächste Taste gehört der wartenden Aktion (Esc bricht ab); Controller-Belegung: der
+## nächste Knopf bzw. Stick oder Abzug (Menu/Options oder Esc bricht ab)
 func _input(event: InputEvent) -> void:
+	if _waiting_pad != "" and is_open:
+		_input_pad(event)
+		return
 	if _waiting_action == "" or not is_open:
 		return
 	var key := event as InputEventKey
@@ -119,6 +159,34 @@ func _input(event: InputEvent) -> void:
 		settings.rebind(_waiting_action, code)
 	_waiting_action = ""
 	_show_tab(_tab)
+
+
+func _input_pad(event: InputEvent) -> void:
+	var cancel := (event is InputEventKey and (event as InputEventKey).pressed and \
+		(event as InputEventKey).keycode == KEY_ESCAPE) or \
+		(event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and \
+		(event as InputEventJoypadButton).button_index == JOY_BUTTON_START)
+	var spec := ""
+	if event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and not cancel:
+		spec = Controller.spec_from_event(event)
+	elif event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > 0.6:
+		spec = Controller.spec_from_event(event)
+	if spec == "" and not cancel:
+		return
+	get_viewport().set_input_as_handled()
+	var action := _waiting_pad
+	_waiting_pad = ""
+	if spec != "":
+		settings.rebind_pad(action, spec)
+	_show_tab(_tab)
+	_focus_pad_button.call_deferred(action)
+
+
+## Nach dem Belegen den Knopf dieser Aktion wieder auswählen
+func _focus_pad_button(action: String) -> void:
+	for node in _content.find_children("Pad_" + action, "Button", true, false):
+		if Controller.using_pad:
+			(node as Button).grab_focus()
 
 
 func _show_main() -> void:
@@ -141,6 +209,7 @@ func _show_settings() -> void:
 		UiFade.swap_in(_settings_panel)
 	_settings_panel.visible = true
 	_show_tab(_tab)
+	_focus_tab()
 
 
 # ---------------------------------------------------------------------------
@@ -149,6 +218,8 @@ func _show_settings() -> void:
 
 func _build() -> void:
 	_root = Control.new()
+	# Fokus-Rahmen für die Bedienung mit dem Controller
+	_root.theme = UiStyle.menu_theme()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_root)
@@ -221,7 +292,7 @@ func _build_main() -> void:
 	_version_button = version_button
 	version_button.text = Lang.t("Version %s · Was ist neu?") % WhatsNew.version()
 	version_button.flat = true
-	version_button.focus_mode = Control.FOCUS_NONE
+	version_button.focus_mode = Control.FOCUS_ALL
 	version_button.add_theme_font_override("font", UiStyle.font("medium"))
 	version_button.add_theme_font_size_override("font_size", 14)
 	version_button.add_theme_color_override("font_color", UiStyle.TEXT_FAINT)
@@ -362,12 +433,22 @@ func _fill_controls() -> void:
 		0.5, 1.5, 0.05, func(v: float) -> String: return "%d %%" % roundi(v * 100.0))
 	_toggle_row("Tempolimits übernehmen", "Der Tempomat stellt sich auf erkannte Schilder ein", "steuerung", "tempolimit")
 	_spacer(_content, 6)
+	_content.add_child(UiStyle.label("CONTROLLER", 13, "semibold", UiStyle.TEXT_DIM, 2))
+	_slider_row("Stick-Totzone", "So weit muss der linke Stick ausschlagen, bevor gelenkt wird", "steuerung",
+		"stick_totzone", 0.02, 0.4, 0.02, func(v: float) -> String: return "%d %%" % roundi(v * 100.0))
+	_slider_row("Stick-Empfindlichkeit", "Höher = schon kleine Ausschläge lenken deutlich", "steuerung",
+		"stick_empfindlichkeit", 0.5, 1.5, 0.05, func(v: float) -> String: return "%d %%" % roundi(v * 100.0))
+	_toggle_row("Vibration", "Bei Kollisionen, am Fahrbahnrand, ABS und am Begrenzer", "steuerung", "vibration")
+	_spacer(_content, 6)
 	_content.add_child(UiStyle.label("TASTEN", 13, "semibold", UiStyle.TEXT_DIM, 2))
-	_content.add_child(UiStyle.label("Klicken, dann die neue Taste drücken (Esc bricht ab).", 14, "regular",
-		UiStyle.TEXT_DIM))
+	_content.add_child(UiStyle.label("Klicken, dann die neue Taste drücken (Esc bricht ab). Rechts der Controller: auswählen, dann Knopf, Stick oder Abzug drücken (Menu/Options bricht ab).",
+		14, "regular", UiStyle.TEXT_DIM))
 	for entry: Array in GameSettings.ACTIONS:
 		var action: String = entry[0]
 		var twins := settings.duplicates_of(action)
+		for twin in settings.pad_duplicates_of(action):
+			if not twins.has(twin):
+				twins.append(twin)
 		var row := _row(entry[1], (Lang.t("Doppelt belegt:") + " " + ", ".join(PackedStringArray(twins.map(func(t: String) -> String: return Lang.t(t))))) if not twins.is_empty() else "",
 			not twins.is_empty())
 		var waiting := _waiting_action == action
@@ -379,6 +460,18 @@ func _fill_controls() -> void:
 		if waiting:
 			button.add_theme_stylebox_override("normal", UiStyle.box(Color(UiStyle.accent, 0.3), 12, UiStyle.accent, 1))
 		row.add_child(button)
+		# Controller-Belegung daneben
+		var pad_waiting := _waiting_pad == action
+		var pad_button := _outline_button("Knopf drücken …" if pad_waiting else Controller.label(Controller.spec_of(action)),
+			func() -> void:
+				_waiting_pad = action
+				_show_tab(_tab)
+				_focus_pad_button.call_deferred(action))
+		pad_button.name = "Pad_" + action
+		pad_button.custom_minimum_size = Vector2(150.0, 40.0)
+		if pad_waiting:
+			pad_button.add_theme_stylebox_override("normal", UiStyle.box(Color(UiStyle.accent, 0.3), 12, UiStyle.accent, 1))
+		row.add_child(pad_button)
 
 
 func _fill_audio() -> void:
@@ -398,6 +491,7 @@ func _fill_game() -> void:
 	row.add_child(swatches)
 	for i in UiStyle.ACCENTS.size():
 		var swatch := Garage.Swatch.new(UiStyle.ACCENTS[i], 34.0)
+		swatch.focus_mode = Control.FOCUS_ALL
 		swatch.selected = garage != null and garage.accent_index() == i
 		swatch.pressed.connect(func() -> void:
 			garage.set_accent(i)
@@ -405,12 +499,14 @@ func _fill_game() -> void:
 		swatches.add_child(swatch)
 	var exhaust_row := _row("Sportauspuff", "Knallen und Flammen beim Gaswegnehmen")
 	var exhaust := Garage.Toggle.new()
+	exhaust.focus_mode = Control.FOCUS_ALL
 	exhaust.on = garage != null and garage.sport_exhaust
 	exhaust.toggled.connect(func(on: bool) -> void: garage.set_sport_exhaust(on))
 	exhaust_row.add_child(exhaust)
 	_choice_row("Tempo-Anzeige", "", "spiel", "einheit", ["km/h", "mph"], ["kmh", "mph"])
 	var weather_row := _row("Automatisches Wetter", "Wechselt alle paar Minuten; aus = aktuelles Wetter bleibt (F5)")
 	var auto := Garage.Toggle.new()
+	auto.focus_mode = Control.FOCUS_ALL
 	auto.on = weather != null and weather.mode < 0
 	auto.toggled.connect(func(on: bool) -> void:
 		if weather:
@@ -481,6 +577,7 @@ func _choice_row(title: String, hint: String, section: String, key: String, name
 func _toggle_row(title: String, hint: String, section: String, key: String) -> void:
 	var row := _row(title, hint)
 	var toggle := Garage.Toggle.new()
+	toggle.focus_mode = Control.FOCUS_ALL
 	toggle.on = settings.get_value(section, key)
 	toggle.toggled.connect(func(on: bool) -> void: settings.set_value(section, key, on))
 	row.add_child(toggle)
@@ -496,7 +593,8 @@ func _slider_row(title: String, hint: String, section: String, key: String, low:
 	slider.value = settings.get_value(section, key)
 	slider.custom_minimum_size = Vector2(380.0, 30.0)
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	slider.focus_mode = Control.FOCUS_NONE
+	# Mit dem Controller: auswählen, dann ← → verstellt
+	slider.focus_mode = Control.FOCUS_ALL
 	var track := UiStyle.box(Color(1, 1, 1, 0.14), 3)
 	track.content_margin_top = 3
 	track.content_margin_bottom = 3
@@ -536,7 +634,7 @@ func _segmented(parent: Control, names: Array, on_pick: Callable) -> Array[Butto
 		# Zu lange Texte (z. B. auf Englisch) enden mit „…“, statt die Zeile zu verbreitern
 		button.clip_text = true
 		button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		button.focus_mode = Control.FOCUS_NONE
+		button.focus_mode = Control.FOCUS_ALL
 		button.add_theme_font_size_override("font_size", 15)
 		button.pressed.connect(on_pick.bind(i))
 		row.add_child(button)
@@ -563,7 +661,7 @@ func _select_segment(buttons: Array[Button], index: int) -> void:
 func _big_button(text: String, primary: bool, on_press: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.focus_mode = Control.FOCUS_NONE
+	button.focus_mode = Control.FOCUS_ALL
 	button.custom_minimum_size = Vector2(0.0, 52.0)
 	button.alignment = HORIZONTAL_ALIGNMENT_CENTER if primary else HORIZONTAL_ALIGNMENT_LEFT
 	button.add_theme_font_override("font", UiStyle.font("semibold"))
@@ -591,7 +689,7 @@ func _style_big_button(button: Button, primary: bool) -> void:
 func _outline_button(text: String, on_press: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.focus_mode = Control.FOCUS_NONE
+	button.focus_mode = Control.FOCUS_ALL
 	button.custom_minimum_size = Vector2(0.0, 46.0)
 	button.add_theme_font_override("font", UiStyle.font("medium"))
 	button.add_theme_font_size_override("font_size", 15)

@@ -95,3 +95,6 @@ erledigten Aufgaben in der Reihenfolge, in der sie gebaut wurden.
   beginnen“, alle Speicherdateien mit Versionsnummer, Umwandlung von 1.0, kaputte Dateien gesichert und ersetzt
 - [x] Teil 4 (18.11.): Englische Version (Sprachschalter, beim ersten Start nach System; 338 Texte; Welt bleibt
   deutsch), Navi-Sprachansagen mit der Systemstimme, englischer Changelog, neue Ladebilder ohne HUD
+- [x] Teil 5 (18.11.): Controller (Xbox, PS, Switch): analoges Lenken mit Totzone und Empfindlichkeit, Gas/Bremse
+  auf den Abzügen, Umsehen mit dem rechten Stick, Vibration, alle Menüs bedienbar, Belegung änderbar, Symbole in der
+  Tastenhilfe

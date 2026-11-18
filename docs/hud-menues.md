@@ -247,3 +247,32 @@
   `audio/general/text_to_speech=true`. Lautstärke folgt „Gesamt“ (die Systemstimme läuft nicht über die Busse
   des Spiels). In Testläufen still, außer mit `--tts`.
 
+## Controller (Teil 5, 18.11.)
+
+- `scripts/controller.gd` (Knoten Controller): Xbox, PlayStation, Switch Pro (Art nach `Input.get_joy_name`).
+  Standardbelegung (`Controller.DEFAULT_PAD`, Godot zählt nach Lage: unten A/✕, rechts B/○, links X/□, oben Y/△):
+  linker Stick lenken (analog), RT/R2 Gas, LT/L2 Bremse (analog), rechter Stick umsehen (`look_*`), A Handbremse,
+  B Zurückspulen (halten), X Kamera, Y Auto aufrichten, LB/RB Blinker, L3 Hupe, R3 Lichthupe, Steuerkreuz ↑ Licht,
+  ↓ Tempomat, ← → Wunschtempo, View/Share Karte, Menu/Options Pausemenü (Aktion `pause_menu`, auch Esc; B öffnet es
+  nicht mehr, weil B beim Fahren Zurückspulen ist). Godot 4 hat für `ui_accept`/`ui_cancel` keine Controller-Knöpfe:
+  A und B kommen dazu.
+- `Controller.using_pad`: Wer zuletzt bedient hat (Controller oder Tastatur/Maus). Danach richten sich Tastenhilfe
+  (runde, bei Xbox farbige Gesichtstasten; Aktionen ohne Knopf wie Garage/Fotomodus → „Menu Menü“), Tipps im
+  Ladebildschirm, Kamera-Meldung, Hinweise in Garage, Karte und Fotomodus, und der Fokus-Rahmen der Menüs
+  (`UiStyle.menu_theme`, nur sichtbar mit Controller).
+- Lenken: Totzone (`steuerung/stick_totzone`, 12 %) als Deadzone der Lenk-Aktionen, Empfindlichkeit
+  (`stick_empfindlichkeit`) als Kurve `|x|^(2 − s)` (`Car.stick_curve`).
+- Vibration (`scripts/rumble.gd`, im Auto; `steuerung/vibration`): Kollision nach Stärke, Ruck wenn ein Vorderrad die
+  Straße verlässt (Bordstein/Fahrbahnrand), leichtes Rumpeln im Gelände, ABS-Rattern bei starkem Bremsen mit
+  rutschenden Rädern (ein echtes ABS gibt es nicht), feines Surren am Drehzahlbegrenzer.
+- Menüs: Pausemenü und Einstellungen mit Fokus (Steuerkreuz/Stick, A wählt, B zurück, LB/RB Reiter; Schalter,
+  Farbfelder, Regler und Segmente fokussierbar). Steuerung > Tasten: rechts die Controller-Belegung, auswählen und
+  Knopf, Stick oder Abzug drücken (Menu/Options bricht ab), gespeichert in `[controller]`. Garage: Steuerkreuz Auto
+  und Marke, A Losfahren, B zurück, X Lack, Y Tageszeit, LB/RB Wetter, View Jahreszeit. Große Karte: Stick
+  verschiebt, LT/RT zoomen, A Ziel am Fadenkreuz, X Ziel löschen. Fotomodus: Sticks bewegen/schwenken, LB/RB
+  runter/rauf, LT/RT Zoom, X Filter, Y Schärfe, A Foto, Steuerkreuz Belichtung und Tageszeit.
+- Testen ohne Controller: `--padtest=garage|pause|settings|hints` drückt nachgestellte Knöpfe
+  (`Input.parse_input_event`), dann Foto. Echte Erkennung (Name, PS-Symbole) und Vibration nur mit Gerät prüfbar.
+- Gefunden dabei: Godot nimmt für Sprachen ohne eigene Übersetzung die Rückfall-Sprache „en“, die deutschen Menüs
+  wurden dadurch englisch. Jetzt `internationalization/locale/fallback="de"`.
+

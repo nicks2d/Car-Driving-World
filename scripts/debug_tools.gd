@@ -128,6 +128,9 @@ extends Node
 ## --autosave=S   Spielstand schon nach S Sekunden automatisch speichern (statt alle 3 Minuten), mit --savedir
 ## --stalltest   Lade-Wächter prüfen: Straßen rechnen 14 s lang nicht weiter, der Wächter meldet sich schon nach
 ##                4 s (Bericht, Selbsthilfe, Auto trotzdem absetzen); danach muss die Welt fertig laden
+## --padtest=ART  Controller nachstellen (ohne echten Controller), dann Foto: garage (Garage öffnen, Steuerkreuz →
+##                nächstes Auto, X Lack, Y Tageszeit, RB Wetter), pause (Menu öffnet das Pausemenü, ↓ ↓ ↓ wählt),
+##                settings (Einstellungen > Steuerung), hints (nur Controller-Symbole, mit --hints)
 ## --quitready   beenden, sobald die Welt geladen ist (für viele Starts hintereinander: tools/start_check.sh);
 ##                die Zeile STARTZEIT im Log schlüsselt die Ladezeit auf
 ## --whatsnew    Foto mit dem Fenster „Was ist neu“ (sonst nie in Testläufen)
@@ -155,6 +158,7 @@ var _mid_fade: float = -1.0
 var _whats_new: bool = false
 var _quit_ready: bool = false
 var stall_test: bool = false
+var _pad_test: String = ""
 var _no_wait: bool = false
 var _no_hud: bool = false
 ## Auf der Autobahn starten?
@@ -351,6 +355,8 @@ func _ready() -> void:
 				_quit_ready = true
 			"stalltest":
 				stall_test = true
+			"padtest":
+				_pad_test = value
 			"autosave":
 				var save_game := get_node_or_null("../SaveGame") as SaveGame
 				if save_game:
@@ -1487,6 +1493,9 @@ func _prepare_shot() -> void:
 		process_mode = Node.PROCESS_MODE_ALWAYS
 	if _mid_fade < 0.0:
 		_open_shot_menus()
+	if _pad_test != "":
+		process_mode = Node.PROCESS_MODE_ALWAYS
+		_run_pad_test()
 	if not _dyno_cars.is_empty():
 		var garage := _game.get_node("Garage") as Garage
 		garage.open_dyno()
@@ -1498,6 +1507,52 @@ func _prepare_shot() -> void:
 			AudioServer.add_bus_effect(AudioServer.get_bus_index("Master"), _recorder)
 			_recorder.set_recording_active(true)
 
+
+
+## --padtest: Knöpfe drücken, als hielte man einen Controller (Input.parse_input_event)
+func _run_pad_test() -> void:
+	_press_pad(JOY_BUTTON_LEFT_STICK, false)
+	await get_tree().create_timer(0.3, true).timeout
+	match _pad_test:
+		"garage":
+			(_game.get_node("Garage") as Garage).open()
+			for button in [JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_RIGHT_SHOULDER]:
+				await get_tree().create_timer(0.45, true).timeout
+				_press_pad(button, true)
+		"pause", "settings":
+			_press_pad(JOY_BUTTON_START, true)
+			await get_tree().create_timer(0.4, true).timeout
+			if _pad_test == "settings":
+				for i in 5:
+					_press_pad(JOY_BUTTON_DPAD_DOWN, true)
+					await get_tree().create_timer(0.12, true).timeout
+				_press_pad(JOY_BUTTON_A, true)
+				await get_tree().create_timer(0.4, true).timeout
+				for i in 2:
+					_press_pad(JOY_BUTTON_RIGHT_SHOULDER, true)
+					await get_tree().create_timer(0.2, true).timeout
+				_press_pad(JOY_BUTTON_DPAD_DOWN, true)
+			else:
+				for i in 3:
+					_press_pad(JOY_BUTTON_DPAD_DOWN, true)
+					await get_tree().create_timer(0.15, true).timeout
+	var owner := get_viewport().gui_get_focus_owner()
+	print("PADTEST %s fertig, ausgewählt: %s" % [_pad_test, (owner as Button).text if owner is Button else str(owner)])
+
+
+## Einen Controller-Knopf drücken (und loslassen)
+func _press_pad(button: JoyButton, release: bool) -> void:
+	var down := InputEventJoypadButton.new()
+	down.button_index = button
+	down.pressed = true
+	down.device = 0
+	Input.parse_input_event(down)
+	if release:
+		var up := InputEventJoypadButton.new()
+		up.button_index = button
+		up.pressed = false
+		up.device = 0
+		Input.parse_input_event(up)
 
 
 ## Menüs fürs Foto öffnen (sofort beim Vorbereiten oder mit --midfade kurz vor dem Foto)

@@ -22,6 +22,8 @@ const FONT_FILES := {"regular": "Regular", "medium": "Medium", "semibold": "Semi
 
 ## Aktuelle Akzentfarbe (Route, Navi-Pfeil, Drehzahl, Knöpfe)
 static var accent: Color = Color("#3D8BFF")
+static var _menu_theme: Theme
+static var _focus_box: StyleBoxFlat
 static var _fonts: Dictionary = {}
 
 
@@ -65,6 +67,28 @@ static func draw_text(canvas: CanvasItem, text: String, pos: Vector2, size: int,
 ## Breite eines Texts
 static func text_width(text: String, size: int, weight: String) -> float:
 	return font(weight).get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+
+
+## Gemeinsames Theme der Menüs mit dem Fokus-Rahmen (weißer Rand um das, was der Controller gerade auswählt).
+## Sichtbar nur, solange mit dem Controller bedient wird (show_focus, Controller schaltet um).
+static func menu_theme() -> Theme:
+	if _menu_theme == null:
+		_focus_box = StyleBoxFlat.new()
+		_focus_box.draw_center = false
+		_focus_box.set_corner_radius_all(14)
+		_focus_box.set_border_width_all(2)
+		_focus_box.set_expand_margin_all(2.0)
+		_focus_box.border_color = Color(1, 1, 1, 0.0)
+		_focus_box.anti_aliasing = true
+		_menu_theme = Theme.new()
+		for type: String in ["Button", "HSlider", "LineEdit"]:
+			_menu_theme.set_stylebox("focus", type, _focus_box)
+	return _menu_theme
+
+
+static func show_focus(on: bool) -> void:
+	menu_theme()
+	_focus_box.border_color = Color(1, 1, 1, 0.95 if on else 0.0)
 
 
 ## Abgerundetes Rechteck als StyleBox (für Knöpfe und Kästchen)

@@ -92,7 +92,7 @@ bis dahin Platzhalter. Automodelle liegen wegen ihrer Lizenzen nie im Repo
 WASD fahren, Leertaste Handbremse, R Reset, Esc Pausemenü (Einstellungen), G Garage, M Karte,
 P Fotomodus, L Licht, F Lichthupe, Q/E Blinker, X Warnblinker, H Hupe, N Tempomat (+/−, B Abstand),
 V Fenster, Tab Kamera (Verfolger/Cockpit/Ego), U 2WD (M5), Rücktaste halten = zurückspulen,
-F5 Wetter, J Jahreszeit, T Zeitraffer, F3 FPS.
+F5 Wetter, J Jahreszeit, T Zeitraffer, F3 FPS. Controller (Xbox/PS/Switch): siehe `docs/hud-menues.md`.
 Alle Tasten: `docs/hud-menues.md`.
 
 ## Wichtigste Testbefehle
@@ -143,4 +143,5 @@ Alle Argumente im Kopf von `scripts/debug_tools.gd`, mehr in `docs/testen.md`.
   Shader-Vorbereitung sichtbar, Start meist 3–6 s (Details `docs/leistung.md`)
 - [x] Ego-Sicht mit Spiegelglas ohne Kamerabild · „Chill-Modus“ heißt jetzt „Autopilot“ (Test-Autopilot im Code:
   „Testfahrer“) · Spielstand (Weiterspielen nach Neustart, alle 3 min), Speicherdateien mit Versionen und Umwandlung ·
-  Englische Version (Sprachschalter, Navi-Sprachansagen, Welt bleibt deutsch)
+  Englische Version (Sprachschalter, Navi-Sprachansagen, Welt bleibt deutsch) · Controller (Belegung änderbar,
+  Vibration, alle Menüs, Symbole in der Tastenhilfe)

@@ -143,6 +143,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			_camera.fov = maxf(_camera.fov - 3.0, 12.0)
 		elif button.pressed and button.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			_camera.fov = minf(_camera.fov + 3.0, 90.0)
+	elif event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed:
+		# Controller: A Foto, X nächster Filter, Y Schärfe aufs Auto (B schließt über ui_cancel)
+		match (event as InputEventJoypadButton).button_index:
+			JOY_BUTTON_A:
+				_take_photo()
+			JOY_BUTTON_X:
+				_filter = (_filter + 1) % FILTERS.size()
+			JOY_BUTTON_Y:
+				_focus = not _focus
+			_:
+				return
 	elif event is InputEventMouseMotion and _dragging:
 		var motion := event as InputEventMouseMotion
 		_yaw -= motion.relative.x * look_sensitivity
@@ -172,16 +183,41 @@ func _process(delta: float) -> void:
 	move += -basis.z * (_axis(KEY_W, KEY_S))
 	move += basis.x * (_axis(KEY_D, KEY_A))
 	move += Vector3.UP * (_axis(KEY_R, KEY_F))
+	# Controller: linker Stick bewegen, rechter Stick schwenken, LB/RB runter/rauf, LT/RT zoomen,
+	# Steuerkreuz ↑ ↓ Belichtung, ← → Tageszeit
+	var pad := Controller.device
+	var pad_time := 0.0
+	var pad_exposure := 0.0
+	if not Input.get_connected_joypads().is_empty():
+		var left := _dead(Vector2(Input.get_joy_axis(pad, JOY_AXIS_LEFT_X), Input.get_joy_axis(pad, JOY_AXIS_LEFT_Y)))
+		var right := _dead(Vector2(Input.get_joy_axis(pad, JOY_AXIS_RIGHT_X), Input.get_joy_axis(pad, JOY_AXIS_RIGHT_Y)))
+		move += basis.x * left.x - basis.z * -left.y
+		move += Vector3.UP * ((1.0 if Input.is_joy_button_pressed(pad, JOY_BUTTON_RIGHT_SHOULDER) else 0.0)
+			- (1.0 if Input.is_joy_button_pressed(pad, JOY_BUTTON_LEFT_SHOULDER) else 0.0))
+		_yaw -= right.x * 2.2 * delta
+		_pitch = clampf(_pitch - right.y * 1.6 * delta, -1.45, 1.45)
+		var zoom := Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_RIGHT) - Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_LEFT)
+		_camera.fov = clampf(_camera.fov - zoom * 40.0 * delta, 12.0, 90.0)
+		pad_time = (1.0 if Input.is_joy_button_pressed(pad, JOY_BUTTON_DPAD_RIGHT) else 0.0) \
+			- (1.0 if Input.is_joy_button_pressed(pad, JOY_BUTTON_DPAD_LEFT) else 0.0)
+		pad_exposure = (1.0 if Input.is_joy_button_pressed(pad, JOY_BUTTON_DPAD_UP) else 0.0) \
+			- (1.0 if Input.is_joy_button_pressed(pad, JOY_BUTTON_DPAD_DOWN) else 0.0)
+		basis = Basis.from_euler(Vector3(_pitch, _yaw, 0.0))
 	var target := _camera.global_position + move * move_speed * delta
 	_camera.global_transform = Transform3D(basis, _constrain(target))
 	# Pfeiltasten: Tageszeit (← →, 2 Stunden pro Sekunde) und Belichtung (↑ ↓)
-	var time_step := _axis(KEY_RIGHT, KEY_LEFT)
+	var time_step := clampf(_axis(KEY_RIGHT, KEY_LEFT) + pad_time, -1.0, 1.0)
 	if time_step != 0.0 and day_night:
 		day_night.set_time(day_night.time_of_day + time_step * 2.0 * delta)
-	var exposure_step := _axis(KEY_UP, KEY_DOWN)
+	var exposure_step := clampf(_axis(KEY_UP, KEY_DOWN) + pad_exposure, -1.0, 1.0)
 	if exposure_step != 0.0:
 		_exposure = clampf(_exposure * pow(2.0, exposure_step * 1.5 * delta), 0.25, 4.0)
 	_apply_settings()
+
+
+## Stick mit Totzone (kleine Ausschläge zählen nicht)
+func _dead(stick: Vector2) -> Vector2:
+	return Vector2.ZERO if stick.length() < 0.15 else stick
 
 
 func _axis(positive: Key, negative: Key) -> float:
@@ -290,5 +326,7 @@ func _draw_panel() -> void:
 		x += 170.0
 	# Hinweise unten
 	_panel.draw_line(Vector2(24.0, 88.0), Vector2(PANEL_SIZE.x - 24.0, 88.0), Color(1, 1, 1, 0.12), 1.0)
-	UiStyle.draw_text(_panel, "Maus ziehen: schwenken   ·   W A S D, R F: bewegen   ·   Leertaste: Foto   ·   O: Ordner   ·   P / Esc: zurück",
-		Vector2(PANEL_SIZE.x * 0.5, 114.0), 14, "regular", UiStyle.TEXT_DIM, 0.5)
+	var hints := "Maus ziehen: schwenken   ·   W A S D, R F: bewegen   ·   Leertaste: Foto   ·   O: Ordner   ·   P / Esc: zurück"
+	if Controller.using_pad:
+		hints = "Sticks: bewegen und schwenken   ·   LB/RB: runter/rauf   ·   LT/RT: Zoom   ·   X: Filter   ·   Y: Schärfe   ·   A: Foto   ·   B: zurück"
+	UiStyle.draw_text(_panel, hints, Vector2(PANEL_SIZE.x * 0.5, 114.0), 14, "regular", UiStyle.TEXT_DIM, 0.5)

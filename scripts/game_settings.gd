@@ -46,7 +46,8 @@ const DEFAULTS := {
 	"grafik": {"qualitaet": "hoch", "render_scale": 0.75, "sichtweite": 2000.0, "schatten": 2, "vegetation": 1.0,
 		"gras": 2, "ssao": true, "spiegelungen": true, "volumennebel": false, "wolkenschatten": true, "verkehr": 1.0},
 	"anzeige": {"sprache": "", "vollbild": false, "aufloesung": "1280x720", "vsync": true, "fps_limit": 0, "fps_anzeige": false},
-	"steuerung": {"grip": "sport", "lenkung": 1.0, "tempolimit": true},
+	"steuerung": {"grip": "sport", "lenkung": 1.0, "tempolimit": true, "stick_totzone": 0.12,
+		"stick_empfindlichkeit": 1.0, "vibration": true},
 	"audio": {"gesamt": 1.0, "motor": 1.0, "umgebung": 1.0, "musik": 0.8, "navi_stimme": true},
 	"spiel": {"einheit": "kmh", "tageslaenge": 10.0, "entdecker": true, "autopilot_zeit": 1, "tastenhilfe": true},
 }
@@ -72,6 +73,7 @@ const ACTIONS: Array = [["accelerate", "Gas"], ["brake", "Bremse / rückwärts"]
 
 var _values: Dictionary = {}
 var _keys: Dictionary = {}  # Aktion -> physischer Tastencode (nur geänderte)
+var _pads: Dictionary = {}  # Aktion -> Controller-Belegung „b:N“ / „a:N:+“ (nur geänderte, siehe Controller)
 var _testing: bool = false
 var _pending: Dictionary = {}  # schwere Einstellung -> Sekunden bis zum Anwenden
 
@@ -142,6 +144,8 @@ func reset_section(section: String) -> void:
 		"steuerung":
 			InputMap.load_from_project_settings()
 			_keys.clear()
+			_pads.clear()
+			_bind_pads()
 		"spiel":
 			if garage:
 				garage.set_accent(0)
@@ -174,6 +178,7 @@ func _apply_all() -> void:
 			_apply(section, key)
 	for action: String in _keys:
 		_bind(action, _keys[action])
+	_bind_pads()
 
 
 func _apply(section: String, key: String) -> void:
@@ -239,6 +244,16 @@ func _apply(section: String, key: String) -> void:
 		"lenkung":
 			if car:
 				car.steer_sensitivity = value
+		"stick_totzone":
+			for action: String in ["steer_left", "steer_right"]:
+				if InputMap.has_action(action):
+					InputMap.action_set_deadzone(action, maxf(float(value), 0.02))
+		"stick_empfindlichkeit":
+			# Mehr Empfindlichkeit = schon kleine Ausschläge lenken deutlich (Kurve unter 1)
+			if car:
+				car.stick_curve = 2.0 - float(value)
+		"vibration":
+			Controller.vibration_enabled = value
 		"gesamt", "motor", "umgebung", "musik":
 			var bus := AudioServer.get_bus_index(AUDIO_BUSES[key])
 			if bus != -1:
@@ -315,6 +330,36 @@ static func key_name(code: int) -> String:
 	return OS.get_keycode_string(label if label != KEY_NONE else code as Key)
 
 
+## Controller-Belegung: Standard (Controller.DEFAULT_PAD), darüber die geänderten
+func _bind_pads() -> void:
+	for action: String in Controller.DEFAULT_PAD:
+		Controller.bind(action, _pads.get(action, Controller.DEFAULT_PAD[action]))
+	for action: String in _pads:
+		if not Controller.DEFAULT_PAD.has(action):
+			Controller.bind(action, _pads[action])
+	_apply("steuerung", "stick_totzone")
+
+
+## Aktion am Controller neu belegen (spec wie „b:0“, siehe Controller)
+func rebind_pad(action: String, spec: String) -> void:
+	_pads[action] = spec
+	Controller.bind(action, spec)
+	_save()
+	changed.emit()
+
+
+## Andere Aktionen mit demselben Controller-Knopf (Warnung im Menü)
+func pad_duplicates_of(action: String) -> Array[String]:
+	var result: Array[String] = []
+	var spec := Controller.spec_of(action)
+	if spec == "":
+		return result
+	for entry: Array in ACTIONS:
+		if entry[0] != action and Controller.spec_of(entry[0]) == spec:
+			result.append(entry[1])
+	return result
+
+
 ## Taste neu belegen (Esc bleibt für das Menü)
 func rebind(action: String, code: int) -> void:
 	_bind(action, code)
@@ -367,6 +412,9 @@ func _load() -> void:
 	if config.has_section("tasten"):
 		for action: String in config.get_section_keys("tasten"):
 			_keys[action] = int(config.get_value("tasten", action))
+	if config.has_section("controller"):
+		for action: String in config.get_section_keys("controller"):
+			_pads[action] = str(config.get_value("controller", action))
 
 
 func _save() -> void:
@@ -380,4 +428,8 @@ func _save() -> void:
 		config.erase_section("tasten")
 	for action: String in _keys:
 		config.set_value("tasten", action, _keys[action])
+	if config.has_section("controller"):
+		config.erase_section("controller")
+	for action: String in _pads:
+		config.set_value("controller", action, _pads[action])
 	SaveFiles.save_config(config, FILE)

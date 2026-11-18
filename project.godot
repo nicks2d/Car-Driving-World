@@ -191,6 +191,7 @@ rewind={
 [internationalization]
 
 locale/translations=PackedStringArray("res://translations/texte.en.translation")
+locale/fallback="de"
 
 [physics]
 

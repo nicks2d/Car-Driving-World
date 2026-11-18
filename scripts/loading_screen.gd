@@ -183,5 +183,5 @@ func _tip_text(template: String) -> String:
 		var b := text.find("}", a)
 		if b < 0:
 			break
-		text = text.substr(0, a) + GameSettings.action_key(text.substr(a + 1, b - a - 1)) + text.substr(b + 1)
+		text = text.substr(0, a) + Controller.action_label(text.substr(a + 1, b - a - 1)) + text.substr(b + 1)
 	return text

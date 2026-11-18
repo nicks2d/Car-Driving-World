@@ -78,13 +78,37 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif is_open and event.is_action_pressed("ui_cancel"):
 		close()
 		get_viewport().set_input_as_handled()
+	elif is_open and event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed:
+		# Controller: A setzt das Ziel unter dem Fadenkreuz in der Mitte, X löscht es
+		match (event as InputEventJoypadButton).button_index:
+			JOY_BUTTON_A:
+				var p := _map.center
+				navigation.set_target(Vector3(p.x, 0.0, p.y))
+				get_viewport().set_input_as_handled()
+			JOY_BUTTON_X:
+				navigation.clear_target()
+				get_viewport().set_input_as_handled()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not is_open:
 		return
 	_map.queue_redraw()
+	# Controller: linker Stick verschiebt (schneller, je weiter herausgezoomt), Abzüge zoomen
+	var pad := Input.get_connected_joypads()
+	if not pad.is_empty():
+		var stick := Vector2(Input.get_joy_axis(Controller.device, JOY_AXIS_LEFT_X),
+			Input.get_joy_axis(Controller.device, JOY_AXIS_LEFT_Y))
+		if stick.length() > 0.15:
+			_map.center += stick * 900.0 * delta * _map.meters_per_pixel
+		var zoom := Input.get_joy_axis(Controller.device, JOY_AXIS_TRIGGER_LEFT) \
+			- Input.get_joy_axis(Controller.device, JOY_AXIS_TRIGGER_RIGHT)
+		if absf(zoom) > 0.1:
+			_zoom_at(_map.size * 0.5, pow(2.0, zoom * delta * 1.5))
+	_map.show_crosshair = Controller.using_pad
 	var text := Lang.t("Linksklick Ziel setzen  ·  Rechtsklick Ziel löschen  ·  Mausrad zoomen  ·  Ziehen verschiebt  ·  M schließen")
+	if Controller.using_pad:
+		text = Lang.t("Stick verschiebt  ·  LT/RT zoomen  ·  A Ziel setzen  ·  X Ziel löschen  ·  B schließen")
 	if navigation.has_target and not navigation.route_points.is_empty():
 		text = Lang.t("Ziel: %s · ca. %d min      ") % [Navigation.format_distance(navigation.remaining_distance()),
 			maxi(roundi(navigation.remaining_minutes()), 1)] + text

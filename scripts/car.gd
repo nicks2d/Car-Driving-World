@@ -38,6 +38,9 @@ signal profile_changed(new_profile: CarProfile)
 @export var steer_return_factor: float = 1.6
 ## Lenkempfindlichkeit (Einstellungen): 1 = normal, kleiner = ruhiger
 @export_range(0.5, 1.5) var steer_sensitivity: float = 1.0
+## Controller: Kurve des Lenk-Sticks (1 = gerade, unter 1 = schon kleine Ausschläge lenken deutlich,
+## über 1 = feiner um die Mitte). Einstellungen > Steuerung > Stick-Empfindlichkeit
+@export_range(0.5, 1.5) var stick_curve: float = 1.0
 
 @export_group("Grip und Fahrhilfen")
 ## Grip-Stufe (Einstellungen > Steuerung): komfort, sport (Standard) oder drift
@@ -217,7 +220,11 @@ func _physics_process(delta: float) -> void:
 
 func _update_steering(delta: float, speed_kmh: float) -> void:
 	# Ziel zwischen -1 (ganz rechts) und +1 (ganz links). Bei Godot lenkt "positiv" nach links.
-	var target: float = Input.get_axis("steer_right", "steer_left") * steer_sensitivity
+	var raw := Input.get_axis("steer_right", "steer_left")
+	# Analoger Stick: Kurve nach Einstellung (Tastatur gibt nur -1, 0 oder 1)
+	if Controller.using_pad:
+		raw = signf(raw) * pow(absf(raw), stick_curve)
+	var target: float = raw * steer_sensitivity
 	# Das Lenkrad springt nicht sofort, sondern dreht zum Ziel: bei Tempo langsamer (mit der
 	# Tastatur sonst viel zu hektisch), zurück zur Mitte und beim Gegenlenken schneller
 	var fast: float = GRIP_LEVELS[grip_level]["steer_fast"]

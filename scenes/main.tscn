@@ -28,6 +28,7 @@
 [ext_resource type="Script" path="res://scripts/whats_new.gd" id="98_whatsnew"]
 [ext_resource type="Script" path="res://scripts/save_game.gd" id="99_savegame"]
 [ext_resource type="Script" path="res://scripts/nav_voice.gd" id="100_navvoice"]
+[ext_resource type="Script" path="res://scripts/controller.gd" id="101_controller"]
 [ext_resource type="Texture2D" path="res://assets/textures/leafy_grass/leafy_grass_diff_1k.jpg" id="11_grass_a"]
 [ext_resource type="Texture2D" path="res://assets/textures/leafy_grass/leafy_grass_nor_gl_1k.jpg" id="12_grass_n"]
 [ext_resource type="Texture2D" path="res://assets/textures/forrest_ground_01/forrest_ground_01_diff_1k.jpg" id="13_dirt_a"]
@@ -343,6 +344,9 @@ process_mode = 3
 cast_shadow = 0
 material_override = SubResource("ShaderMaterial_ring")
 script = ExtResource("7_ring")
+
+[node name="Controller" type="Node" parent="."]
+script = ExtResource("101_controller")
 
 [node name="Car" parent="." instance=ExtResource("3_car")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)

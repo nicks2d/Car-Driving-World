@@ -34,6 +34,9 @@ const VIEW_NAMES: Array[String] = ["Verfolger", "Cockpit", "Ego-Sicht"]
 @export var look_ahead_time: float = 0.25
 ## Höchstens so viele Meter schaut sie voraus
 @export var max_look_ahead: float = 8.0
+## Controller (rechter Stick): so weit schwenkt die Kamera hinter dem Auto bzw. der Kopf im Auto (Grad)
+@export var stick_look_follow_deg: float = 160.0
+@export var stick_look_inside_deg: float = 75.0
 
 @export_group("Tempo-Effekt")
 ## Bei diesem Tempo (km/h) ist der Zoom-Effekt voll da
@@ -97,6 +100,8 @@ var _last_velocity := Vector3.ZERO
 var _accel := Vector3.ZERO
 var _shake := Vector3.ZERO
 var _look_yaw: float = 0.0
+## Controller: rechter Stick schaut sich um (x = seitlich, y = hoch/runter), weich nachgeführt
+var _stick_look := Vector2.ZERO
 var _on_road: bool = true
 var _road_check_timer: float = 0.0
 var _connected_car: VehicleBody3D
@@ -118,7 +123,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	# Nur, wenn die Kamera gerade selbst fährt (nicht im Fotomodus, Autopilot, Test-Fotos)
 	if event.is_action_pressed("cycle_camera") and current and is_physics_processing():
 		set_view(((view + 1) % View.size()) as View)
-		Toasts.post(get_tree(), "camera", VIEW_NAMES[view], "Tab wechselt die Ansicht")
+		Toasts.post(get_tree(), "camera", VIEW_NAMES[view], Lang.t("%s wechselt die Ansicht") %
+			Controller.action_label("cycle_camera"))
 
 
 ## Ansicht wechseln (springt sofort an die neue Stelle)
@@ -148,6 +154,9 @@ func _update_camera(delta: float, snap: bool) -> void:
 		if collisions:
 			collisions.hit.connect(_on_hit)
 	_jolt = move_toward(_jolt, 0.0, delta * 3.0)
+	var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down") if InputMap.has_action("look_left") \
+		else Vector2.ZERO
+	_stick_look = stick if snap else _stick_look.lerp(stick, 1.0 - exp(-8.0 * delta))
 	if view == View.FOLLOW or not (target is Car) or (target as Car).profile == null:
 		near = 0.1
 		_update_follow(delta, snap)
@@ -170,6 +179,8 @@ func _update_follow(delta: float, snap: bool) -> void:
 		_yaw_velocity += spring * delta
 		_yaw = wrapf(_yaw + _yaw_velocity * delta, -PI, PI)
 	var heading := Vector3(sin(_yaw), 0.0, cos(_yaw))
+	# Rechter Stick: um das Auto herum schauen (losgelassen schwenkt die Kamera zurück)
+	heading = heading.rotated(Vector3.UP, -_stick_look.x * deg_to_rad(stick_look_follow_deg))
 
 	# Bei Tempo etwas zurückfahren und das Sichtfeld weiten
 	var speed_kmh: float = target.linear_velocity.length() * 3.6
@@ -179,7 +190,8 @@ func _update_follow(delta: float, snap: bool) -> void:
 
 	var car_pos: Vector3 = target.global_position
 	var shake := Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * hit_shake * _jolt * _jolt
-	global_position = car_pos - heading * (distance + extra_distance * _zoom) + Vector3.UP * height + shake
+	global_position = car_pos - heading * (distance + extra_distance * _zoom) \
+		+ Vector3.UP * (height + _stick_look.y * 1.5) + shake
 
 	# Blickpunkt: etwas über dem Auto, ein Stück in Fahrtrichtung voraus und seitlich in die Kurve
 	var ahead: Vector3 = target.linear_velocity * look_ahead_time
@@ -225,7 +237,10 @@ func _update_inside(delta: float, snap: bool) -> void:
 	# Kopf neigt sich zur Seite, zu der er gedrückt wird (Kurve links: nach rechts)
 	var roll := _head.x / head_shift_per_g * deg_to_rad(head_tilt_per_g)
 	var pitch := deg_to_rad(cockpit_pitch if inside_view else ego_pitch) - _head.z / head_shift_per_g * deg_to_rad(head_tilt_per_g) * 0.5
-	var head_basis := Basis(Vector3.UP, PI + _look_yaw) * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.BACK, roll)
+	# Rechter Stick: Kopf drehen und neigen
+	var head_yaw := _look_yaw - _stick_look.x * deg_to_rad(stick_look_inside_deg)
+	pitch -= _stick_look.y * deg_to_rad(25.0)
+	var head_basis := Basis(Vector3.UP, PI + head_yaw) * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.BACK, roll)
 	global_transform = car.global_transform * Transform3D(head_basis, eye + _head + _shake)
 	var zoom := clampf(speed * 3.6 / zoom_full_speed_kmh, 0.0, 1.0)
 	fov = (cockpit_fov if inside_view else ego_fov) + inside_extra_fov * zoom

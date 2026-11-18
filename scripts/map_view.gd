@@ -19,6 +19,8 @@ var meters_per_pixel: float = 2.0
 var rotation_angle: float = 0.0
 ## Große Karte: Orte und noch nicht berechnete Verbindungen gestrichelt zeigen
 var show_unknown: bool = false
+## Große Karte mit dem Controller: Fadenkreuz in der Mitte (dort setzt A das Ziel)
+var show_crosshair: bool = false
 
 ## Dunkler Kartenstil (Entwurf „Glas“). Die Route hat die Akzentfarbe (UiStyle.accent).
 const BACKGROUND := Color("#111721")
@@ -90,6 +92,11 @@ func _draw() -> void:
 	_draw_route()
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	_draw_markers()
+	if show_crosshair:
+		var mid := size * 0.5
+		for d: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+			draw_line(mid + d * 8.0, mid + d * 22.0, Color(1, 1, 1, 0.9), 2.0, true)
+		draw_arc(mid, 4.0, 0.0, TAU, 24, UiStyle.accent, 2.0, true)
 
 
 func _draw_tiles(view_rect: Rect2) -> void:

@@ -88,6 +88,8 @@ var _cards: Array[CarCard] = []
 var _brand_tabs: Array[Button] = []
 var _credits: Control
 var _credits_label: RichTextLabel
+## Tastenhinweise der Garage: [Label, Text für die Tastatur, Controller-Knopf („b:0“) oder „dpad“]
+var _hint_keys: Array = []
 var _collection: Control
 ## Liste in der Sammlung (füllt fill_collection)
 var collection_list: VBoxContainer
@@ -133,11 +135,19 @@ class Swatch extends Control:
 			draw_arc(center, diameter * 0.5 + 3.0, 0.0, TAU, 48, UiStyle.accent, 2.5, true)
 		draw_circle(center, diameter * 0.5 - (2.0 if selected else 0.0), color)
 		draw_arc(center, diameter * 0.5 - (2.0 if selected else 0.0), 0.0, TAU, 48, Color(1, 1, 1, 0.25), 1.0, true)
+		# Mit dem Controller ausgewählt (Pausemenü): weißer Ring
+		if has_focus() and Controller.using_pad:
+			draw_arc(center, diameter * 0.5 + 4.0, 0.0, TAU, 48, Color.WHITE, 2.0, true)
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_FOCUS_ENTER or what == NOTIFICATION_FOCUS_EXIT:
+			queue_redraw()
 
 	func _gui_input(event: InputEvent) -> void:
 		var mouse := event as InputEventMouseButton
-		if mouse and mouse.pressed and mouse.button_index == MOUSE_BUTTON_LEFT:
+		if (mouse and mouse.pressed and mouse.button_index == MOUSE_BUTTON_LEFT) or event.is_action_pressed("ui_accept"):
 			pressed.emit()
+			accept_event()
 
 
 ## Schalter (an/aus) wie bei einem Handy
@@ -154,13 +164,21 @@ class Toggle extends Control:
 		UiStyle.draw_box(self, rect, UiStyle.accent if on else Color(1, 1, 1, 0.16), 13)
 		var knob_x := rect.position.x + (33.0 if on else 13.0)
 		draw_circle(Vector2(knob_x, rect.get_center().y), 10.0, Color.WHITE)
+		# Mit dem Controller ausgewählt (Pausemenü): weißer Rahmen
+		if has_focus() and Controller.using_pad:
+			UiStyle.draw_box(self, rect.grow(3.0), Color(0, 0, 0, 0), 16, Color.WHITE, 2)
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_FOCUS_ENTER or what == NOTIFICATION_FOCUS_EXIT:
+			queue_redraw()
 
 	func _gui_input(event: InputEvent) -> void:
 		var mouse := event as InputEventMouseButton
-		if mouse and mouse.pressed and mouse.button_index == MOUSE_BUTTON_LEFT:
+		if (mouse and mouse.pressed and mouse.button_index == MOUSE_BUTTON_LEFT) or event.is_action_pressed("ui_accept"):
 			on = not on
 			queue_redraw()
 			toggled.emit(on)
+			accept_event()
 
 
 ## Karte eines Autos unten rechts
@@ -201,6 +219,7 @@ class CarCard extends Control:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 20
+	add_to_group("input_mode")
 	_camera = Camera3D.new()
 	_camera.fov = camera_fov
 	_camera.far = 30000.0
@@ -269,6 +288,18 @@ func open() -> void:
 	_credits.visible = false
 	_collection.visible = false
 	_refresh_all()
+
+
+## Tastatur oder Controller: Hinweise unten und bei den Marken passend beschriften (Gruppe „input_mode“)
+func on_input_mode_changed() -> void:
+	for entry: Array in _hint_keys:
+		var label: Label = entry[0]
+		if not Controller.using_pad:
+			label.text = entry[1]
+		elif entry[2] == "dpad":
+			label.text = "✚ ▲ ▼"
+		else:
+			label.text = Controller.label(entry[2])
 
 
 func _notification(what: int) -> void:
@@ -362,6 +393,27 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not is_open:
 		return
+	# Controller: X Lack, Y Tageszeit, LB/RB Wetter, View/Share Jahreszeit (Steuerkreuz: Auto und Marke, A fahren)
+	var pad := event as InputEventJoypadButton
+	if pad and pad.pressed and not _credits.visible and not _collection.visible:
+		var handled := true
+		match pad.button_index:
+			JOY_BUTTON_X:
+				_set_paint(_paint + 1)
+			JOY_BUTTON_Y:
+				_set_time(posmod(_time_index() + 1, TIMES.size()))
+			JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER:
+				var step := -1 if pad.button_index == JOY_BUTTON_LEFT_SHOULDER else 1
+				var current := WEATHER_MODES.find(weather.mode) if weather else 0
+				_set_weather(posmod(current + step, WEATHER_MODES.size()))
+			JOY_BUTTON_BACK:
+				if weather:
+					_set_season(posmod(weather.season + 1, 4))
+			_:
+				handled = false
+		if handled:
+			get_viewport().set_input_as_handled()
+			return
 	if event.is_action_pressed("ui_accept"):
 		close(true)
 	elif event.is_action_pressed("ui_cancel"):
@@ -542,6 +594,18 @@ func set_sport_exhaust(on: bool) -> void:
 	_save_settings()
 
 
+## Welche Tageszeit-Taste passt zur Uhrzeit (Morgen, Mittag, Abend, Nacht)?
+func _time_index() -> int:
+	var hour := day_night.time_of_day if day_night else 12.0
+	if hour >= 5.0 and hour < 10.5:
+		return 0
+	if hour >= 10.5 and hour < 16.5:
+		return 1
+	if hour >= 16.5 and hour < 21.5:
+		return 2
+	return 3
+
+
 func _set_time(index: int) -> void:
 	if day_night:
 		day_night.set_time(TIMES[index])
@@ -593,15 +657,7 @@ func _refresh_all() -> void:
 	_exhaust_toggle.queue_redraw()
 	# Welt: was gerade eingestellt ist
 	if day_night:
-		var hour := day_night.time_of_day
-		var time_index := 3
-		if hour >= 5.0 and hour < 10.5:
-			time_index = 0
-		elif hour >= 10.5 and hour < 16.5:
-			time_index = 1
-		elif hour >= 16.5 and hour < 21.5:
-			time_index = 2
-		_select_segment(_time_buttons, time_index)
+		_select_segment(_time_buttons, _time_index())
 	if weather:
 		var weather_index := WEATHER_MODES.find(weather.mode)
 		_select_segment(_weather_buttons, weather_index)
@@ -907,9 +963,11 @@ func _build_panel() -> void:
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bottom.add_child(gap)
-	for hint: Array in [["Enter", "fahren"], ["Esc", "zurück"]]:
+	for hint: Array in [["Enter", "fahren", "b:0"], ["Esc", "zurück", "b:1"]]:
 		var key := UiStyle.label(hint[0], 13, "semibold")
 		key.add_theme_stylebox_override("normal", _key_style())
+		# Mit dem Controller stehen dort A/B bzw. ✕/○ (on_input_mode_changed)
+		_hint_keys.append([key, hint[0], hint[2]])
 		key.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		bottom.add_child(key)
 		var word := UiStyle.label(hint[1], 14, "regular", UiStyle.TEXT_DIM)
@@ -997,6 +1055,7 @@ func _build_brand_tabs() -> void:
 	key.add_theme_stylebox_override("normal", _key_style())
 	key.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tabs.add_child(key)
+	_hint_keys.append([key, "↑ ↓", "dpad"])
 	_select_segment(_brand_tabs, -1)
 
 

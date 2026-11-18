@@ -155,8 +155,12 @@ func _on_rest_lot() -> bool:
 	return false
 
 
-## Name der Taste für eine Aktion (Esc und Enter für die Menü-Aktionen)
+## Name der Taste für eine Aktion (Esc und Enter für die Menü-Aktionen); mit dem Controller sein Knopf
 func _key_text(action: String) -> String:
+	return Controller.label(_pad_spec(action)) if Controller.using_pad else _keyboard_text(action)
+
+
+func _keyboard_text(action: String) -> String:
 	match action:
 		"ui_accept":
 			return "Enter"
@@ -165,21 +169,51 @@ func _key_text(action: String) -> String:
 	return GameSettings.action_key(action)
 
 
+## Controller-Knopf einer Aktion („b:0“), „“ = keiner
+func _pad_spec(action: String) -> String:
+	match action:
+		"ui_accept":
+			return "b:0"
+		"ui_cancel":
+			return "b:1"
+		"pause_menu":
+			return "b:6"
+	return Controller.spec_of(action)
+
+
+## Einträge für die Anzeige: Mit dem Controller fallen Aktionen ohne eigenen Knopf (Garage, Fotomodus …) weg,
+## dafür steht am Ende „Menu: Menü“ (dort gibt es sie)
+func _shown_items() -> Array:
+	if not Controller.using_pad:
+		return _items
+	var result: Array = []
+	var dropped := false
+	for item: Array in _items:
+		if _pad_spec(item[0]) == "":
+			dropped = true
+		else:
+			result.append(item)
+	if dropped:
+		result.append(["pause_menu", "Menü"])
+	return result
+
+
 func _draw() -> void:
-	if _alpha <= 0.0 or _items.is_empty():
+	var items := _shown_items()
+	if _alpha <= 0.0 or items.is_empty():
 		return
 	# Breite ausrechnen: Titel, dann je Eintrag Tastenkästchen und Text
 	var parts: Array = []
 	var total := 0.0
 	if _title != "":
 		total += UiStyle.text_width(_title, 15, "semibold") + 18.0
-	for item: Array in _items:
+	for item: Array in items:
 		var key := _key_text(item[0])
 		var key_width := maxf(28.0, UiStyle.text_width(key, 13, "semibold") + 16.0)
 		var text_width := UiStyle.text_width(item[1], 15, "medium")
-		parts.append([key, key_width, item[1], text_width])
+		parts.append([key, key_width, item[1], text_width, _pad_spec(item[0])])
 		total += key_width + 8.0 + text_width
-	total += 22.0 * (_items.size() - 1) + 40.0
+	total += 22.0 * (items.size() - 1) + 40.0
 	var x := (size.x - total) * 0.5
 	var top := size.y - HEIGHT
 	# Leicht von unten hereingleiten
@@ -196,7 +230,14 @@ func _draw() -> void:
 		if i > 0:
 			canvas_dot(Vector2(x - 11.0, top + HEIGHT * 0.5), a)
 		var key_rect := Rect2(x, top + (HEIGHT - 26.0) * 0.5, part[1], 26.0)
-		UiStyle.draw_box(self, key_rect, Color(1, 1, 1, 0.08 * a), 6, Color(1, 1, 1, 0.3 * a), 1)
+		if Controller.using_pad:
+			# Controller: Gesichtstasten rund (Xbox in ihren Farben), alles andere als Kapsel
+			var face: bool = part[4].begins_with("b:") and int(part[4].get_slice(":", 1)) <= JOY_BUTTON_Y
+			var fill := Controller.face_color(part[4])
+			UiStyle.draw_box(self, key_rect, Color(fill, fill.a * a if fill.a < 1.0 else 0.85 * a), 13 if face else 9,
+				Color(1, 1, 1, 0.3 * a), 1)
+		else:
+			UiStyle.draw_box(self, key_rect, Color(1, 1, 1, 0.08 * a), 6, Color(1, 1, 1, 0.3 * a), 1)
 		UiStyle.draw_text(self, part[0], Vector2(key_rect.get_center().x, baseline - 0.5), 13, "semibold",
 			Color(1, 1, 1, a), 0.5)
 		x += part[1] + 8.0
