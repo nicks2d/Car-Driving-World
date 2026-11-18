@@ -104,6 +104,7 @@ $G --path . -- --bench=30 --highway --full --quality=hoch          # FPS (docs/l
 $G --headless --path . --import                                    # nach neuen class_name
 tools/build_mac_app.sh [--install | --download]                    # Mac-App voll bzw. Download (docs/mac-app.md)
 tools/test.sh [--app] [--shots]                                    # Testlauf: OK oder Fehlerliste
+tools/start_check.sh 50 [--app]                                    # 50 Starts: lädt jeder durch? (Mac wach halten)
 $G --headless --path . -s res://tools/world_check.gd -- --size=12  # Welt-Prüfer (40 = alles, ~25 min)
 ```
 
@@ -137,3 +138,5 @@ Alle Argumente im Kopf von `scripts/debug_tools.gd`, mehr in `docs/testen.md`.
 - [x] Ladebildschirm mit Bildern, Ladestand und Tipps · weiche Menü-Animationen · Toasts ohne Überlappung ·
   Tastenhilfe (Stand, Raststätte, Aussichtspunkt, Prüfstand) · Version 1.0.0, CHANGELOG.md, „Was ist neu“ ·
   Mac-App in zwei Varianten (voll nur lokal, Download nur mit CC-BY-Modellen) · Release v1.0.0 auf GitHub
+- [x] Start ohne Hänger: Lade-Wächter mit Bericht und Selbsthilfe, Balken und Start aus derselben Rechnung,
+  Shader-Vorbereitung sichtbar, Start meist 3–6 s (Details `docs/leistung.md`)

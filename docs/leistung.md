@@ -116,3 +116,36 @@ mindestens 60. Einzelne Kosten (SSR, Glas, Modelle …) stehen auch bei ihrem Th
   – die Wärme verschiebt mehr als die Unterschiede. Kosten einzeln (`--nonear`, `--noimpostor`, je einmal):
   im Rauschen. Gültig ist erst die Messung mit kühlem Mac (nach einer Pause, Netzteil, abwechselnd):
   `tools/bench_compare.sh 65856d4 2 hoch`, dazu `--nonear` und `--noimpostor`, wenn „neu“ langsamer ist.
+
+## Startzeit und Hänger beim Laden (Teil 1, 17./18.11.)
+
+- Befund „Ladebalken bleibt bei 40 % stehen“: Beim ersten Start einer neuen App (nach Installation oder Update)
+  übersetzt macOS alle Grafik-Programme (Metal) für diese App neu. Gemessen mit leerem Zwischenspeicher
+  (`~/Library/Caches/…/io.github.nicks2d.cardrivingworld/com.apple.metal` und `user://shader_cache` kurz
+  beiseitegelegt): 87,5 s bis zur Welt (Engine 14,7 s, Shader vorbereiten bis 75,3 s), zweiter Start 3,5 s.
+  In 1.0 lief die Vorbereitung in einem einzigen Bild; die Straßen rechneten währenddessen im Hintergrund fertig,
+  danach stand der Balken bei 40 % (Straßen fertig, Gelände 0), während macOS die Gelände-, Baum- und
+  Wasser-Shader übersetzte. Das sah wie ein Hänger aus. Ein echter Hänger (Straßen, die nie fertig werden) ließ
+  sich in 100 Starts (50 alt, 50 neu, Editor) und 34 App-Starts nicht nachstellen.
+- Behoben: Die Vorbereitung (`ShaderWarmup`) zeigt alle Materialien der Welt (Gelände, Wasser, Bäume, Felsen,
+  Straßen, Brücken, Leitplanken, Tunnel, Gras …) in Gruppen zu 3, je 2 Bilder lang, und meldet `progress`; der
+  Balken hat dafür 10 % („Grafik wird vorbereitet … 40 %“). Dauert eine Gruppe über 0,7 s, steht dort „Erster
+  Start: Grafik wird einmalig vorbereitet (bis zu 2 Minuten)“.
+- Shader-Baker beim Export (`shader_baker/enabled`) ausprobiert: Ohne Xcode-Metal-Werkzeug (`xcrun metal` fehlt,
+  nur Command Line Tools) backt Godot nur SPIR-V, die App wird 122 MB größer und der Erststart war mit leerem
+  Godot-Zwischenspeicher sogar langsamer (18,5 s statt 5,9 s). Deshalb aus. Mit vollem Xcode samt Metal-Werkzeug
+  könnte er fertige `.metallib` backen (nicht getestet, großer Download).
+- Startzeit (Zeile `STARTZEIT` im Log: wann Engine, Shader, Auto, Straßen, Gelände, Fernsicht fertig waren):
+  vorher wartete das Spiel auf alle Straßen im Umkreis von 1200 m samt Kreuzungen und Dörfern bis gut 500 m
+  weiter draußen, mit 4 Straßen-Aufträgen gleichzeitig. Jetzt: erst im Umkreis von 400 m
+  (`Game.quick_road_radius`); liegt dort eine fertige Straße, kommt das Auto gleich hin, sonst wie bisher
+  1200 m. Während des Ladens 8 Straßen-Aufträge gleichzeitig (`RoadNetwork.loading_parallel_jobs`).
+- Messungen (Mac warm, am Netzteil, Editor): Startpunkt (0, 0) vorher 10,0 s, mit 8 Aufträgen 8,0 s, mit
+  400-m-Umkreis 4,6 s (Engine 1,2 · Shader 2,4 · Auto 2,1 · Straßen 4,6). 50 Starts an zufälligen Orten
+  (`tools/start_check.sh`, „Welt geladen nach“ ohne Engine-Start): 1.0 Median 8,6 s (4,9–15,5 s, der erste
+  112 s: frischer Projektordner, Shader neu), neu Median 5,6 s (3,2–10,3 s), mit Engine 6,7 s. Abschluss mit dem
+  fertigen Stand: Editor 50/50, mit Engine Median 6,0 s (4,0–7,6 s); App 50/50, Median 3,4 s (2,3–4,5 s), kein
+  Eingriff des Wächters. Ziel „höchstens ca. 6 s“ im Mittel erreicht (Mac warm, im Akkubetrieb gemessen).
+- Achtung beim Messen: Ein App-Lauf über Nacht hing ab Lauf 36 nur, weil der Mac (Deckel zu, Akku) eingeschlafen
+  war: leere Logs. `start_check.sh` meldet das jetzt als „STARTETE NICHT“.
+

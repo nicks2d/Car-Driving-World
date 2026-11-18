@@ -22,6 +22,16 @@ const APP_TITLE := "Car Driving World"
 ## Fenster „Was ist neu“ (einmal pro Version beim Start)
 @export var whats_new: WhatsNew
 
+## Lade-Wächter: Geht der Ladebalken so lange nicht weiter, schreibt das Spiel einen Bericht ins Log und hilft
+## sich selbst (Straßen neu rechnen, beim zweiten Mal das Auto trotzdem absetzen)
+@export var stall_seconds: float = 20.0
+## Erst so weit um den Startpunkt fertige Straßen abwarten; liegt darin eine Straße, kommt das Auto gleich
+## dorthin (meist der Fall, viel schneller). Sonst so weit (start_road_radius).
+@export var quick_road_radius: float = 400.0
+@export var start_road_radius: float = 1200.0
+## Notlösung: so lange auf eine Straße warten, dann das Auto trotzdem absetzen (Sekunden)
+@export var place_timeout: float = 45.0
+
 var world_is_ready: bool = false
 var _car_on_road: bool = false
 var _start_point: Vector2 = Vector2.ZERO
@@ -29,9 +39,21 @@ var _start_heading: float = 0.0
 var _place_timer: float = 0.0
 var _last_car_position := Vector3.ZERO
 var _started: bool = false
+var _warmup: ShaderWarmup
+var _road_status: Dictionary = {"ready": false, "progress": 0.0}
+## Im kleinen Umkreis lag keine Straße: jetzt im großen suchen
+var _quick_failed: bool = false
+## Wächter: Welt trotzdem starten (Gelände oder Fernsicht hingen)
+var _force_ready: bool = false
+var _load_value: float = 0.0
+var _stall_timer: float = 0.0
+var _stall_count: int = 0
+## Startzeit: Zeitpunkte (ms seit Programmstart) der einzelnen Schritte
+var _times: Dictionary = {}
 
 
 func _ready() -> void:
+	_times["engine"] = Time.get_ticks_msec()
 	# Name der App (der Projektname „Endlose Welt“ bleibt, nach ihm heißt der Speicherordner user://)
 	get_window().title = APP_TITLE
 	world_gen.setup()
@@ -69,16 +91,27 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--noimpostor"):
 		terrain.use_impostors = false
 	terrain.start(world_gen, car, roads)
+	if debug_tools.stall_test:
+		_start_stall_test()
 	horizon.start(world_gen, car, terrain)
 	water.start(world_gen, car, roads)
 	grass.start(world_gen, car, terrain, roads)
 	loading_screen.visible = true
 	# Shader, die erst später gebraucht werden (Regen, Tunnel, Übergänge …), hinter dem Ladebildschirm übersetzen
 	if not OS.get_cmdline_user_args().has("--nowarmup"):
-		var warmup := ShaderWarmup.new()
-		add_child(warmup)
-		var extra: Array[Material] = [terrain.foliage_material, roads.road_material]
-		warmup.start(get_viewport().get_camera_3d(), extra)
+		_warmup = ShaderWarmup.new()
+		add_child(_warmup)
+		# Auch die Materialien der Welt selbst: Beim ersten Start einer neuen App (oder nach einem Update)
+		# übersetzt Godot sonst erst, wenn Gelände und Straßen erscheinen, und der Balken stünde still
+		var extra: Array[Material] = []
+		for material: Material in [terrain.terrain_material, terrain.water_material, terrain.foliage_material,
+				terrain.rock_material, terrain.bare_tree_material, roads.road_material, roads.highway_material,
+				roads.ramp_material, roads.parking_material, roads.bridge_material, roads.rail_material,
+				roads.post_material, roads.reflector_material, roads.tunnel_material, roads.lamp_material,
+				grass.grass_material, water.water_material]:
+			if material and not extra.has(material):
+				extra.append(material)
+		_warmup.start(get_viewport().get_camera_3d(), extra)
 	# Die Garage öffnet sich, sobald die Welt geladen ist (siehe _process)
 
 
@@ -92,12 +125,25 @@ func _timed_process(delta: float) -> void:
 	if world_is_ready:
 		_check_for_jump()
 		return
-	_update_loading()
+	roads.loading = true
+	if not _car_on_road:
+		_road_status = _start_road_status()
+	_update_loading(delta)
 	if not _car_on_road:
 		_place_car_on_road(delta)
 		return
-	if terrain.is_area_ready(car.global_position) and horizon.is_ready_at(car.global_position):
+	_note_time("strassen")
+	var ground_ready := terrain.is_area_ready(car.global_position)
+	if ground_ready:
+		_note_time("gelaende")
+	if (ground_ready and horizon.is_ready_at(car.global_position)) or _force_ready:
+		_force_ready = false
+		_note_time("fernsicht")
 		world_is_ready = true
+		roads.loading = false
+		_print_start_time()
+		_stall_timer = 0.0
+		_stall_count = 0
 		var screen := loading_screen as LoadingScreen
 		if screen:
 			screen.finish(not debug_tools.is_active())
@@ -116,24 +162,135 @@ func _timed_process(delta: float) -> void:
 				whats_new.show_if_new()
 
 
-## Fortschrittsbalken im Ladebildschirm: erst die Straßen rund um den Start, dann die Gelände-Kacheln am
-## Auto, dann die Fernsicht (Horizont-Ring); das Automodell lädt nebenher
-func _update_loading() -> void:
-	var screen := loading_screen as LoadingScreen
-	if screen == null:
-		return
-	var road := 1.0 if _car_on_road else roads.area_progress(_start_point, 1200.0)
+## Straßen am Start: erst im kleinen Umkreis; liegt dort keine Straße, im großen. progress steigt dabei immer
+## weiter (kleiner Umkreis bis 0,5, großer von 0,5 bis 1), damit Balken und Wächter keinen Rückschritt sehen.
+func _start_road_status() -> Dictionary:
+	if not _quick_failed and not debug_tools.on_highway:
+		var quick := roads.area_status(_start_point, quick_road_radius)
+		if not quick["ready"]:
+			return {"ready": false, "progress": float(quick["progress"]) * 0.5, "radius": quick_road_radius}
+		if _road_near_start(quick_road_radius)["found"]:
+			return {"ready": true, "progress": 1.0, "radius": quick_road_radius}
+		_quick_failed = true
+	var full := roads.area_status(_start_point, start_road_radius)
+	return {"ready": full["ready"], "progress": 0.5 + float(full["progress"]) * 0.5, "radius": start_road_radius}
+
+
+## Nächste fertige Straße am Startpunkt, aber nur, wenn sie höchstens max_distance entfernt ist
+func _road_near_start(max_distance: float) -> Dictionary:
+	var forward := Vector3(sin(deg_to_rad(_start_heading)), 0.0, cos(deg_to_rad(_start_heading)))
+	var result := roads.nearest_road_transform(Vector3(_start_point.x, 0.0, _start_point.y), forward,
+		debug_tools.on_highway)
+	if result["found"]:
+		var spot: Vector3 = (result["transform"] as Transform3D).origin
+		if Vector2(spot.x, spot.z).distance_to(_start_point) > max_distance:
+			result["found"] = false
+	return result
+
+
+## Fortschrittsbalken im Ladebildschirm: Shader vorbereiten (nur beim Start), Straßen rund um den Start
+## (gleiche Rechnung wie das Absetzen des Autos), Gelände-Kacheln am Auto, Fernsicht (Horizont-Ring); das
+## Automodell lädt nebenher. Dazu der Wächter: Geht der Balken stall_seconds lang nicht weiter, Bericht und
+## Selbsthilfe.
+func _update_loading(delta: float) -> void:
+	var shader := 1.0
+	if is_instance_valid(_warmup):
+		shader = _warmup.progress
+	else:
+		_note_time("shader")
+	var road := 1.0 if _car_on_road else float(_road_status["progress"])
 	var ground := terrain.area_progress(car.global_position) if _car_on_road else 0.0
 	var far := 1.0 if _car_on_road and horizon.is_ready_at(car.global_position) else 0.0
 	var model := car.get_node_or_null("Model") as CarModel
+	if model and not model.is_loading():
+		_note_time("auto")
 	var status := "Straßen werden geplant …"
+	if shader < 1.0:
+		status = "Grafik wird vorbereitet … %d %%" % roundi(shader * 100.0)
+		# Erster Start nach Installation oder Update: macOS übersetzt alle Grafik-Programme einmal (bis zu
+		# 1–2 Minuten), danach geht es in wenigen Sekunden
+		if _warmup.first_start:
+			status = "Erster Start: Grafik wird einmalig vorbereitet (bis zu 2 Minuten) … %d %%" % \
+				roundi(shader * 100.0)
 	if _car_on_road:
 		status = "Gelände, Bäume und Wasser werden erzeugt …"
 		if ground >= 1.0:
 			status = "Fernsicht wird berechnet …"
 	if model and model.is_loading() and road >= 1.0:
 		status = "Auto wird geladen …"
-	screen.set_progress(road * 0.4 + ground * 0.45 + far * 0.15, status)
+	var value := shader * 0.1 + road * 0.35 + ground * 0.4 + far * 0.15
+	var screen := loading_screen as LoadingScreen
+	if screen:
+		screen.set_progress(value, status)
+	# Wächter: Fortschritt seit dem letzten Mal?
+	if value > _load_value + 0.0005:
+		_load_value = value
+		_stall_timer = 0.0
+		return
+	# Lange Bilder (macOS übersetzt gerade Grafik, das Spiel steht kurz) zählen nicht als Hänger
+	_stall_timer += minf(delta, 0.5)
+	if _stall_timer >= stall_seconds:
+		_stall_timer = 0.0
+		_on_loading_stalled()
+
+
+## Laden hängt: genauen Bericht ins Log, dann selbst helfen. Erstes Mal: hängende Straßen verwerfen und neu
+## rechnen lassen. Ab dem zweiten Mal: das Auto trotzdem absetzen (nächste fertige Straße oder im Gelände).
+func _on_loading_stalled() -> void:
+	_stall_count += 1
+	var seconds := (Time.get_ticks_msec() - int(_times.get("laden_start", _times["engine"]))) / 1000.0
+	print("LADEN HÄNGT (%d. Mal, nach %.0f s, Balken %d %%):" % [_stall_count, seconds, roundi(_load_value * 100.0)])
+	if not _car_on_road:
+		var radius: float = _road_status.get("radius", start_road_radius)
+		print(roads.debug_report(_start_point, radius))
+		if _stall_count == 1:
+			print("Selbsthilfe: %d hängende Straßenabschnitte verworfen, werden neu berechnet" %
+				roads.repair_area(_start_point, radius))
+		else:
+			print("Selbsthilfe: Auto wird ohne fertige Straßen abgesetzt")
+			_place_anyway()
+		return
+	print(terrain.debug_report(car.global_position))
+	print("Fernsicht bereit: %s" % horizon.is_ready_at(car.global_position))
+	print(roads.debug_report(Vector2(car.global_position.x, car.global_position.z), terrain.collision_distance))
+	if _stall_count == 1:
+		print("Selbsthilfe: %d hängende Straßenabschnitte am Auto verworfen, werden neu berechnet" %
+			roads.repair_area(Vector2(car.global_position.x, car.global_position.z), terrain.collision_distance))
+	else:
+		# Nie endlos warten: Welt trotzdem starten. Fehlt Gelände unter dem Auto, fängt das Sicherheitsnetz von
+		# CarReset es auf, und die Kacheln kommen nach.
+		print("Selbsthilfe: Welt wird ohne fertiges Gelände gestartet")
+		_force_ready = true
+
+
+## Test des Wächters (--stalltest): Straßen 14 s lang anhalten, Wächter schon nach 4 s
+func _start_stall_test() -> void:
+	stall_seconds = 4.0
+	roads.process_mode = Node.PROCESS_MODE_DISABLED
+	print("STALLTEST: Straßen angehalten")
+	await get_tree().create_timer(14.0).timeout
+	roads.process_mode = Node.PROCESS_MODE_INHERIT
+	print("STALLTEST: Straßen laufen wieder")
+
+
+## Startzeit: einen Schritt als erledigt merken (nur das erste Mal zählt)
+func _note_time(step: String) -> void:
+	if not _times.has(step):
+		_times[step] = Time.get_ticks_msec()
+
+
+## Nach dem Laden: wann war welcher Schritt fertig (Sekunden seit Programmstart)?
+func _print_start_time() -> void:
+	_note_time("auto")
+	var parts: Array[String] = []
+	for step: String in ["engine", "shader", "auto", "strassen", "gelaende", "fernsicht"]:
+		if _times.has(step):
+			parts.append("%s %.1f" % [step, _times[step] / 1000.0])
+	# Beim Start ab Programmstart, nach einem Sprung ab dem Sprung
+	var total := (Time.get_ticks_msec() - int(_times.get("laden_start", 0))) / 1000.0
+	print("STARTZEIT %.1f s (fertig bei, s seit Programmstart): %s" % [total, " · ".join(parts)])
+	# Nach einem Sprung neu messen
+	_times = {"engine": _times["engine"]}
 
 
 ## Ist das Auto gerade weit gesprungen (Reset, Teleport) und fehlt dort noch Gelände?
@@ -151,6 +308,7 @@ func _check_for_jump() -> void:
 	_car_on_road = true
 	car.freeze = true
 	loading_screen.visible = true
+	_begin_loading()
 
 
 ## Weiter Sprung (z. B. Teleport im Test): wie beim Start den Ladebildschirm zeigen und
@@ -163,16 +321,31 @@ func jump_to(point: Vector2) -> void:
 	car.freeze = true
 	car.teleport(find_start(point, _start_heading), true)
 	loading_screen.visible = true
+	_begin_loading()
+
+
+## Neues Laden (Sprung): Wächter und Zeitmessung von vorn
+func _begin_loading() -> void:
+	_load_value = 0.0
+	_stall_timer = 0.0
+	_stall_count = 0
+	_road_status = {"ready": false, "progress": 0.0}
+	_quick_failed = false
+	_times["laden_start"] = Time.get_ticks_msec()
 
 
 ## Setzt das Auto auf die nächste Straße, sobald die Straßen in der Nähe berechnet sind
 func _place_car_on_road(delta: float) -> void:
 	_place_timer += delta
-	if not roads.is_area_ready(_start_point, 1200.0):
+	if not _road_status["ready"]:
+		# Notlösung (vor dem Warten prüfen, sonst käme sie nie dran): zu lange keine fertigen Straßen
+		if _place_timer > place_timeout:
+			print("Notlösung: nach %d s keine fertigen Straßen am Start, Auto wird trotzdem abgesetzt" % place_timeout)
+			_place_anyway()
 		return
-	var forward := Vector3(sin(deg_to_rad(_start_heading)), 0.0, cos(deg_to_rad(_start_heading)))
-	var result := roads.nearest_road_transform(Vector3(_start_point.x, 0.0, _start_point.y), forward,
-		debug_tools.on_highway)
+	# Im großen Umkreis ohne Grenze (wie bisher: dann auch eine weiter entfernte fertige Straße)
+	var limit: float = quick_road_radius if _road_status.get("radius", 0.0) == quick_road_radius else INF
+	var result := _road_near_start(limit)
 	if result["found"]:
 		car.teleport(result["transform"], true)
 		_car_on_road = true
@@ -180,6 +353,17 @@ func _place_car_on_road(delta: float) -> void:
 		# Notfall: weit und breit keine Straße, dann eben im Gelände starten
 		push_warning("Keine Straße in der Nähe gefunden, Auto startet im Gelände.")
 		_car_on_road = true
+
+
+## Auto absetzen, obwohl die Straßen am Start nicht fertig sind: auf die nächste fertige Straße, sonst bleibt es
+## an der flachen Stelle im Gelände, die find_start gesucht hat
+func _place_anyway() -> void:
+	var forward := Vector3(sin(deg_to_rad(_start_heading)), 0.0, cos(deg_to_rad(_start_heading)))
+	var result := roads.nearest_road_transform(Vector3(_start_point.x, 0.0, _start_point.y), forward, false)
+	if result["found"]:
+		car.teleport(result["transform"], true)
+	_car_on_road = true
+	_stall_count = 0
 
 
 ## Geländehöhe an einer Stelle (ohne Straßen)

@@ -703,6 +703,35 @@ func area_progress(position_3d: Vector3) -> float:
 	return float(done) / total if total > 0 else 1.0
 
 
+## Bericht für den Lade-Wächter (game.gd): welche Kacheln am Auto noch keine Kollision haben und warum
+func debug_report(position_3d: Vector3) -> String:
+	var center := Vector2(position_3d.x, position_3d.z)
+	var reach := ceili(collision_distance / chunk_size)
+	var center_coord := Vector2i(floori(center.x / chunk_size), floori(center.y / chunk_size))
+	var lines: Array[String] = ["Gelände bei %s: %d Kacheln, %d Aufträge laufen" % [center.round(), _chunks.size(),
+		_running_jobs]]
+	for dz in range(-reach, reach + 1):
+		for dx in range(-reach, reach + 1):
+			var coord := center_coord + Vector2i(dx, dz)
+			if _distance_to_chunk(center, coord) > collision_distance * 0.5:
+				continue
+			var chunk: Chunk = _chunks.get(coord)
+			var why := ""
+			if chunk == null:
+				why = "nicht angelegt"
+			elif chunk.body != null:
+				continue
+			elif chunk.task_id != -1:
+				why = "rechnet (Stufe %d)" % chunk.job.lod
+			elif chunk.grid_size == 0:
+				why = "wartet auf Straßen" if roads.segments_for_rect(_chunk_rect(coord)).is_empty() \
+					else "wartet auf einen freien Auftrag"
+			else:
+				why = "Kollision fehlt"
+			lines.append("  Kachel %s: %s" % [coord, why])
+	return "\n".join(lines)
+
+
 ## Wie viele Kacheln noch auf ihre (neue) Detailstufe warten
 func pending_count() -> int:
 	if target == null:

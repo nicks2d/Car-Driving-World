@@ -123,6 +123,10 @@ extends Node
 ## --noimpostor   ferne Bäume als einfache Modelle statt Impostoren, zum Messen der Kosten
 ## --2wd          mit 2WD-Modus starten (nur Autos mit two_wd_switch, z. B. --car=f90)
 ## --noplate      Kennzeichen aus (wie Garage „Kein Kennzeichen“), z. B. mit --carview fürs Foto
+## --stalltest   Lade-Wächter prüfen: Straßen rechnen 14 s lang nicht weiter, der Wächter meldet sich schon nach
+##                4 s (Bericht, Selbsthilfe, Auto trotzdem absetzen); danach muss die Welt fertig laden
+## --quitready   beenden, sobald die Welt geladen ist (für viele Starts hintereinander: tools/start_check.sh);
+##                die Zeile STARTZEIT im Log schlüsselt die Ladezeit auf
 ## --whatsnew    Foto mit dem Fenster „Was ist neu“ (sonst nie in Testläufen)
 ## --hints       Tastenhilfe auch im Testlauf zeigen (sonst aus, damit sie nicht auf jedem Foto steht)
 ## --midfade=S   mit --pause/--map/--garage/--photo: das Menü erst S Sekunden vor dem Foto öffnen (z. B. 0.08:
@@ -146,6 +150,8 @@ var _shot_name: String = ""
 var _load_shot: float = -1.0
 var _mid_fade: float = -1.0
 var _whats_new: bool = false
+var _quit_ready: bool = false
+var stall_test: bool = false
 var _no_wait: bool = false
 var _no_hud: bool = false
 ## Auf der Autobahn starten?
@@ -338,6 +344,10 @@ func _ready() -> void:
 				_shot_name = value
 			"whatsnew":
 				_whats_new = true
+			"quitready":
+				_quit_ready = true
+			"stalltest":
+				stall_test = true
 			"midfade":
 				_mid_fade = float(value)
 			"loadshot":
@@ -530,13 +540,16 @@ func is_benchmark() -> bool:
 
 func is_active() -> bool:
 	return _shot_name != "" or _bench_seconds > 0.0 or car_id != "" or weather_id != "" or season_id != "" \
-		or quality != "" or traffic_density >= 0.0 or not _drop_points.is_empty()
+		or quality != "" or traffic_density >= 0.0 or not _drop_points.is_empty() or _quit_ready or stall_test
 
 
 ## Das Spiel meldet: Gelände rund ums Auto ist da
 func on_world_ready(game: Node3D) -> void:
 	_game = game
 	print("Welt geladen nach %.1f s" % ((Time.get_ticks_msec() - _load_start_msec) / 1000.0))
+	if _quit_ready:
+		get_tree().quit.call_deferred()
+		return
 	if _fly_height > 0.0:
 		_place_fly_camera()
 	if _car_view >= 0.0:

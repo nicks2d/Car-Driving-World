@@ -86,3 +86,6 @@ erledigten Aufgaben in der Reihenfolge, in der sie gebaut wurden.
   CC-BY-Modellen (ZIP mit Credits und Lizenzen), Garage zeigt nur vorhandene Autos, Credits nur vorhandene Modelle
 - [x] Teil 4 (17.11.): README mit Download-Abschnitt und Version 1.0, Push, Release v1.0.0 auf GitHub mit der
   Download-Version (https://github.com/nicks2d/Car-Driving-World/releases/tag/v1.0.0)
+- [x] Teil 1 (18.11.): Hänger beim Laden untersucht (erster Start einer neuen App: macOS übersetzt die Grafik,
+  Balken stand bei 40 %), Lade-Wächter mit Bericht und Selbsthilfe, Shader-Vorbereitung im Balken, Start im
+  400-m-Umkreis und mit 8 Straßen-Aufträgen: Startpunkt (0, 0) 10,0 s → 4,6 s, 50/50 Starts in Editor und App

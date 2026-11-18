@@ -107,3 +107,17 @@
   direkt nach (−16.000, 11.000) sprang: Landstraßen bei x ≈ −10.000 wurden immer wieder neu
   berechnet, die Straßen am Ziel nie fertig (im Spiel: Ladebildschirm ohne Ende nach einem Sprung).
 - Beim Beenden wartet das Straßennetz auch auf Dörfer, die gerade geplant werden.
+- Start (Teil 1, 18.11.): `area_status(mitte, radius)` liefert Ladebalken und „fertig“ aus derselben Rechnung
+  (`ready` wie `is_area_ready`, `progress` erst 1, wenn `ready`, vorher höchstens 0,97). Gezählt werden alle
+  Abschnitte, auf die `is_area_ready` wartet (nach Stand: berechnet 35 %, geprüft 50 %, …, Mesh 100 %; verworfene
+  und weit draußen „geprüft“ zählen als fertig), dazu Kreuzungen und Dörfer bis `Village.REACH` + 100 m außerhalb
+  (`_place_cells`, darauf wartet `segments_for_rect`). Vorher zählte der Balken nur die Abschnitte im Kreis.
+- Lade-Wächter (game.gd, `stall_seconds` 20 s ohne Fortschritt; lange Bilder zählen nur 0,5 s):
+  `debug_report()` schreibt jeden offenen Abschnitt mit Zustand, gebraucht/behalten, laufendem Auftrag, Alter der
+  letzten Anforderung und worauf er wartet (Nachbarn, Autobahn-Abschnitte, Kreuzungen) ins Log, dazu offene
+  Kreuzungen und Dörfer; `TerrainManager.debug_report()` die Kacheln ohne Kollision. Selbsthilfe:
+  1. `repair_area()` verwirft hängende Abschnitte (nicht fertig, kein laufender Auftrag) und fordert alles neu an;
+  2. Auto trotzdem absetzen (`_place_anyway`, nächste fertige Straße oder im Gelände) bzw. Welt ohne fertiges
+  Gelände starten (Sicherheitsnetz von CarReset). Die alte Notlösung nach 15 s kam nie dran (das `return` stand
+  vor der Prüfung); jetzt `place_timeout` 45 s vor dem Warten. Test: `--stalltest` (Straßen 14 s angehalten,
+  Wächter nach 4 s).

@@ -114,6 +114,11 @@ einzelne Themen (Orte, Koordinaten) stehen in der jeweiligen Themen-Datei unter 
 - Menüs und Modi: `--garage`, `--map`, `--photo --filter=N`, `--pause=0..5`, `--collection=0|1`,
   `--chill` (mit `--bench`), `--quality=niedrig|mittel|hoch|ultra`, `--nohud`, `--hide=A,B`,
   `--quitafter=S` (normaler Start mit Garage und Spielständen, beendet sich nach S Sekunden).
+- Viele Starts hintereinander (Hänger beim Laden): `tools/start_check.sh [ANZAHL] [--app[=PFAD]]
+  [--project=ORDNER]`: zufälliger Ort (±30 km) und Uhrzeit, `--quitready` beendet nach dem Laden, Zeitlimit
+  150 s, Zusammenfassung in `screenshots/startcheck/`. Den Mac dabei wach halten (`caffeinate -dimsu …`, Deckel
+  offen, Netzteil): Schläft er ein, starten die Läufe gar nicht (leeres Log) und zählen sonst als Hänger.
+  `--stalltest` prüft den Lade-Wächter.
 - Andere App testen: `tools/test.sh --app="build/download/Car Driving World.app"` (Download-Version).
 - Oberfläche: `--loadshot=S` (Foto des Ladebildschirms nach S Sekunden), `--midfade=S` (Menü erst S Sekunden
   vor dem Foto öffnen: mitten in der Animation), `--hints` (Tastenhilfe auch im Testlauf), `--whatsnew` (Fenster „Was ist neu“), z. B.

@@ -6,11 +6,23 @@ extends Node3D
 ## Schneepartikel. Godot übersetzt einen Shader erst, wenn er zum ersten Mal gezeichnet wird; ohne das ruckelt
 ## es beim ersten Regen oder im ersten Tunnel. Danach verschwindet der Knoten wieder.
 
-## So viele Bilder lang bleiben die Flächen stehen
-@export var frames: int = 6
+## In Gruppen: so viele Flächen auf einmal, je so viele Bilder lang (dazwischen kann der Ladebalken weiterlaufen;
+## beim allerersten Start dauert jede Gruppe merklich, weil Godot dann wirklich übersetzt)
+@export var batch_size: int = 3
+@export var frames_per_batch: int = 2
+## Dauert eine Gruppe länger (ms), übersetzt macOS gerade wirklich (erster Start nach Installation oder Update)
+@export var slow_batch_msec: int = 700
+
+## Wie weit das Vorbereiten ist (0–1), für den Ladebalken
+var progress: float = 0.0
+## Erster Start nach Installation oder Update erkannt (eine Gruppe brauchte lange): Ladebildschirm sagt es
+var first_start: bool = false
+var _batch_started: int = 0
 
 var _camera: Camera3D
-var _left: int = 0
+var _pending: Array[Node3D] = []
+var _total: int = 0
+var _batch_left: int = 0
 
 
 ## Vor der Kamera aufbauen (game.gd ruft das beim Start auf, solange der Ladebildschirm zu sehen ist)
@@ -34,8 +46,8 @@ func start(camera: Camera3D, extra_materials: Array[Material]) -> void:
 		mesh.material_override = materials[k]
 		# Auch mit Schatten (eigene Varianten der Shader)
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		mesh.position = Vector3((k % 6 - 2.5) * 0.06, (k / 6 - 1.0) * 0.06, -1.0)
-		add_child(mesh)
+		mesh.position = Vector3((k % batch_size - 1.5) * 0.06, 0.0, -1.0)
+		_pending.append(mesh)
 	# Partikel: Regen- und Schnee-Shader des Niederschlags, Funken
 	for path: String in ["res://shaders/precipitation.gdshader", "res://shaders/precipitation_motion.gdshader"]:
 		var particles := GPUParticles3D.new()
@@ -50,8 +62,8 @@ func start(camera: Camera3D, extra_materials: Array[Material]) -> void:
 		draw.material = material
 		particles.draw_pass_1 = draw
 		particles.position = Vector3(0.0, -0.15, -1.0)
-		add_child(particles)
-	_left = frames
+		_pending.append(particles)
+	_total = _pending.size()
 
 
 func _process(_delta: float) -> void:
@@ -59,6 +71,28 @@ func _process(_delta: float) -> void:
 		return
 	# Immer direkt vor der Kamera (hinter dem Ladebildschirm, deshalb unsichtbar für den Spieler)
 	global_transform = _camera.global_transform
-	_left -= 1
-	if _left <= 0:
+	if _batch_left > 0:
+		_batch_left -= 1
+		return
+	# Die vorige Gruppe ist gezeichnet (also übersetzt): weg damit, die nächste zeigen
+	if _batch_started > 0 and Time.get_ticks_msec() - _batch_started > slow_batch_msec:
+		first_start = true
+	_batch_started = Time.get_ticks_msec()
+	for child in get_children():
+		child.queue_free()
+	progress = 1.0 - float(_pending.size()) / maxf(_total, 1.0)
+	if _pending.is_empty():
+		progress = 1.0
 		queue_free()
+		return
+	for k in batch_size:
+		if not _pending.is_empty():
+			add_child(_pending.pop_front())
+	_batch_left = frames_per_batch
+
+
+func _exit_tree() -> void:
+	# Nicht mehr gezeigte Flächen freigeben (z. B. beim Beenden mitten im Vorbereiten)
+	for node in _pending:
+		node.free()
+	_pending.clear()

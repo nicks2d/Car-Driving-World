@@ -83,6 +83,11 @@ extends Node3D
 @export var collision_distance: float = 600.0
 ## So viele Aufträge laufen gleichzeitig im Hintergrund
 @export var max_parallel_jobs: int = 4
+## Während der Ladebildschirm steht (game.gd setzt loading): so viele, damit der Start schneller geht
+@export var loading_parallel_jobs: int = 8
+
+## Ladebildschirm zu sehen? Dann mehr Aufträge gleichzeitig (siehe loading_parallel_jobs)
+var loading: bool = false
 ## So oft (Sekunden) wird das Netz rund ums Auto aktualisiert (und sofort, wenn ein
 ## Auftrag fertig wurde). Jedes Bild wäre unnötig teuer.
 @export var update_interval: float = 0.1
@@ -632,23 +637,128 @@ func is_area_ready(center: Vector2, radius: float) -> bool:
 	return true
 
 
-## Anteil der fertigen Straßenabschnitte rund um eine Stelle (0–1), für den Fortschrittsbalken beim Laden
-func area_progress(center: Vector2, radius: float) -> float:
+## Stand der Straßen rund um eine Stelle, für Ladebalken und Start aus derselben Rechnung:
+## {"ready": wie is_area_ready, "progress": 0–1}. progress erreicht 1 nur, wenn ready stimmt (vorher höchstens
+## 0,97): Der Balken kann also nicht „voll“ zeigen, während das Spiel noch wartet.
+## Gezählt werden alle Abschnitte, auf die is_area_ready wartet (nach ihrem Stand: berechnet, geprüft, Mesh),
+## und die Kreuzungen und Dörfer in der Nähe (segments_for_rect wartet auf sie).
+func area_status(center: Vector2, radius: float) -> Dictionary:
+	if is_area_ready(center, radius):
+		return {"ready": true, "progress": 1.0}
 	var rect := Rect2(center - Vector2(radius, radius), Vector2(radius, radius) * 2.0)
-	# Jeder gebrauchte Abschnitt zählt nach seinem Stand: berechnet, geprüft, Mesh fertig
 	const SHARES: Array[float] = [0.0, 0.35, 0.5, 0.7, 0.85, 1.0]
 	var total := 0
 	var done := 0.0
 	for key in _edges_touching(rect):
-		var entry: Entry = _entries.get(key)
-		if entry == null or not entry.needed:
-			continue
-		if entry.state != State.BUILDING and _distance_to_rect(center, entry.segment.bounds) >= radius:
-			continue
 		total += 1
-		# Verworfene Abschnitte sind fertig (sie werden nie gebaut)
-		done += 1.0 if entry.state == State.CHECKED and not entry.kept else SHARES[entry.state]
-	return done / total if total > 0 else 0.0
+		var entry: Entry = _entries.get(key)
+		if entry == null:
+			continue
+		# Verworfene Abschnitte sind fertig (sie werden nie gebaut), weit draußen reicht „geprüft“
+		if entry.state >= State.CHECKED and (not entry.kept or entry.state == State.READY \
+				or _distance_to_rect(center, entry.segment.bounds) >= radius):
+			done += 1.0
+		else:
+			done += SHARES[entry.state]
+	var places := _place_cells(rect)
+	for cell: Vector2i in places:
+		total += 1
+		var village: Village = _villages.get(cell)
+		if village != null and village.task_id == -1:
+			done += 1.0
+		elif _junctions.has(cell):
+			done += 0.5
+	var progress := done / total if total > 0 else 0.0
+	return {"ready": false, "progress": minf(progress, 0.97)}
+
+
+## Orte, deren Kreuzung und Dorf segments_for_rect für diesen Bereich braucht
+func _place_cells(rect: Rect2) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	var near := rect.grow(Village.REACH + 100.0)
+	for cz in range(floori(near.position.y / cell_size), floori(near.end.y / cell_size) + 1):
+		for cx in range(floori(near.position.x / cell_size), floori(near.end.x / cell_size) + 1):
+			var node: Variant = node_at(Vector2i(cx, cz))
+			if node != null and near.has_point(Vector2((node as Vector3).x, (node as Vector3).z)):
+				result.append(Vector2i(cx, cz))
+	return result
+
+
+## Bericht für den Lade-Wächter (game.gd): Woran hängen die Straßen rund um diese Stelle?
+## Je Abschnitt, der noch nicht fertig ist: Schlüssel, Zustand, gebraucht/behalten, Hintergrund-Auftrag, wie
+## lange keine Anforderung; dazu angeforderte, aber nicht gestartete Abschnitte und offene Kreuzungen/Dörfer.
+func debug_report(center: Vector2, radius: float) -> String:
+	var rect := Rect2(center - Vector2(radius, radius), Vector2(radius, radius) * 2.0)
+	var lines: Array[String] = []
+	var now := Time.get_ticks_msec()
+	lines.append("Straßen bei %s (Radius %d m): %d Einträge, %d angefordert, %d Aufträge laufen (max %d)" % [
+		center.round(), radius, _entries.size(), _wanted.size(), _running, _job_limit()])
+	for key in _edges_touching(rect):
+		var entry: Entry = _entries.get(key)
+		if entry == null:
+			var why := "angefordert (Stufe %d)" % _wanted[key] if _wanted.has(key) else "nicht angefordert"
+			if _wanted.has(key) and not is_highway_key(key) and not is_interchange_key(key) and not is_rest_key(key):
+				var crossings := _built_crossings(_edge_area(key), 1)
+				if crossings.size() == 1 and crossings[0] == null:
+					why += ", wartet auf Autobahn-Abschnitte"
+			lines.append("  %s fehlt: %s" % [key, why])
+			continue
+		if entry.state == State.READY or (entry.state >= State.CHECKED and not entry.kept):
+			continue
+		var waiting := ""
+		if entry.state == State.BUILT and not entry.needed:
+			waiting = "nicht gebraucht (wird nie geprüft)"
+		elif entry.state == State.BUILT:
+			var open: Array[String] = []
+			for other_key in entry.neighbors:
+				var other: Entry = _entries.get(other_key)
+				if other == null or other.state == State.BUILDING:
+					open.append(str(other_key))
+			waiting = "wartet auf Nachbarn %s" % ", ".join(open) if not open.is_empty() else "Prüfung nicht gestartet"
+		elif entry.state == State.CHECKED:
+			var far := _distance_to_rect(Vector2(target.global_position.x, target.global_position.z), entry.segment.bounds)
+			waiting = "Mesh nicht gestartet (Abstand zum Auto %d m, Kreuzungen %s/%s)" % [far,
+				"da" if not is_road_key(key) or _junctions.has(Vector2i(key.x, key.y)) else "fehlt",
+				"da" if not is_road_key(key) or _junctions.has(_end_cell(key)) else "fehlt"]
+		lines.append("  %s %s gebraucht=%s behalten=%s Auftrag=%s zuletzt angefordert vor %d ms %s" % [key,
+			State.keys()[entry.state], entry.needed, entry.kept, "läuft" if entry.task_id != -1 else "-",
+			now - entry.wanted_msec, waiting])
+	for cell in _place_cells(rect):
+		var village: Village = _villages.get(cell)
+		if village != null and village.task_id == -1:
+			continue
+		if village != null:
+			lines.append("  Dorf %s: Planung läuft" % cell)
+		elif not _junctions.has(cell):
+			var open: Array[String] = []
+			for option: Array in _arm_keys(cell):
+				var key: Vector3i = option[0]
+				if not _edge_exists(Vector2i(key.x, key.y), key.z):
+					continue
+				var entry: Entry = _entries.get(key)
+				if entry == null or entry.state < State.CHECKED:
+					open.append("%s %s" % [key, "fehlt" if entry == null else State.keys()[entry.state]])
+			lines.append("  Kreuzung %s fehlt, offene Arme: %s" % [cell, ", ".join(open)])
+		else:
+			lines.append("  Dorf %s: noch nicht geplant (Straßen in der Nähe nicht geprüft)" % cell)
+	return "\n".join(lines)
+
+
+## Selbsthilfe des Lade-Wächters: alles rund um die Stelle neu anfordern; Abschnitte, die nicht fertig sind und
+## gerade nicht rechnen, verwerfen und neu berechnen lassen. Gibt zurück, wie viele verworfen wurden.
+func repair_area(center: Vector2, radius: float) -> int:
+	var rect := Rect2(center - Vector2(radius, radius), Vector2(radius, radius) * 2.0)
+	var dropped := 0
+	for key in _edges_touching(rect):
+		var entry: Entry = _entries.get(key)
+		if entry != null and entry.task_id == -1 and entry.state != State.READY \
+				and not (entry.state >= State.CHECKED and not entry.kept):
+			_free_visuals(entry)
+			_entries.erase(key)
+			dropped += 1
+		_want(key, 2)
+	_update_timer = 0.0
+	return dropped
 
 
 ## Nächste Stelle auf einer Straße. preferred_forward wählt die passende Fahrtrichtung.
@@ -1212,6 +1322,11 @@ func _arm_direction(arm: Array) -> Vector3:
 # Hintergrund-Aufträge
 # ---------------------------------------------------------------------------
 
+## Wie viele Hintergrund-Aufträge gerade gleichzeitig laufen dürfen
+func _job_limit() -> int:
+	return loading_parallel_jobs if loading else max_parallel_jobs
+
+
 func _prefetch() -> void:
 	var p := Vector2(target.global_position.x, target.global_position.z)
 	for key in _edges_touching(Rect2(p - Vector2.ONE * prefetch_distance, Vector2.ONE * prefetch_distance * 2.0)):
@@ -1220,7 +1335,7 @@ func _prefetch() -> void:
 
 ## Neue Abschnitte berechnen (die nächsten zuerst)
 func _dispatch() -> void:
-	if _wanted.is_empty() or _running >= max_parallel_jobs:
+	if _wanted.is_empty() or _running >= _job_limit():
 		return
 	# Bezugspunkt für die Reihenfolge: ein Stück voraus in Fahrtrichtung
 	var p := Vector2(target.global_position.x, target.global_position.z) \
@@ -1229,7 +1344,7 @@ func _dispatch() -> void:
 	keys.sort_custom(func(a: Vector3i, b: Vector3i) -> bool:
 		return _edge_area(a).get_center().distance_squared_to(p) < _edge_area(b).get_center().distance_squared_to(p))
 	for key: Vector3i in keys:
-		if _running >= max_parallel_jobs:
+		if _running >= _job_limit():
 			break
 		var level: int = _wanted[key]
 		if _entries.has(key):
@@ -1681,7 +1796,7 @@ func _collect_finished() -> int:
 func _advance() -> void:
 	var p := Vector2(target.global_position.x, target.global_position.z)
 	for key: Vector3i in _entries.keys():
-		if _running >= max_parallel_jobs:
+		if _running >= _job_limit():
 			return
 		var entry: Entry = _entries[key]
 		if entry.state == State.BUILT and entry.needed:
