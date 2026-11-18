@@ -44,7 +44,7 @@
   --pos=2400,4180`, winter `--car=m4csl --season=winter --time=11 --pos=-3634,-2690`, polarlicht `--car=e92
   --season=winter --time=23 --heading=180 --aurora`, bruecke `--car=m4csl --pos=-10183,-9442 --cam=-10183,-10100,30
   --lookat=-10183,-9442,35`, abend `--car=e30 --time=19.2 --pos=3783,-3219`, herbst `--car=m4csl --season=autumn
-  --time=10 --pos=-13762,-9799`; `--nohud` blendet auch Meldungen aus) wechseln alle 5 s mit 1,2 s Überblendung und langsamem Zoom
+  --time=10 --pos=-13762,-9799`, tunnel `--car=e92 --pos=-4145,4246`; `--nohud` blendet auch Meldungen aus) wechseln alle 5 s mit 1,2 s Überblendung und langsamem Zoom
   (1,0 → 1,08), unten Titel, ein Tipp alle 4,5 s (15 Tipps, Tasten mit der aktuellen Belegung über
   `GameSettings.action_key`) und ein Fortschrittsbalken mit Prozent und Status.
 - Ladestand (`game.gd` → `_update_loading`): 40 % Straßen rund um den Start

@@ -15,7 +15,8 @@ extends ColorRect
 @export var fade_out_seconds: float = 0.5
 
 ## Bilder ohne HUD (--nohud --traffic=0, nur Autos mit CC-BY-Lizenz), Befehle in docs/hud-menues.md
-const IMAGES: Array[String] = ["autobahn", "dorf", "regen", "winter", "polarlicht", "bruecke", "abend", "herbst"]
+const IMAGES: Array[String] = ["autobahn", "dorf", "regen", "winter", "polarlicht", "bruecke", "abend", "herbst",
+	"tunnel"]
 ## Tipps: [Text mit {Aktion} für die Taste]
 const TIPS: Array[String] = [
 	"{cycle_camera} wechselt die Kamera: Verfolger, Cockpit und Ego-Sicht.",

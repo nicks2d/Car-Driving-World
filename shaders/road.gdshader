@@ -226,6 +226,8 @@ void fragment() {
 	if (lane_profile == 3) {
 		grass = 0.0;
 	}
+	// Im Tunnel (überdacht, UV2.y) wächst kein Gras
+	grass *= 1.0 - UV2.y * (1.0 - junction);
 	vec3 green = mix(grass_color, vec3(0.30, 0.56, 0.10), season_spring * 0.7);
 	green = mix(green, vec3(0.42, 0.40, 0.15), season_autumn * 0.45 + season_winter * 0.5);
 	vec3 grass_tex = texture(grass_albedo, world_pos.xz / grass_scale).rgb;

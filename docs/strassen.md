@@ -121,3 +121,5 @@
   Gelände starten (Sicherheitsnetz von CarReset). Die alte Notlösung nach 15 s kam nie dran (das `return` stand
   vor der Prüfung); jetzt `place_timeout` 45 s vor dem Warten. Test: `--stalltest` (Straßen 14 s angehalten,
   Wächter nach 4 s).
+- Grasrand am Bankett (road.gdshader) nicht im Tunnel: `grass *= 1 - UV2.y` (überdacht), vorher wuchs Gras an den
+  Tunnelwänden (18.11.).
