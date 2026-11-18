@@ -119,6 +119,8 @@ einzelne Themen (Orte, Koordinaten) stehen in der jeweiligen Themen-Datei unter 
   150 s, Zusammenfassung in `screenshots/startcheck/`. Den Mac dabei wach halten (`caffeinate -dimsu …`, Deckel
   offen, Netzteil): Schläft er ein, starten die Läufe gar nicht (leeres Log) und zählen sonst als Hänger.
   `--stalltest` prüft den Lade-Wächter.
+- Speichern prüfen: `--savedir=ORDNER` (eigener Speicher-Ordner, dort auch im Testlauf lesen und schreiben),
+  `--autosave=S`; Details in `mac-app.md` („Speicherdateien und Spielstand“).
 - Andere App testen: `tools/test.sh --app="build/download/Car Driving World.app"` (Download-Version).
 - Testfahrer: `--bench` fährt mit dem Testfahrer (`DebugTools._drive_test_driver`, Ausgaben „Testfahrer: …“,
   `BENCH testfahrer`); das ist nicht der Autopilot aus dem Pausemenü (`--bench --autopilot`, früher `--chill`).

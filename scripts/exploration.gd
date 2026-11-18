@@ -32,8 +32,9 @@ signal changed
 const TILE_PIXELS: int = 256
 const METERS_PER_PIXEL: float = 8.0
 const TILE_METERS: float = TILE_PIXELS * METERS_PER_PIXEL
-const MAP_DIR := "user://karte/"
-const PLACES_PATH := "user://orte.cfg"
+## Speicherorte (über SaveFiles: Versionsnummer, kaputte Dateien beiseite)
+const MAP_FOLDER := "karte"
+const PLACES_FILE := "orte.cfg"
 ## So nah an der Ortsmitte (Meter) gilt ein Ort als besucht
 const VISIT_RADIUS: float = 170.0
 ## Sichtstrahlen von Aussichtspunkten: Abstand der Strahlen (Grad) und der Prüfpunkte (Meter)
@@ -65,7 +66,8 @@ func _ready() -> void:
 	_make_template()
 	if _testing():
 		return
-	var files := DirAccess.get_files_at(MAP_DIR) if DirAccess.dir_exists_absolute(MAP_DIR) else PackedStringArray()
+	var map_dir := SaveFiles.folder(MAP_FOLDER)
+	var files := DirAccess.get_files_at(map_dir) if DirAccess.dir_exists_absolute(map_dir) else PackedStringArray()
 	for file in files:
 		var parts := file.get_basename().split("_")
 		if file.get_extension() == "png" and parts.size() == 2:
@@ -73,8 +75,9 @@ func _ready() -> void:
 	_load_places()
 
 
+## Testlauf ohne eigenen Speicher-Ordner? Dann weder laden noch speichern (mit --savedir ganz normal)
 func _testing() -> bool:
-	return debug_tools != null and debug_tools.is_active()
+	return debug_tools != null and debug_tools.is_active() and not SaveFiles.is_test_folder()
 
 
 func _process(delta: float) -> void:
@@ -160,8 +163,11 @@ func _tile_data(cell: Vector2i) -> PackedByteArray:
 		return _data[cell]
 	var data := PackedByteArray()
 	if _on_disk.has(cell):
-		var image := Image.load_from_file(ProjectSettings.globalize_path(MAP_DIR + "%d_%d.png" % [cell.x, cell.y]))
-		if image:
+		# Kaputtes Bild: beiseitelegen und neu anfangen (das Stück Karte liegt dann wieder im Nebel)
+		var image := SaveFiles.load_image(SaveFiles.path(MAP_FOLDER).path_join("%d_%d.png" % [cell.x, cell.y]))
+		if image == null:
+			_on_disk.erase(cell)
+		else:
 			if image.get_format() != Image.FORMAT_LA8:
 				image.convert(Image.FORMAT_LA8)
 			if image.get_width() != TILE_PIXELS or image.get_height() != TILE_PIXELS:
@@ -303,7 +309,7 @@ func fog_texture(cell: Vector2i) -> Texture2D:
 func save_tiles() -> void:
 	if _testing() or _unsaved.is_empty():
 		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(MAP_DIR))
+	var map_dir := SaveFiles.folder(MAP_FOLDER)
 	_mutex.lock()
 	var cells := _unsaved.keys()
 	_unsaved.clear()
@@ -314,7 +320,7 @@ func save_tiles() -> void:
 	for i in cells.size():
 		var cell: Vector2i = cells[i]
 		var image := Image.create_from_data(TILE_PIXELS, TILE_PIXELS, false, Image.FORMAT_LA8, copies[i])
-		image.save_png(ProjectSettings.globalize_path(MAP_DIR + "%d_%d.png" % [cell.x, cell.y]))
+		image.save_png(ProjectSettings.globalize_path(map_dir.path_join("%d_%d.png" % [cell.x, cell.y])))
 		_on_disk[cell] = true
 
 
@@ -393,10 +399,11 @@ func places() -> Array:
 
 
 func _load_places() -> void:
-	var config := ConfigFile.new()
-	if config.load(PLACES_PATH) != OK:
-		return
+	var config := SaveFiles.load_config(PLACES_FILE)
 	for id: String in config.get_sections():
+		# [datei] ist die Versionsnummer, kein Ort
+		if id == "datei":
+			continue
 		_places[id] = {"name": config.get_value(id, "name", ""), "time": config.get_value(id, "time", 0),
 			"x": config.get_value(id, "x", 0.0), "z": config.get_value(id, "z", 0.0), "photo": config.get_value(id, "photo", "")}
 
@@ -408,4 +415,4 @@ func _save_places() -> void:
 	for id: String in _places:
 		for key: String in _places[id]:
 			config.set_value(id, key, _places[id][key])
-	config.save(PLACES_PATH)
+	SaveFiles.save_config(config, PLACES_FILE)

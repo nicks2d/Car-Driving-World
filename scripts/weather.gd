@@ -26,7 +26,8 @@ const KIND_TEXTS: Array[String] = ["Trockene Straßen, gute Sicht", "Bedeckt, ab
 const SEASON_ICONS: Array[String] = ["sprout", "sun", "leaf", "snow"]
 const SEASON_TEXTS: Array[String] = ["Alles wird grün", "Lange, warme Tage", "Mehr Regen und Morgennebel",
 	"Schnee und glatte Straßen"]
-const SETTINGS_PATH := "user://einstellungen.cfg"
+## Speicherdatei (über SaveFiles)
+const SETTINGS_FILE := "einstellungen.cfg"
 
 ## Werte jeder Wetterlage (Reihenfolge wie Kind):
 ## clouds = Wolkenbedeckung, overcast = wie grau und trüb alles ist, rain/snow = Niederschlag,
@@ -221,6 +222,18 @@ func set_season(new_season: int, instant: bool, save: bool = true) -> void:
 		_settle()
 	if save:
 		_save_settings()
+
+
+## Spielstand: Jahreszeit, Modus (-1 = automatisch) und das Wetter von gerade genau so wiederherstellen (sofort,
+## ohne zu speichern). Passt das gespeicherte Wetter nicht zur Jahreszeit, wird eins gewählt.
+func restore(saved_mode: int, saved_kind: int, saved_season: int) -> void:
+	set_season(saved_season, true, false)
+	mode = clampi(saved_mode, -1, Kind.size() - 1)
+	var wanted := mode if mode >= 0 else clampi(saved_kind, 0, Kind.size() - 1)
+	if mode < 0 and CHANCES[season][wanted] == 0:
+		wanted = _pick_kind()
+	_set_kind(wanted, 0.0)
+	_settle()
 
 
 ## Für Tests (--weather=rain, --season=winter): sofort und ohne zu speichern
@@ -537,8 +550,8 @@ func temperature(height: float) -> float:
 
 
 func _load_settings() -> void:
-	var config := ConfigFile.new()
-	if config.load(SETTINGS_PATH) != OK:
+	var config := SaveFiles.load_config(SETTINGS_FILE)
+	if not config.has_section("welt"):
 		set_season(Season.SUMMER, true, false)
 		kind = _pick_kind(true)
 		set_mode(-1, true, false)
@@ -552,8 +565,7 @@ func _load_settings() -> void:
 
 
 func _save_settings() -> void:
-	var config := ConfigFile.new()
-	config.load(SETTINGS_PATH)
+	var config := SaveFiles.load_config(SETTINGS_FILE)
 	config.set_value("welt", "wetter", mode)
 	config.set_value("welt", "jahreszeit", season)
-	config.save(SETTINGS_PATH)
+	SaveFiles.save_config(config, SETTINGS_FILE)

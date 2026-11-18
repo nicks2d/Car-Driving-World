@@ -613,8 +613,7 @@ func refresh_plates() -> void:
 
 ## Gespeichertes Kennzeichen eines Autos (Garage), sonst „M-EW 2026“
 static func plate_text(car_id: String) -> String:
-	var config := ConfigFile.new()
-	config.load("user://einstellungen.cfg")
+	var config := SaveFiles.load_config("einstellungen.cfg")
 	return config.get_value("kennzeichen", car_id, "M-EW 2026")
 
 
@@ -626,8 +625,7 @@ static var test_no_plates: bool = false
 static func plates_enabled(car_id: String) -> bool:
 	if test_no_plates:
 		return false
-	var config := ConfigFile.new()
-	config.load("user://einstellungen.cfg")
+	var config := SaveFiles.load_config("einstellungen.cfg")
 	return not bool(config.get_value("kennzeichen_aus", car_id, false))
 
 

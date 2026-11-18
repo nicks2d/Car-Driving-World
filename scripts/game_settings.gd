@@ -28,7 +28,8 @@ signal changed
 ## Ändern anwenden (beim Ziehen am Regler nicht bei jedem Schritt alles neu bauen)
 @export var heavy_delay: float = 0.35
 
-const PATH := "user://einstellungen.cfg"
+## Speicherdatei (über SaveFiles: Versionsnummer, Umwandeln, kaputte Dateien)
+const FILE := "einstellungen.cfg"
 ## Qualitätsstufen: Werte der Grafik-Regler
 const PRESETS := {
 	"niedrig": {"render_scale": 0.55, "sichtweite": 1300.0, "schatten": 1, "vegetation": 0.6, "gras": 1,
@@ -47,7 +48,7 @@ const DEFAULTS := {
 	"anzeige": {"vollbild": false, "aufloesung": "1280x720", "vsync": true, "fps_limit": 0, "fps_anzeige": false},
 	"steuerung": {"grip": "sport", "lenkung": 1.0, "tempolimit": true},
 	"audio": {"gesamt": 1.0, "motor": 1.0, "umgebung": 1.0, "musik": 0.8},
-	"spiel": {"einheit": "kmh", "tageslaenge": 10.0, "entdecker": true, "chill_zeit": 1, "tastenhilfe": true},
+	"spiel": {"einheit": "kmh", "tageslaenge": 10.0, "entdecker": true, "autopilot_zeit": 1, "tastenhilfe": true},
 }
 ## Einstellungen, die etwas neu bauen (verzögert anwenden)
 const HEAVY: Array[String] = ["sichtweite", "vegetation", "gras"]
@@ -235,7 +236,7 @@ func _apply(section: String, key: String) -> void:
 		"einheit":
 			if speedometer:
 				speedometer.set("use_mph", value == "mph")
-		"chill_zeit":
+		"autopilot_zeit":
 			if autopilot:
 				autopilot.time_factor = float(value)
 		"entdecker":
@@ -338,9 +339,7 @@ func duplicates_of(action: String) -> Array[String]:
 # ---------------------------------------------------------------------------
 
 func _load() -> void:
-	var config := ConfigFile.new()
-	if config.load(PATH) != OK:
-		return
+	var config := SaveFiles.load_config(FILE)
 	for section: String in _values:
 		for key: String in _values[section]:
 			if config.has_section_key(section, key):
@@ -361,8 +360,7 @@ func _load() -> void:
 func _save() -> void:
 	if _testing:
 		return
-	var config := ConfigFile.new()
-	config.load(PATH)
+	var config := SaveFiles.load_config(FILE)
 	for section: String in _values:
 		for key: String in _values[section]:
 			config.set_value(section, key, _values[section][key])
@@ -370,4 +368,4 @@ func _save() -> void:
 		config.erase_section("tasten")
 	for action: String in _keys:
 		config.set_value("tasten", action, _keys[action])
-	config.save(PATH)
+	SaveFiles.save_config(config, FILE)

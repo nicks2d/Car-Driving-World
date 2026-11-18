@@ -24,7 +24,8 @@ signal closed
 @export var start_rpm: float = 2000.0
 @export var drivetrain_efficiency: float = 0.85
 
-const SETTINGS_PATH := "user://einstellungen.cfg"
+## Speicherdatei (über SaveFiles: Versionsnummer, Umwandeln, kaputte Dateien)
+const SETTINGS_FILE := "einstellungen.cfg"
 const RUN_COLORS: Array[Color] = [Color("#3D8BFF"), Color("#FF7A1A"), Color("#22C3A6")]
 ## Rollen: Radius, Abstand der beiden Rollen je Rad (Mitte zu Mitte) und Höhe ihrer Mitte
 const ROLLER_RADIUS: float = 0.3
@@ -294,7 +295,7 @@ func _save_run() -> void:
 	last.push_front(car.profile.id)
 	config.set_value("pruefstand", "_vergleich", last.slice(0, 3))
 	if not _testing():
-		config.save(SETTINGS_PATH)
+		SaveFiles.save_config(config, SETTINGS_FILE)
 	print("Prüfstand %s: %d PS bei %d /min, %d Nm bei %d /min, Lauf %.1f s" % [car.profile.display_name,
 		roundi(_peak.x), roundi(_peak.y), roundi(_peak.z), roundi(_peak.w), run_time])
 	_refresh_chart()
@@ -320,8 +321,7 @@ func _testing() -> bool:
 func _config() -> ConfigFile:
 	if _testing():
 		return _memory
-	var config := ConfigFile.new()
-	config.load(SETTINGS_PATH)
+	var config := SaveFiles.load_config(SETTINGS_FILE)
 	return config
 
 

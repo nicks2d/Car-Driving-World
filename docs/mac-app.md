@@ -55,6 +55,31 @@
 - Exportierte Projekte: `DirAccess.get_files_at("res://…")` sieht dort nur die umgewandelten
   Dateien. Deshalb sucht `CarModel.model_path` die .glb mit `ResourceLoader.list_directory`.
 
+## Speicherdateien und Spielstand (Teil 3, 18.11.)
+
+- Alle Speicherdateien über `scripts/save_files.gd` (`SaveFiles`): einstellungen.cfg (Einstellungen, Tasten,
+  Garage, Kennzeichen, Prüfstand-Läufe, Rennen, Wetter/Jahreszeit/Mondalter, „Was ist neu“), orte.cfg,
+  aussichtspunkte.cfg, spielstand.cfg, Ordner karte/ und fotos/ (je version.cfg). Jede .cfg hat `[datei] version`
+  (`SaveFiles.VERSIONS`); Dateien aus 1.0 ohne Nummer gelten als Version 1 und werden beim ersten Lesen
+  umgewandelt (vorher Kopie nach `sicherung-v1/`). 1 → 2: `[spiel] chill_zeit` heißt `autopilot_zeit`, sonst nur die
+  Nummer. Neue Version einer Datei: Nummer in `VERSIONS` erhöhen und `_migrate` ergänzen.
+- Kaputte Dateien (lassen sich nicht lesen): werden zu `NAME.kaputt-DATUM` umbenannt, das Spiel fängt mit einer
+  neuen an und zeigt nach dem Laden eine Meldung („Speicherdatei ersetzt“). Kaputte Bilder (Karte, Fotos) kommen
+  nach `kaputt/` im jeweiligen Ordner. Geschrieben wird erst in `NAME.neu`, die dann die alte ersetzt.
+- Spielstand (`scripts/save_game.gd`, `SaveGame`): Position, Blickrichtung, Auto, Lack, Uhrzeit, Mondalter (Tag im
+  Spiel), Wetter (Modus und aktuelles), Jahreszeit. Gespeichert beim Schließen des Fensters / Cmd+Q
+  (`NOTIFICATION_WM_CLOSE_REQUEST`), bei „Spiel beenden“ und alle 3 Minuten (`autosave_minutes`), nur wenn die Welt
+  geladen ist. Beim Start: Startpunkt = gespeicherte Stelle, liegt die nächste Straße höchstens 12 m davon
+  (`Game.resume_road_distance`), steht das Auto genau dort, sonst an der nächsten sicheren Stelle auf der Straße.
+  Pausemenü „Am Startpunkt neu beginnen“ (zweiter Klick bestätigt): Position vergessen, Sprung nach (0, 0).
+- Tests: Testläufe mit Argumenten lesen und schreiben die echten Dateien nicht (`SaveFiles.can_save`, nur
+  `--quitafter` zählt als normaler Start). `--savedir=ORDNER` nimmt einen eigenen Ordner, dort wird ganz normal
+  gelesen und gespeichert; `--autosave=S` speichert schon nach S Sekunden. Geprüft (18.11.): Spielstand im
+  Prüf-Ordner gespeichert (Dorf, 21:30, Regen, Herbst, E92) und nach Neustart ohne `--pos` genau dort weiter;
+  Kopie der echten 1.0-Dateien umgewandelt (Inhalt bis auf Nummer und `autopilot_zeit` gleich, Sicherung da);
+  kaputte einstellungen.cfg, orte.cfg, spielstand.cfg und ein kaputtes Kartenbild: beiseitegelegt, kein Absturz.
+  Nach `tools/test.sh` waren die echten Dateien unverändert (Prüfsummen).
+
 ## Version und Changelog
 
 - Versionsnummer an zwei Stellen gleich halten: `project.godot` → `application/config/version` (Pausemenü,

@@ -123,6 +123,9 @@ extends Node
 ## --noimpostor   ferne Bäume als einfache Modelle statt Impostoren, zum Messen der Kosten
 ## --2wd          mit 2WD-Modus starten (nur Autos mit two_wd_switch, z. B. --car=f90)
 ## --noplate      Kennzeichen aus (wie Garage „Kein Kennzeichen“), z. B. mit --carview fürs Foto
+## --savedir=ORDNER  alle Speicherdateien in diesem Ordner statt in den Spieldaten (dort wird auch im Testlauf
+##                gelesen und gespeichert, z. B. Spielstand oder Umwandeln alter Dateien prüfen, siehe SaveFiles)
+## --autosave=S   Spielstand schon nach S Sekunden automatisch speichern (statt alle 3 Minuten), mit --savedir
 ## --stalltest   Lade-Wächter prüfen: Straßen rechnen 14 s lang nicht weiter, der Wächter meldet sich schon nach
 ##                4 s (Bericht, Selbsthilfe, Auto trotzdem absetzen); danach muss die Welt fertig laden
 ## --quitready   beenden, sobald die Welt geladen ist (für viele Starts hintereinander: tools/start_check.sh);
@@ -348,6 +351,10 @@ func _ready() -> void:
 				_quit_ready = true
 			"stalltest":
 				stall_test = true
+			"autosave":
+				var save_game := get_node_or_null("../SaveGame") as SaveGame
+				if save_game:
+					save_game.autosave_minutes = float(value) / 60.0
 			"midfade":
 				_mid_fade = float(value)
 			"loadshot":

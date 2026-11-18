@@ -19,7 +19,8 @@ extends CanvasLayer
 @export var look_sensitivity: float = 0.005
 
 const FILTERS: Array[String] = ["Neutral", "Warm", "Kühl", "S/W"]
-const FOLDER := "user://fotos"
+## Ordner der Fotos (über SaveFiles: Versionsnummer, eigener Ordner bei --savedir)
+const FOLDER_NAME := "fotos"
 const PANEL_SIZE := Vector2(1100.0, 128.0)
 
 var is_open: bool = false
@@ -127,7 +128,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	# „O“ öffnet den Foto-Ordner, auch kurz nach dem Verlassen des Fotomodus
 	if key and key.pressed and not key.echo and key.physical_keycode == KEY_O \
 			and (is_open or Time.get_ticks_msec() - _photo_msec < 8000):
-		OS.shell_open(ProjectSettings.globalize_path(FOLDER))
+		OS.shell_open(ProjectSettings.globalize_path(SaveFiles.path(FOLDER_NAME)))
 		get_viewport().set_input_as_handled()
 		return
 	if not is_open:
@@ -234,12 +235,14 @@ func _take_photo() -> void:
 	_panel.visible = true
 	if messages:
 		messages.visible = true
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(FOLDER))
+	# Fotos macht man bewusst: der Ordner entsteht immer (auch im Testlauf)
+	var folder := SaveFiles.folder(FOLDER_NAME)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
 	var t := Time.get_datetime_dict_from_system()
-	var path := "%s/foto_%04d-%02d-%02d_%02d-%02d-%02d.png" % [FOLDER, t.year, t.month, t.day, t.hour, t.minute, t.second]
+	var path := "%s/foto_%04d-%02d-%02d_%02d-%02d-%02d.png" % [folder, t.year, t.month, t.day, t.hour, t.minute, t.second]
 	var number := 2
 	while FileAccess.file_exists(path):
-		path = "%s/foto_%04d-%02d-%02d_%02d-%02d-%02d_%d.png" % [FOLDER, t.year, t.month, t.day, t.hour, t.minute,
+		path = "%s/foto_%04d-%02d-%02d_%02d-%02d-%02d_%d.png" % [folder, t.year, t.month, t.day, t.hour, t.minute,
 			t.second, number]
 		number += 1
 	image.save_png(path)

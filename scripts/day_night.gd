@@ -173,8 +173,8 @@ func _testing() -> bool:
 
 
 func _load_moon() -> void:
-	var config := ConfigFile.new()
-	if config.load("user://einstellungen.cfg") == OK and not _testing():
+	var config := SaveFiles.load_config("einstellungen.cfg")
+	if not _testing():
 		moon_age = config.get_value("welt", "mondalter", moon_age)
 	_saved_day = floori(moon_age)
 
@@ -182,10 +182,9 @@ func _load_moon() -> void:
 func _save_moon() -> void:
 	if _testing():
 		return
-	var config := ConfigFile.new()
-	config.load("user://einstellungen.cfg")
+	var config := SaveFiles.load_config("einstellungen.cfg")
 	config.set_value("welt", "mondalter", moon_age)
-	config.save("user://einstellungen.cfg")
+	SaveFiles.save_config(config, "einstellungen.cfg")
 
 
 ## Sternschnuppen in klaren Nächten: ab und zu eine, manchmal ein kleiner Schwarm aus einer Richtung

@@ -91,3 +91,5 @@ erledigten Aufgaben in der Reihenfolge, in der sie gebaut wurden.
   400-m-Umkreis und mit 8 Straßen-Aufträgen: Startpunkt (0, 0) 10,0 s → 4,6 s, 50/50 Starts in Editor und App
 - [x] Teil 2 (18.11.): Ego-Sicht ohne Spiegelbild (verschwommenes Glas, Rückkamera ruht), „Chill-Modus“ überall
   in „Autopilot“ umbenannt, Benchmark-Fahrer im Code „Testfahrer“
+- [x] Teil 3 (18.11.): Spielstand beim Beenden und alle 3 Minuten, Weiterspielen am gleichen Ort, „Am Startpunkt neu
+  beginnen“, alle Speicherdateien mit Versionsnummer, Umwandlung von 1.0, kaputte Dateien gesichert und ersetzt

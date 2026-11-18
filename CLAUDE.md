@@ -83,7 +83,7 @@ bis dahin Platzhalter. Automodelle liegen wegen ihrer Lizenzen nie im Repo
 | HUD, alle Tasten, Garage, Karte/Navi, Entdecker-Karte, Fotomodus, Autopilot, Einstellungen | `docs/hud-menues.md` |
 | FPS messen, Qualitätsstufen, Messungen | `docs/leistung.md` |
 | Testbefehle, Testlauf, Prüfwerkzeuge | `docs/testen.md` |
-| Mac-App bauen, Version und Changelog, Logo, README-Bilder | `docs/mac-app.md` |
+| Mac-App bauen, Speicherdateien und Spielstand, Version und Changelog, Logo, README-Bilder | `docs/mac-app.md` |
 | Alle erledigten Aufgaben im Detail, ursprüngliche Meilensteine | `docs/fortschritt.md` |
 
 ## Wichtigste Tasten
@@ -141,4 +141,4 @@ Alle Argumente im Kopf von `scripts/debug_tools.gd`, mehr in `docs/testen.md`.
 - [x] Start ohne Hänger: Lade-Wächter mit Bericht und Selbsthilfe, Balken und Start aus derselben Rechnung,
   Shader-Vorbereitung sichtbar, Start meist 3–6 s (Details `docs/leistung.md`)
 - [x] Ego-Sicht mit Spiegelglas ohne Kamerabild · „Chill-Modus“ heißt jetzt „Autopilot“ (Test-Autopilot im Code:
-  „Testfahrer“)
+  „Testfahrer“) · Spielstand (Weiterspielen nach Neustart, alle 3 min), Speicherdateien mit Versionen und Umwandlung

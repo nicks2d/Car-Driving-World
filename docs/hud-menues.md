@@ -177,7 +177,7 @@
   Festgefahren, gekippt oder > 18 m neben der Route für 4 s: beim Schnitt auf die nächste Straße.
 - Beenden: jede Taste, Mausklick, Joypad oder > 40 px Mausbewegung (die ersten 0,8 s nicht, sonst
   beendet ihn der Klick im Menü). Zeitraffer: Einstellungen > Spiel „Autopilot: Zeitraffer“
-  (normal / 4-fach / 12-fach, `[spiel] chill_zeit`), teilt `DayNight.day_length_minutes` solange.
+  (normal / 4-fach / 12-fach, `[spiel] autopilot_zeit`, bis 1.0 `chill_zeit`), teilt `DayNight.day_length_minutes` solange.
 - Testen: `--bench=120 --autopilot --benchshot=10,25,40` (Autopilot fährt, Fotos, Ausgabe alle 5 s
   „Autopilot: Einstellung, Tempo, Position“), z. B. Landstraße mit Sackgasse `--pos=-660,459
   --heading=103`, Talsperre `--pos=2400,4180 --heading=86`. Gemessen 150 s ab Buchhof: 96–127 FPS

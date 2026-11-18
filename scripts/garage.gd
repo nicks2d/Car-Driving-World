@@ -35,7 +35,8 @@ signal closed
 @export var camera_shift: float = -1.5
 @export var camera_fov: float = 50.0
 
-const SETTINGS_PATH := "user://einstellungen.cfg"
+## Speicherdatei (über SaveFiles)
+const SETTINGS_FILE := "einstellungen.cfg"
 const TIMES: Array[float] = [7.5, 13.0, 19.5, 23.5]
 const TIME_NAMES: Array[String] = ["Morgen", "Mittag", "Abend", "Nacht"]
 const WEATHER_MODES: Array[int] = [-1, Weather.Kind.CLEAR, Weather.Kind.RAIN, Weather.Kind.FOG, Weather.Kind.SNOW]
@@ -217,8 +218,8 @@ func _ready() -> void:
 
 ## Gespeicherte Wahl gleich aufs Auto anwenden (auch wenn die Garage beim Start nicht aufgeht)
 func _load_settings() -> void:
-	var config := ConfigFile.new()
-	if config.load(SETTINGS_PATH) == OK:
+	var config := SaveFiles.load_config(SETTINGS_FILE)
+	if config.has_section("garage") or config.has_section("hud") or config.has_section("auto"):
 		var id: String = config.get_value("garage", "car", "")
 		for i in cars.size():
 			if cars[i].id == id and CarModel.is_available(cars[i]):
@@ -239,13 +240,12 @@ func _save_settings() -> void:
 	var debug_tools := get_node_or_null("../DebugTools")
 	if debug_tools and debug_tools.is_active():
 		return
-	var config := ConfigFile.new()
-	config.load(SETTINGS_PATH)
+	var config := SaveFiles.load_config(SETTINGS_FILE)
 	config.set_value("garage", "car", cars[_selected].id)
 	config.set_value("garage", "paint", _paint)
 	config.set_value("hud", "akzent", _accent_index)
 	config.set_value("auto", "sportauspuff", sport_exhaust)
-	config.save(SETTINGS_PATH)
+	SaveFiles.save_config(config, SETTINGS_FILE)
 
 
 func open() -> void:
@@ -268,6 +268,18 @@ func open() -> void:
 	_credits.visible = false
 	_collection.visible = false
 	_refresh_all()
+
+
+## Spielstand: dieses Auto mit diesem Lack nehmen (nur, wenn sein Modell da ist)
+func restore(car_id: String, paint: int) -> void:
+	for i in cars.size():
+		if cars[i].id == car_id and CarModel.is_available(cars[i]):
+			_selected = i
+			_paint = paint
+			if car and car.profile != cars[i]:
+				car.apply_profile(cars[i])
+			_apply_paint_to_car()
+			return
 
 
 ## Garage schließen. drive = true: gewähltes Auto behalten, sonst zurück zum vorherigen
@@ -464,10 +476,9 @@ func _set_plate(text: String) -> void:
 		return
 	_plate_edit.text = plate
 	_plate_hint.text = ""
-	var config := ConfigFile.new()
-	config.load(SETTINGS_PATH)
+	var config := SaveFiles.load_config(SETTINGS_FILE)
 	config.set_value("kennzeichen", cars[_selected].id, plate)
-	config.save(SETTINGS_PATH)
+	SaveFiles.save_config(config, SETTINGS_FILE)
 	var model := car.get_node_or_null("Model") as CarModel if car else null
 	if model:
 		model.refresh_plates()
@@ -478,10 +489,9 @@ func _set_no_plate(on: bool) -> void:
 	_plate_edit.editable = not on
 	var debug_tools := get_node_or_null("../DebugTools")
 	if not (debug_tools and debug_tools.is_active()):
-		var config := ConfigFile.new()
-		config.load(SETTINGS_PATH)
+		var config := SaveFiles.load_config(SETTINGS_FILE)
 		config.set_value("kennzeichen_aus", cars[_selected].id, on)
-		config.save(SETTINGS_PATH)
+		SaveFiles.save_config(config, SETTINGS_FILE)
 	var model := car.get_node_or_null("Model") as CarModel if car else null
 	if model:
 		model.refresh_plates()

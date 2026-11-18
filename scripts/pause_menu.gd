@@ -15,8 +15,11 @@ extends CanvasLayer
 @export var autopilot: Autopilot
 ## Fenster „Was ist neu“ (Knopf unten rechts)
 @export var whats_new: WhatsNew
+## Spielstand (speichern beim Beenden) und Spiel (Neubeginn am Startpunkt)
+@export var save_game: SaveGame
+@export var game: Game
 
-const MAIN_SIZE := Vector2(440.0, 668.0)
+const MAIN_SIZE := Vector2(440.0, 740.0)
 const SETTINGS_SIZE := Vector2(1200.0, 800.0)
 const TABS: Array[String] = ["Grafik", "Anzeige", "Steuerung", "Audio", "Spiel"]
 const SECTIONS: Array[String] = ["grafik", "anzeige", "steuerung", "audio", "spiel"]
@@ -33,6 +36,8 @@ var _scroll: ScrollContainer
 var _content: VBoxContainer
 var _quit_button: Button
 var _quit_armed: bool = false
+var _restart_button: Button
+var _restart_armed: bool = false
 var _quality_buttons: Array[Button] = []
 var _quality_note: Label
 ## Tastenbelegung: Aktion, die auf eine Taste wartet (leer = keine)
@@ -64,6 +69,8 @@ func open() -> void:
 		UiFade.set_shown(hud, false)
 	_quit_armed = false
 	_quit_button.text = "Spiel beenden"
+	_restart_armed = false
+	_restart_button.text = "Am Startpunkt neu beginnen"
 	for button in _primary_buttons:
 		_style_big_button(button, true)
 	_show_main()
@@ -175,8 +182,21 @@ func _build_main() -> void:
 		if autopilot:
 			autopilot.start()))
 	box.add_child(_big_button("Einstellungen", false, _show_settings))
+	_restart_button = _big_button("Am Startpunkt neu beginnen", false, func() -> void:
+		if _restart_armed:
+			_restart_armed = false
+			close()
+			if game:
+				game.restart_at_origin()
+		else:
+			_restart_armed = true
+			_restart_button.text = "Wirklich zum Startpunkt? Noch mal klicken")
+	box.add_child(_restart_button)
 	_quit_button = _big_button("Spiel beenden", false, func() -> void:
 		if _quit_armed:
+			# Vorher speichern: beim nächsten Start geht es genau hier weiter
+			if save_game:
+				save_game.save_now()
 			get_tree().quit()
 		else:
 			_quit_armed = true
@@ -385,7 +405,7 @@ func _fill_game() -> void:
 	_slider_row("Tageslänge", "Echtzeit für 24 Stunden im Spiel", "spiel", "tageslaenge", 4.0, 60.0, 1.0,
 		func(v: float) -> String: return "%d min" % roundi(v))
 	_choice_row("Autopilot: Zeitraffer", "So schnell vergeht die Zeit, während das Auto von selbst fährt", "spiel",
-		"chill_zeit", ["Normal", "4-fach", "12-fach"], [1, 4, 12])
+		"autopilot_zeit", ["Normal", "4-fach", "12-fach"], [1, 4, 12])
 	_toggle_row("Entdecker-Karte", "Karte zeigt nur, wo du schon warst; der Rest liegt im Nebel", "spiel", "entdecker")
 	_toggle_row("Tastenhilfe", "Passende Tasten unten einblenden: im Stand, an Raststätten, Aussichtspunkten, Prüfstand",
 		"spiel", "tastenhilfe")

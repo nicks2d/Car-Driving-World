@@ -22,7 +22,8 @@ extends Node
 const CHANCE: float = 0.22
 ## Eine „Gegend“ sind 6 × 6 Ortszellen (7,2 km)
 const REGION_CELLS: int = 6
-const SAVE_PATH := "user://aussichtspunkte.cfg"
+## Speicherdatei (über SaveFiles)
+const SAVE_FILE := "aussichtspunkte.cfg"
 const KIND_NAMES := {"view": "Aussicht", "lake": "Seeufer", "pass": "Passhöhe", "dam": "Talsperre",
 	"waterfall": "Wasserfall"}
 ## Bis so weit von der Straße zählt ein Wasserfall für eine Parkbucht (Meter)
@@ -440,7 +441,7 @@ static func thumbnail(path: String) -> Texture2D:
 		return _thumbnails[path]
 	if path == "" or not FileAccess.file_exists(path):
 		return null
-	var image := Image.load_from_file(path)
+	var image := SaveFiles.load_image(path)
 	if image == null or image.is_empty():
 		return null
 	image.resize(384, roundi(384.0 * image.get_height() / image.get_width()))
@@ -449,18 +450,16 @@ static func thumbnail(path: String) -> Texture2D:
 
 
 func _load() -> void:
-	var config := ConfigFile.new()
-	if config.load(SAVE_PATH) != OK or not config.has_section("gefunden"):
+	var config := SaveFiles.load_config(SAVE_FILE)
+	if not config.has_section("gefunden"):
 		return
 	for id in config.get_section_keys("gefunden"):
 		_found[id] = config.get_value("gefunden", id)
 
 
 func _save() -> void:
-	# Testläufe (Startargumente nach „--“) verändern den Spielstand nicht
-	if not OS.get_cmdline_user_args().is_empty():
-		return
+	# Testläufe (Startargumente nach „--“) verändern den Spielstand nicht (SaveFiles.can_save)
 	var config := ConfigFile.new()
 	for id: String in _found:
 		config.set_value("gefunden", id, _found[id])
-	config.save(SAVE_PATH)
+	SaveFiles.save_config(config, SAVE_FILE)

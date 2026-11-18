@@ -19,7 +19,8 @@ extends CanvasLayer
 ## Mindestlänge eines Rennens (Meter bis zum Ziel)
 @export var min_length: float = 400.0
 
-const SETTINGS_PATH := "user://einstellungen.cfg"
+## Speicherdatei (über SaveFiles: Versionsnummer, Umwandeln, kaputte Dateien)
+const SETTINGS_FILE := "einstellungen.cfg"
 
 var racing: bool = false
 var opponent: Traffic.TrafficCar
@@ -191,18 +192,16 @@ func _finish_race(result: String, detail: String) -> void:
 func _save_result(result: String, detail: String) -> void:
 	if debug_tools and debug_tools.is_active():
 		return
-	var config := ConfigFile.new()
-	config.load(SETTINGS_PATH)
+	var config := SaveFiles.load_config(SETTINGS_FILE)
 	var key: String = {"gewonnen": "siege", "verloren": "niederlagen", "abgebrochen": "abbrueche"}[result]
 	config.set_value("rennen", key, int(config.get_value("rennen", key, 0)) + 1)
 	config.set_value("rennen", "letztes", "%s: %s gegen %s (%s)" % [Time.get_date_string_from_system(), result,
 		opponent_name, detail])
-	config.save(SETTINGS_PATH)
+	SaveFiles.save_config(config, SETTINGS_FILE)
 
 
 ## Für die Garage: [Siege, Niederlagen, Abbrüche, letztes Ergebnis]
 static func statistics() -> Array:
-	var config := ConfigFile.new()
-	config.load(SETTINGS_PATH)
+	var config := SaveFiles.load_config(SETTINGS_FILE)
 	return [config.get_value("rennen", "siege", 0), config.get_value("rennen", "niederlagen", 0),
 		config.get_value("rennen", "abbrueche", 0), config.get_value("rennen", "letztes", "")]

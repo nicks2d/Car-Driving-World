@@ -1,3 +1,4 @@
+class_name Game
 extends Node3D
 ## Startet die Welt: richtet die Welt-Formel ein, sucht einen Startplatz für das Auto
 ## und lässt es erst losfahren, wenn das Gelände drumherum geladen ist.
@@ -21,6 +22,10 @@ const APP_TITLE := "Car Driving World"
 @export var weather: Weather
 ## Fenster „Was ist neu“ (einmal pro Version beim Start)
 @export var whats_new: WhatsNew
+## Spielstand (Weiterspielen, wo man aufgehört hat)
+@export var save_game: SaveGame
+## So nah an der gespeicherten Stelle muss die nächste Straße liegen, damit das Auto genau dort weiterfährt (m)
+@export var resume_road_distance: float = 12.0
 
 ## Lade-Wächter: Geht der Ladebalken so lange nicht weiter, schreibt das Spiel einen Bericht ins Log und hilft
 ## sich selbst (Straßen neu rechnen, beim zweiten Mal das Auto trotzdem absetzen)
@@ -45,6 +50,9 @@ var _road_status: Dictionary = {"ready": false, "progress": 0.0}
 var _quick_failed: bool = false
 ## Wächter: Welt trotzdem starten (Gelände oder Fernsicht hingen)
 var _force_ready: bool = false
+## Spielstand: genau hierhin, wenn dort eine Straße ist
+var _resume: Transform3D
+var _has_resume: bool = false
 var _load_value: float = 0.0
 var _stall_timer: float = 0.0
 var _stall_count: int = 0
@@ -72,6 +80,17 @@ func _ready() -> void:
 		car.apply_profile(load("res://cars/%s.tres" % debug_tools.car_id))
 	elif debug_tools.is_active() and garage and not garage.cars.is_empty():
 		car.apply_profile(garage.cars[0])
+	# Spielstand: dort weiter, wo man aufgehört hat (nicht in Testläufen, siehe SaveFiles)
+	if not debug_tools.has_start_position and save_game:
+		var state := save_game.start_state()
+		if not state.is_empty():
+			var saved: Vector3 = state["position"]
+			start_point = Vector2(saved.x, saved.z)
+			heading = state["heading"]
+			_resume = Transform3D(Basis(Vector3.UP, deg_to_rad(heading)), saved)
+			_has_resume = true
+			print("Spielstand: weiter bei %s, Blick %d°" % [saved.round(), roundi(heading)])
+		save_game.apply_world()
 	_start_point = start_point
 	_start_heading = heading
 	car.freeze = true
@@ -83,7 +102,9 @@ func _ready() -> void:
 	if weather:
 		weather.world_gen = world_gen
 		# Tests: festes Wetter (Standard klar, Sommer), damit Bilder und Messungen vergleichbar sind
-		if debug_tools.is_active():
+		# (außer ein Spielstand im Prüf-Ordner --savedir hat das Wetter schon gesetzt)
+		var from_save := _has_resume and debug_tools.weather_id == "" and debug_tools.season_id == ""
+		if debug_tools.is_active() and not from_save:
 			weather.set_debug(debug_tools.weather_id, debug_tools.season_id)
 	# Vergleichsmessungen (DebugTools): ohne nahe Detail-Bäume bzw. ohne Impostoren
 	if OS.get_cmdline_user_args().has("--nonear"):
@@ -156,6 +177,10 @@ func _timed_process(delta: float) -> void:
 		if not _started:
 			_started = true
 			debug_tools.on_world_ready(self)
+			# Kaputte Speicherdateien wurden ersetzt: Bescheid sagen
+			for problem in SaveFiles.problems:
+				Toasts.post(get_tree(), "warning", "Speicherdatei ersetzt", problem)
+			SaveFiles.problems.clear()
 			if garage and not debug_tools.is_active():
 				garage.open()
 			if whats_new:
@@ -324,6 +349,15 @@ func jump_to(point: Vector2) -> void:
 	_begin_loading()
 
 
+## Pausemenü „Am Startpunkt neu beginnen“: zurück an den Anfang der Welt (0, 0), Blick nach Norden
+func restart_at_origin() -> void:
+	if save_game:
+		save_game.reset_position()
+	_has_resume = false
+	_start_heading = 0.0
+	jump_to(Vector2.ZERO)
+
+
 ## Neues Laden (Sprung): Wächter und Zeitmessung von vorn
 func _begin_loading() -> void:
 	_load_value = 0.0
@@ -347,7 +381,12 @@ func _place_car_on_road(delta: float) -> void:
 	var limit: float = quick_road_radius if _road_status.get("radius", 0.0) == quick_road_radius else INF
 	var result := _road_near_start(limit)
 	if result["found"]:
-		car.teleport(result["transform"], true)
+		var spot: Transform3D = result["transform"]
+		# Spielstand: stand das Auto auf (oder direkt an) einer Straße, genau dort weiter
+		if _has_resume and spot.origin.distance_to(_resume.origin) < resume_road_distance:
+			spot = _resume.translated(Vector3.UP * 0.3)
+		_has_resume = false
+		car.teleport(spot, true)
 		_car_on_road = true
 	elif _place_timer > 15.0:
 		# Notfall: weit und breit keine Straße, dann eben im Gelände starten

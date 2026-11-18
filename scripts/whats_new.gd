@@ -10,7 +10,8 @@ signal closed
 @export var debug_tools: DebugTools
 @export var window_size: Vector2 = Vector2(760.0, 620.0)
 
-const SETTINGS_PATH := "user://einstellungen.cfg"
+## Speicherdatei (über SaveFiles: Versionsnummer, Umwandeln, kaputte Dateien)
+const SETTINGS_FILE := "einstellungen.cfg"
 const CHANGELOG_PATH := "res://CHANGELOG.md"
 
 var is_open: bool = false
@@ -38,12 +39,11 @@ func show_if_new() -> void:
 	if (debug_tools and debug_tools.is_active()) or not OS.get_cmdline_user_args().is_empty() \
 			or DisplayServer.get_name() == "headless":
 		return
-	var config := ConfigFile.new()
-	config.load(SETTINGS_PATH)
+	var config := SaveFiles.load_config(SETTINGS_FILE)
 	if str(config.get_value("info", "version_gesehen", "")) == version():
 		return
 	config.set_value("info", "version_gesehen", version())
-	config.save(SETTINGS_PATH)
+	SaveFiles.save_config(config, SETTINGS_FILE)
 	open()
 
 
