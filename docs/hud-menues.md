@@ -1,4 +1,4 @@
-# HUD, Menüs, Garage, Karte, Fotomodus, Chill-Modus
+# HUD, Menüs, Garage, Karte, Fotomodus, Autopilot
 
 ## Tasten
 
@@ -83,7 +83,7 @@
   - Aussichtspunkt (Parkbucht im Umkreis von 25 m, unter 12 km/h): Fotomodus, Karte
   - Prüfstand: Enter Messlauf starten (neu: Enter startet den Lauf), Esc zurück zur Garage
 - Ein Hinweis bleibt 12 s, dann blendet er aus, bis sich die Lage ändert. Aus bei offenen Menüs,
-  Chill-Modus, Zurückspulen und ausgeblendetem HUD (sofort geprüft), der Ort alle 0,25 s.
+  Autopilot, Zurückspulen und ausgeblendetem HUD (sofort geprüft), der Ort alle 0,25 s.
 - Abschaltbar: Einstellungen > Spiel > Tastenhilfe (`spiel/tastenhilfe`). In Testläufen aus, außer mit
   `--hints` (erst beim Zeichnen gefragt: DebugTools liest die Argumente nach diesem Knoten ein).
 
@@ -154,9 +154,10 @@
   halten das Spiel an, dann läuft DebugTools mit `PROCESS_MODE_ALWAYS` weiter.
   Aussichtspunkt am Start: `--pos=433,-861 --heading=57` (Aussicht bei Bergmünster).
 
-## Chill-Modus
+## Autopilot
 
-- Chill-Modus (`chill_mode.gd`, `ChillMode`, Pausemenü „Chill-Modus“): übernimmt die normale
+- Autopilot (`autopilot.gd`, `Autopilot`, Pausemenü „Autopilot“, bis 1.0 „Chill-Modus“; nicht zu verwechseln mit
+  dem Testfahrer der Benchmarks `--bench` in `debug_tools.gd`, der nur zum Messen fährt): übernimmt die normale
   Fahrkamera (`set_physics_process(false)`, dann laufen Regen, Talnebel usw. mit) und gibt ihr
   eigene Kamera-Attribute (leichte Tiefenunschärfe hinter dem Auto). Kein HUD, keine Meldungen,
   schwarze Balken oben/unten (je 8,5 %). Einstellungen alle 10–20 s: „heli“ (26 m hinten seitlich,
@@ -165,7 +166,7 @@
   80–140 m voraus, auf dem geradesten Stück, Landstraße auf der tieferen Seite, Autobahn am
   Mittelstreifen; Schnitt, sobald das Auto 45 m vorbei ist). Überblendung: das letzte Bild wird
   festgehalten (`get_image`, ein kurzer Hänger pro Schnitt) und über 1,4 s ausgeblendet.
-- Chill-Autopilot: drückt dieselben Tasten wie ein Spieler. Route `RoadNetwork.route_from(…,
+- Fahren: drückt dieselben Tasten wie ein Spieler (eigener Code, nicht der Testfahrer von `--bench`). Route `RoadNetwork.route_from(…,
   scenic = true, avoid)`: an Kreuzungen Punkte für Aussichtspunkte (Pass/See/Wasserfall mehr),
   Talsperren, Landmarken-Brücken, Tunnel, dazu Zufall; die letzten 16 Abschnitte werden gemieden.
   Auf der Autobahn bleibt er auf der Autobahn (wechselt nicht von selbst auf sie). Landstraße 2 m
@@ -175,17 +176,17 @@
   Sackgasse: ausrollen, beim nächsten Schnitt um 180° drehen (unter der Überblendung).
   Festgefahren, gekippt oder > 18 m neben der Route für 4 s: beim Schnitt auf die nächste Straße.
 - Beenden: jede Taste, Mausklick, Joypad oder > 40 px Mausbewegung (die ersten 0,8 s nicht, sonst
-  beendet ihn der Klick im Menü). Zeitraffer: Einstellungen > Spiel „Chill-Modus: Zeitraffer“
+  beendet ihn der Klick im Menü). Zeitraffer: Einstellungen > Spiel „Autopilot: Zeitraffer“
   (normal / 4-fach / 12-fach, `[spiel] chill_zeit`), teilt `DayNight.day_length_minutes` solange.
-- Testen: `--bench=120 --chill --benchshot=10,25,40` (Chill-Modus fährt, Fotos, Ausgabe alle 5 s
-  „Chill: Einstellung, Tempo, Position“), z. B. Landstraße mit Sackgasse `--pos=-660,459
+- Testen: `--bench=120 --autopilot --benchshot=10,25,40` (Autopilot fährt, Fotos, Ausgabe alle 5 s
+  „Autopilot: Einstellung, Tempo, Position“), z. B. Landstraße mit Sackgasse `--pos=-660,459
   --heading=103`, Talsperre `--pos=2400,4180 --heading=86`. Gemessen 150 s ab Buchhof: 96–127 FPS
   (Fenster), Sackgasse bei Mühlingen gewendet, durch Buchhof mit ~50 km/h.
 
 ## Pausemenü und Einstellungen
 
 - Pausemenü (Teil 6, `pause_menu.gd`, Esc): Glas mit echter Unschärfe (Spiel pausiert),
-  Weiterfahren, Garage, Karte, Fotomodus, Chill-Modus, Einstellungen, Spiel beenden (zweiter Klick).
+  Weiterfahren, Garage, Karte, Fotomodus, Autopilot, Einstellungen, Spiel beenden (zweiter Klick).
   Esc öffnet nur, wenn nichts anderes pausiert hat; in den Einstellungen geht Esc zurück.
 - Einstellungen (`game_settings.gd`, Knoten „Settings“): Reiter Grafik, Anzeige, Steuerung,
   Audio, Spiel; alles wirkt sofort, gespeichert in `user://einstellungen.cfg` (Abschnitte

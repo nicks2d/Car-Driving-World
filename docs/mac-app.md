@@ -101,7 +101,7 @@
   `.gdignore` (Godot importiert die Bilder nicht). Neue Bilder: garage, dam, waterfall, bridge
   (Hängebrücke `--pos=-10183,-9442 --cam=-10183,-10100,30 --lookat=-10183,-9442,35`), bath, moon,
   dyno, rest-area, village (Buchhof nachts `--pos=-660,459 --heading=103 --time=22`), explorer-map
-  (`--bench=60 --highway --map`), chill (`--bench=62 --chill --car=m4csl --pos=2400,4180`).
+  (`--bench=60 --highway --map`), autopilot (`--bench=62 --autopilot --car=m4csl --pos=2400,4180`).
 
 ## Autos unsichtbar in der App (behoben 13.11., Teil 7)
 

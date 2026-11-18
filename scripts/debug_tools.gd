@@ -33,7 +33,7 @@ extends Node
 ## --collection=N Garage mit offener Sammlung (0 = Orte, 1 = Aussichtspunkte)
 ##                Mit --bench öffnen --map und --garage/--collection erst nach der Fahrt
 ##                (Foto NAME_ende.png bzw. bench_ende.png), z. B. Karte mit Nebel nach der Fahrt.
-## --chill        mit --bench: der Chill-Modus fährt und filmt (Fotos mit --benchshot)
+## --autopilot   mit --bench: der Autopilot (Pausemenü) fährt und filmt (Fotos mit --benchshot); früher --chill
 ## --quitafter=S  normaler Spielstart (kein Test: Garage, Spielstände), nach S Sekunden beenden
 ## --flames       vor dem Foto knallt es ständig im Auspuff (Flammen an den Endrohren prüfen)
 ## --rainbow      Regenbogen zeigen (tiefe Sonne, z. B. --time=18 --heading=90)
@@ -52,28 +52,28 @@ extends Node
 ## --signal=left|right|hazard  Blinker bzw. Warnblinker fürs Foto an (leuchtend)
 ## --aurora       Polarlicht zeigen (Winternacht, z. B. --season=winter --time=23 --heading=180)
 ## --car=ID       mit diesem Auto starten (Profil cars/ID.tres, z. B. e30, e92, f90, g90)
-## --bench=S      S Sekunden lang per Autopilot die Straße entlangfahren, dann FPS-Werte ausgeben
+## --bench=S      S Sekunden lang per Testfahrer die Straße entlangfahren, dann FPS-Werte ausgeben
 ## --volfog       volumetrischen Nebel einschalten
 ## --benchshot=S  während des Benchmarks nach S Sekunden ein Bild speichern (bench_S.png),
 ##                mehrere mit Komma (--benchshot=8,16,24)
-## --acc         mit --bench: Der Autopilot hält Abstand zum Vordermann (gleiche Regeln wie der
+## --acc         mit --bench: Der Testfahrer hält Abstand zum Vordermann (gleiche Regeln wie der
 ##                Tempomat und die KI) und überholt auf der Autobahn, statt durch den Verkehr zu fahren.
 ##                Mit --acc=KMH fährt er höchstens so schnell (z. B. --acc=130).
 ## --signshot=A  Foto vor dem nächsten Verkehrszeichen dieser Art: limit, curve (Kurven-Warnschild),
 ##                end_limit, end_all, wet (Limit nur bei Nässe), tunnel (80 vor einem Tunnel)
 ## --race        ein LC 500 fährt 30 m vor dem Spieler los, das Rennen startet sofort (mit --bench
-##                fährt der Autopilot mit), Ergebnis in der Ausgabe
-## --cruise=KMH,D,V  mit --bench: Der Autopilot lenkt nur, Gas und Bremse macht der echte
+##                fährt der Testfahrer mit), Ergebnis in der Ausgabe
+## --cruise=KMH,D,V  mit --bench: Der Testfahrer lenkt nur, Gas und Bremse macht der echte
 ##                Tempomat (an, sobald KMH erreicht sind), D Meter voraus fährt ein Lkw mit V km/h;
 ##                jede Sekunde Tempo, Abstand, Zeitlücke, Beschleunigung, am Ende Zusammenfassung.
 ##                --gap=0..3 wählt die Abstandsstufe (Standard 2)
 ## --shotevery=M  während des Benchmarks alle M gefahrenen Meter ein Bild (strecke_M.png), z. B.
 ##                für Fotos alle 100 m durch einen langen Tunnel
-## --exitdrive    mit --bench --highway: Der Autopilot nimmt die nächste Ausfahrt (über den
+## --exitdrive    mit --bench --highway: Der Testfahrer nimmt die nächste Ausfahrt (über den
 ##                Verzögerungsstreifen), fährt über den Zubringer und auf der anderen Seite
 ##                wieder auf (Beschleunigungsstreifen)
 ## --highway     auf der nächsten Autobahn starten (statt auf der nächsten Straße); mit --bench
-##               fährt der Autopilot dort Vollgas (bis 360 km/h)
+##               fährt der Testfahrer dort Vollgas (bis 360 km/h)
 ## --nohud       HUD ausblenden (z. B. um zu messen, was es kostet)
 ## --hide=A,B    einzelne HUD-Teile ausblenden (Namen wie in main.tscn, z. B. Minimap)
 ## --nowait      Foto machen, ohne auf die Gelände-Kacheln zu warten (nur --wait Sekunden)
@@ -89,13 +89,13 @@ extends Node
 ##                Vollbild übergeht macOS beim Start oft und bremst es auf 60 FPS (V-Sync lässt
 ##                sich dort nicht abschalten). Der Benchmark beginnt erst, wenn die Größe stimmt.
 ## --selftest     automatischer Testlauf (SelfTest): Landstraße, Autobahn, Wetter, Nacht, alle Menüs,
-##                Chill-Modus, am Ende „SELFTEST ENDE“ (tools/test.sh wertet das Log aus);
+##                Autopilot, am Ende „SELFTEST ENDE“ (tools/test.sh wertet das Log aus);
 ##                --selftest=shots macht bei jedem Schritt ein Foto
 ## --droptest=X,Z;X,Z;…  Fallversuch: das Auto nacheinander 2 m über dem Boden an diesen Stellen
 ##                absetzen (auch über Löchern im Gelände an Tunneln), nach 2,5 s prüfen, ob es
 ##                durchgefallen ist (unter dem Gelände, nichts darunter), Ergebnis je Stelle, dann Ende.
 ##                Mit --dropdrive=S fährt es danach S Sekunden geradeaus (--heading) weiter.
-## --resettest   mit --bench: Reset prüfen (CarReset): nach 10 s Autopilot mit Vollgas in den Graben,
+## --resettest   mit --bench: Reset prüfen (CarReset): nach 10 s Testfahrer mit Vollgas in den Graben,
 ##                R (Fotos reset_vorher/reset_nachher), noch einmal R in der Sperre, Überschlag auf der
 ##                Straße (Aufrichten am Platz), Sturz unter das Gelände (Sicherheitsnetz)
 ## --crashtest   mit --bench --highway: nach 8 s lenkt das Auto mit Vollgas nach rechts in die Leitplanke
@@ -185,8 +185,8 @@ var _open_map: bool = false
 var _open_garage: bool = false
 ## Garage mit offener Sammlung (0 = Orte, 1 = Aussichtspunkte), -1 = nicht
 var _collection_page: int = -1
-## Benchmark im Chill-Modus (--chill mit --bench): der Chill-Modus fährt und filmt
-var _chill: bool = false
+## Benchmark mit dem Autopiloten (--autopilot mit --bench): der Autopilot fährt und filmt
+var _autopilot: bool = false
 ## Normaler Spielstart (mit Spielständen), nach so vielen Sekunden sauber beenden (--quitafter=S)
 var _quit_after: float = -1.0
 ## Prüfstand-Test (--dyno=ID,ID,…): diese Autos nacheinander messen, Fotos während des ersten
@@ -250,7 +250,7 @@ var _last_position: Vector3 = Vector3.ZERO
 var _log_timer: float = 0.0
 var _bench_shots := PackedFloat32Array()
 var _shot_every: float = 0.0
-## Autopilot mit Abstand und Überholen (--acc): Höchsttempo (km/h, 0 = keins), seitlicher
+## Testfahrer mit Abstand und Überholen (--acc): Höchsttempo (km/h, 0 = keins), seitlicher
 ## Versatz nach links (Meter, zum Überholen) und Ziel dafür
 var _race_test: bool = false
 var _sign_shot: String = ""
@@ -272,15 +272,15 @@ var _lane_shift: float = 0.0
 var _lane_shift_target: float = 0.0
 var _next_distance_shot: float = 0.0
 var _exit_drive: bool = false
-## Folgt der Autopilot gerade der Route über die Ausfahrt? (Kurven dann wie auf der Landstraße)
+## Folgt der Testfahrer gerade der Route über die Ausfahrt? (Kurven dann wie auf der Landstraße)
 var _on_exit_route: bool = false
 var _stuck_time: float = 0.0
 var _reverse_time: float = 0.0
-## Automatischer Testlauf (--selftest): steuert den Autopiloten selbst
+## Automatischer Testlauf (--selftest): steuert den Testfahrer selbst
 var _self_test: bool = false
 var _self_test_shots: bool = false
-## Fährt der Autopilot gerade? (Der Testlauf schaltet ihn für Menüs und Chill-Modus aus)
-var autopilot_enabled: bool = true
+## Fährt der Testfahrer gerade? (Der Testlauf schaltet ihn für Menüs und den Autopiloten aus)
+var test_driver_enabled: bool = true
 ## Fallversuch (--droptest): Stellen, aktuelle Stelle, Zeit, Ergebnisse
 var _drop_points: Array[Vector2] = []
 var _drop_index: int = -1
@@ -401,8 +401,8 @@ func _ready() -> void:
 			"collection":
 				_collection_page = int(value)
 				_open_garage = true
-			"chill":
-				_chill = true
+			"autopilot", "chill":
+				_autopilot = true
 			"droptest":
 				for pair in value.split(";"):
 					var xz := pair.split(",")
@@ -533,7 +533,7 @@ func _ready() -> void:
 
 
 ## Läuft ein Test (Screenshot, Benchmark, festes Auto)? Dann keine Garage beim Start.
-## Läuft ein Benchmark (Autopilot)?
+## Läuft ein Benchmark (Testfahrer)?
 func is_benchmark() -> bool:
 	return _bench_seconds > 0.0
 
@@ -631,8 +631,8 @@ func _start_bench() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	_state = "bench"
 	_timer = 0.0
-	if _chill:
-		(_game.get_node("ChillMode") as ChillMode).start()
+	if _autopilot:
+		(_game.get_node("Autopilot") as Autopilot).start()
 		return
 	if _self_test:
 		var test := SelfTest.new()
@@ -873,14 +873,14 @@ func _print_mesh_check() -> void:
 
 
 ## Reset-Test: feste Abfolge nach der Zeit im Benchmark
-## Drift-Test: Autopilot aus, auf 50 km/h bremsen, dann halb links und Vollgas (Power-Drift)
+## Drift-Test: Testfahrer aus, auf 50 km/h bremsen, dann halb links und Vollgas (Power-Drift)
 func _update_drift_test() -> void:
 	var car: Car = _game.car
 	var kmh := car.linear_velocity.length() * 3.6
 	match _drift_step:
 		0:
 			if _timer >= 6.0:
-				autopilot_enabled = false
+				test_driver_enabled = false
 				for action: String in ["accelerate", "steer_left", "steer_right"]:
 					Input.action_release(action)
 				Input.action_press("brake")
@@ -973,7 +973,7 @@ func _update_rewind_test() -> void:
 	_rewind_step += 1
 
 
-## Leitplanken-Test: Autopilot aus, Vollgas nach rechts in die Planke, daran entlangschrammen
+## Leitplanken-Test: Testfahrer aus, Vollgas nach rechts in die Planke, daran entlangschrammen
 func _update_crash_test(delta: float) -> void:
 	var car: Car = _game.car
 	var effects := car.get_node("CollisionEffects") as CollisionEffects
@@ -984,7 +984,7 @@ func _update_crash_test(delta: float) -> void:
 		return
 	match _crash_step:
 		0:
-			autopilot_enabled = false
+			test_driver_enabled = false
 			effects.hit.connect(func(strength: float, _direction: Vector3) -> void:
 				_crash_hits += 1
 				_crash_strongest = maxf(_crash_strongest, strength)
@@ -1021,8 +1021,8 @@ func _update_reset_test() -> void:
 		return
 	match _reset_step:
 		0:
-			# Autopilot aus, von der Straße abgekommen: 22 m daneben schräg in den Hang gesetzt
-			autopilot_enabled = false
+			# Testfahrer aus, von der Straße abgekommen: 22 m daneben schräg in den Hang gesetzt
+			test_driver_enabled = false
 			for action: String in ["accelerate", "brake", "steer_left", "steer_right"]:
 				Input.action_release(action)
 			var right := -Vector3.UP.cross(car.global_basis.z).normalized()
@@ -1198,13 +1198,13 @@ func _physics_process(delta: float) -> void:
 				_airborne_at = car.global_position
 			elif touching < 4:
 				_light_time += delta
-	if _chill or not autopilot_enabled:
+	if _autopilot or not test_driver_enabled:
 		return
-	_drive_autopilot()
+	_drive_test_driver()
 
 
-## Autopilot neu starten (z. B. nach einem Sprung): neue Route ab der jetzigen Stelle
-func restart_autopilot(highway: bool) -> void:
+## Testfahrer neu starten (z. B. nach einem Sprung): neue Route ab der jetzigen Stelle
+func restart_test_driver(highway: bool) -> void:
 	on_highway = highway
 	_stuck_time = 0.0
 	_reverse_time = 0.0
@@ -1215,7 +1215,7 @@ func restart_autopilot(highway: bool) -> void:
 
 
 # ---------------------------------------------------------------------------
-# Autopilot: fährt die Straße entlang (benutzt dieselben Tasten wie ein Spieler)
+# Testfahrer: fährt die Straße entlang (benutzt dieselben Tasten wie ein Spieler)
 # ---------------------------------------------------------------------------
 
 func _extend_route() -> void:
@@ -1226,7 +1226,7 @@ func _extend_route() -> void:
 		_exit_drive = false
 		_route = _game.roads.exit_route(car.global_position, car.global_basis.z)
 		_route_index = 0
-		print("Autopilot: Route über die Ausfahrt, %d Punkte" % _route.size())
+		print("Testfahrer: Route über die Ausfahrt, %d Punkte" % _route.size())
 		if _route.size() >= 10:
 			_on_exit_route = true
 			return
@@ -1234,7 +1234,7 @@ func _extend_route() -> void:
 	_route_index = 0
 
 
-func _drive_autopilot() -> void:
+func _drive_test_driver() -> void:
 	var car: VehicleBody3D = _game.car
 	if _route.size() < 10:
 		_extend_route()
@@ -1249,7 +1249,7 @@ func _drive_autopilot() -> void:
 			best_distance = d
 			_route_index = i
 	if best_distance > 8.0 and best_distance > _max_off_road + 1.0:
-		print("Autopilot weit neben der Straße: %.1f m bei %s, %.0f km/h, Driftwinkel %.0f Grad" % [
+		print("Testfahrer weit neben der Straße: %.1f m bei %s, %.0f km/h, Driftwinkel %.0f Grad" % [
 			best_distance, here.round(), car.linear_velocity.length() * 3.6, car.get("drift_angle")])
 	_max_off_road = maxf(_max_off_road, best_distance)
 	var step := Vector2(here.x - _last_position.x, here.z - _last_position.z).length()
@@ -1262,7 +1262,7 @@ func _drive_autopilot() -> void:
 	_log_timer += get_physics_process_delta_time()
 	if _log_timer >= 3.0:
 		_log_timer = 0.0
-		print("Autopilot: %.0f km/h, %.1f m neben der Mitte, Routenpunkt %d/%d, Position %s" % [
+		print("Testfahrer: %.0f km/h, %.1f m neben der Mitte, Routenpunkt %d/%d, Position %s" % [
 			car.linear_velocity.length() * 3.6, best_distance, _route_index, _route.size(), here.round()])
 	if _route.size() - _route_index < (200 if on_highway else 60):
 		_extend_route()
@@ -1397,7 +1397,7 @@ func _place_sign_camera(game: Node3D) -> void:
 	print("Schild %s (%d km/h) bei %s" % [entry[2], entry[3], Vector2(sign_at.x, sign_at.z).round()])
 
 
-## Tempomat-Test (--cruise): bis zum Wunschtempo fährt der Autopilot, dann der echte Tempomat
+## Tempomat-Test (--cruise): bis zum Wunschtempo fährt der Testfahrer, dann der echte Tempomat
 ## (Gas und Bremse los). Gibt true zurück, solange der Tempomat fährt.
 func _drive_with_cruise(car: VehicleBody3D, speed: float) -> bool:
 	var cruise := _game.get_node("CruiseControl") as CruiseControl
@@ -1429,7 +1429,7 @@ func _drive_with_cruise(car: VehicleBody3D, speed: float) -> bool:
 	return true
 
 
-## Autopilot mit Abstand (--acc): Wunschtempo nach dem IDM wie Tempomat und KI, auf der Autobahn
+## Testfahrer mit Abstand (--acc): Wunschtempo nach dem IDM wie Tempomat und KI, auf der Autobahn
 ## links überholen, wenn der Vordermann langsamer ist und links frei ist, danach wieder rechts
 func _acc_speed(car: VehicleBody3D, speed: float, target_speed: float) -> float:
 	var traffic := _game.get_node_or_null("Traffic") as Traffic
@@ -1707,7 +1707,7 @@ func _print_bench() -> void:
 	if engine_sound:
 		print("BENCH motorsound_ms avg=%.3f (Abtastrate %d Hz)" % [engine_sound.call("average_cost_ms"),
 			int(engine_sound.get("mix_rate"))])
-	print("BENCH autopilot: %.0f m gefahren (%.0f km/h im Schnitt, max. %.0f km/h, davon %.0f m im Tunnel), max. %.1f m neben der Straßenmitte, min. Aufrecht-Wert %.2f" % [
+	print("BENCH testfahrer: %.0f m gefahren (%.0f km/h im Schnitt, max. %.0f km/h, davon %.0f m im Tunnel), max. %.1f m neben der Straßenmitte, min. Aufrecht-Wert %.2f" % [
 		_distance_driven, _distance_driven / maxf(_timer, 0.1) * 3.6, _top_speed * 3.6, _tunnel_driven, _max_off_road, _lowest_up])
 	var puddles := _game.get_node_or_null("Puddles") as Puddles
 	if puddles and puddles.splash_count > 0:

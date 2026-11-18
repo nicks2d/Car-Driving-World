@@ -12,7 +12,7 @@ extends SceneTree
 ##   (TunnelMask) im Shader wegschneidet, zählt nicht
 ## - Wasser (Flüsse und Seen), Bäume, Büsche und Felsen
 ## Nah am Auto wird zusätzlich die echte Kollision per Strahl geprüft. Ausgabe: Anzahl der
-## Stellen je Ursache, Beispiele und die längsten Tunnel (für Fotos mit dem Autopiloten).
+## Stellen je Ursache, Beispiele und die längsten Tunnel (für Fotos mit dem Testfahrer).
 ##
 ## Aufruf (im Projektordner):
 ##   /Applications/Godot.app/Contents/MacOS/Godot --headless --path . -s res://tools/tunnel_check.gd

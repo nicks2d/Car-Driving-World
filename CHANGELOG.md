@@ -38,7 +38,7 @@ aus der Git-Geschichte zusammengefasst.
 - Werkstatt mit Leistungsprüfstand.
 - Talsperren mit Stausee, Wasserfälle, Bogen- und Hängebrücken, Leben an den Seen.
 - Mondphasen, Sternschnuppen, Lichtverschmutzung.
-- Entdecker-Karte mit Nebel und Orte-Sammlung, Chill-Modus (Autopilot mit Filmkamera).
+- Entdecker-Karte mit Nebel und Orte-Sammlung, Autopilot mit Filmkamera (hieß bis 1.0 „Chill-Modus“).
 - Mac-App „Car Driving World“ mit Logo und Startbild, README auf Englisch.
 - Automatischer Testlauf und Welt-Prüfer; viele Straßen- und Tunnel-Fehler behoben, Reset an sicheren Stellen.
 

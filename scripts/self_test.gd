@@ -1,8 +1,8 @@
 class_name SelfTest
 extends Node
 ## Automatischer Testlauf (--selftest, gestartet von DebugTools, aufgerufen von tools/test.sh):
-## fährt mit dem Autopiloten Landstraße und Autobahn, spult 2 s zurück, schaltet Cockpit- und Ego-Sicht (mit Regen),
-## Regen, Schnee, Nacht, Garage, Karte, Fotomodus, Pausemenü und Chill-Modus kurz durch und schreibt am Ende
+## fährt mit dem Testfahrer Landstraße und Autobahn, spult 2 s zurück, schaltet Cockpit- und Ego-Sicht (mit Regen),
+## Regen, Schnee, Nacht, Garage, Karte, Fotomodus, Pausemenü und Autopilot kurz durch und schreibt am Ende
 ## „SELFTEST ENDE“. Fehlt diese Zeile im Log, ist das Spiel unterwegs abgestürzt.
 ## Mit --selftest=shots macht er bei jedem Schritt ein Foto (screenshots/selftest_*.png,
 ## in der exportierten App user://selftest/).
@@ -11,8 +11,8 @@ extends Node
 @export var drive_seconds: float = 25.0
 ## Sekunden pro Wetter-, Nacht- und Menü-Schritt
 @export var step_seconds: float = 3.5
-## Sekunden im Chill-Modus (mindestens ein Kameraschnitt)
-@export var chill_seconds: float = 12.0
+## Sekunden im Autopiloten (mindestens ein Kameraschnitt)
+@export var autopilot_seconds: float = 12.0
 ## Hierhin springt der Test für die Autobahn-Fahrt (gerade Autobahn west–ost)
 @export var highway_point: Vector2 = Vector2(1200.0, -4000.0)
 
@@ -37,7 +37,7 @@ func _ready() -> void:
 	_steps = [["landstrasse", drive_seconds], ["sprung", 0.0], ["autobahn", drive_seconds],
 		["zurueckspulen", 2.0], ["cockpit", step_seconds], ["ego", step_seconds], ["regen", step_seconds], ["schnee", step_seconds], ["nacht", step_seconds],
 		["garage", step_seconds], ["karte", step_seconds], ["fotomodus", step_seconds],
-		["pausemenue", step_seconds], ["chill", chill_seconds]]
+		["pausemenue", step_seconds], ["autopilot", autopilot_seconds]]
 	_start_msec = Time.get_ticks_msec()
 	_last_position = game.car.global_position
 	print("SELFTEST START")
@@ -51,7 +51,7 @@ func _process(delta: float) -> void:
 	if _waiting_for_world:
 		if game.world_is_ready:
 			_waiting_for_world = false
-			debug_tools.restart_autopilot(true)
+			debug_tools.restart_test_driver(true)
 			_last_position = game.car.global_position
 			print("SELFTEST Autobahn erreicht bei %s" % _flat(game.car.global_position))
 			_next_step()
@@ -80,13 +80,13 @@ func _next_step() -> void:
 	var camera := game.get_node("Camera") as FollowCamera
 	match step:
 		"sprung":
-			debug_tools.autopilot_enabled = false
+			debug_tools.test_driver_enabled = false
 			_release_keys()
 			debug_tools.on_highway = true
 			game.jump_to(highway_point)
 			_waiting_for_world = true
 		"autobahn":
-			debug_tools.autopilot_enabled = true
+			debug_tools.test_driver_enabled = true
 		"zurueckspulen":
 			Input.action_press("rewind")
 		"cockpit":
@@ -105,7 +105,7 @@ func _next_step() -> void:
 			weather.set_mode(Weather.Kind.CLEAR, true, false)
 			day_night.set_time(23.0)
 		"garage":
-			debug_tools.autopilot_enabled = false
+			debug_tools.test_driver_enabled = false
 			_release_keys()
 			(game.get_node("Garage") as Garage).open()
 		"karte":
@@ -114,9 +114,9 @@ func _next_step() -> void:
 			(game.get_node("PhotoMode") as PhotoMode).open()
 		"pausemenue":
 			(game.get_node("PauseMenu") as PauseMenu).open()
-		"chill":
+		"autopilot":
 			day_night.set_time(14.0)
-			(game.get_node("ChillMode") as ChillMode).start()
+			(game.get_node("Autopilot") as Autopilot).start()
 	if shots and step != "sprung":
 		_shot_later(step)
 
@@ -133,18 +133,18 @@ func _end_step(step: String) -> void:
 			(game.get_node("PhotoMode") as PhotoMode).close()
 		"pausemenue":
 			(game.get_node("PauseMenu") as PauseMenu).close()
-		"chill":
-			(game.get_node("ChillMode") as ChillMode).stop()
+		"autopilot":
+			(game.get_node("Autopilot") as Autopilot).stop()
 
 
 func _finish() -> void:
 	var seconds := (Time.get_ticks_msec() - _start_msec) / 1000.0
-	print("SELFTEST gefahren: Landstraße %.0f m, Autobahn %.0f m, Chill-Modus %.0f m" % [
-		_driven.get("landstrasse", 0.0), _driven.get("autobahn", 0.0), _driven.get("chill", 0.0)])
+	print("SELFTEST gefahren: Landstraße %.0f m, Autobahn %.0f m, Autopilot %.0f m" % [
+		_driven.get("landstrasse", 0.0), _driven.get("autobahn", 0.0), _driven.get("autopilot", 0.0)])
 	print("SELFTEST FPS im Schnitt %.0f" % Engine.get_frames_per_second())
-	# Zu wenig gefahren = Autopilot hängt fest (zählt als Fehler)
+	# Zu wenig gefahren = Testfahrer hängt fest (zählt als Fehler)
 	if _driven.get("landstrasse", 0.0) < 150.0 or _driven.get("autobahn", 0.0) < 300.0:
-		push_error("SELFTEST: Autopilot ist kaum gefahren (Landstraße %.0f m, Autobahn %.0f m)" % [
+		push_error("SELFTEST: Testfahrer ist kaum gefahren (Landstraße %.0f m, Autobahn %.0f m)" % [
 			_driven.get("landstrasse", 0.0), _driven.get("autobahn", 0.0)])
 	print("SELFTEST ENDE nach %.0f s" % seconds)
 	await get_tree().create_timer(0.3, true, false, true).timeout

@@ -23,7 +23,7 @@ signal changed
 @export var debug_tools: DebugTools
 @export var cruise: CruiseControl
 @export var exploration: Exploration
-@export var chill_mode: ChillMode
+@export var autopilot: Autopilot
 ## Schwere Einstellungen (Sichtweite, Vegetation, Gras) erst so lange nach dem letzten
 ## Ändern anwenden (beim Ziehen am Regler nicht bei jedem Schritt alles neu bauen)
 @export var heavy_delay: float = 0.35
@@ -236,8 +236,8 @@ func _apply(section: String, key: String) -> void:
 			if speedometer:
 				speedometer.set("use_mph", value == "mph")
 		"chill_zeit":
-			if chill_mode:
-				chill_mode.time_factor = float(value)
+			if autopilot:
+				autopilot.time_factor = float(value)
 		"entdecker":
 			if exploration:
 				exploration.enabled = value

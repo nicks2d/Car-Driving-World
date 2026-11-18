@@ -21,7 +21,7 @@
 [ext_resource type="Script" path="res://scripts/waterfalls.gd" id="91_waterfalls"]
 [ext_resource type="Script" path="res://scripts/lake_life.gd" id="92_lakelife"]
 [ext_resource type="Script" path="res://scripts/exploration.gd" id="93_explore"]
-[ext_resource type="Script" path="res://scripts/chill_mode.gd" id="94_chill"]
+[ext_resource type="Script" path="res://scripts/autopilot.gd" id="94_autopilot"]
 [ext_resource type="Script" path="res://scripts/car_reset.gd" id="95_reset"]
 [ext_resource type="Script" path="res://scripts/loading_screen.gd" id="96_loading"]
 [ext_resource type="Script" path="res://scripts/key_hints.gd" id="97_hints"]
@@ -456,7 +456,7 @@ offset_bottom = 300.0
 mouse_filter = 2
 script = ExtResource("71_toasts")
 
-[node name="KeyHints" type="Control" parent="Messages" node_paths=PackedStringArray("car", "roads", "viewpoints", "dyno", "settings", "hud", "garage", "pause_menu", "big_map", "photo_mode", "chill_mode", "rewind", "debug_tools")]
+[node name="KeyHints" type="Control" parent="Messages" node_paths=PackedStringArray("car", "roads", "viewpoints", "dyno", "settings", "hud", "garage", "pause_menu", "big_map", "photo_mode", "autopilot", "rewind", "debug_tools")]
 layout_mode = 3
 anchors_preset = 7
 anchor_left = 0.5
@@ -481,7 +481,7 @@ garage = NodePath("../../Garage")
 pause_menu = NodePath("../../PauseMenu")
 big_map = NodePath("../../BigMap")
 photo_mode = NodePath("../../PhotoMode")
-chill_mode = NodePath("../../ChillMode")
+autopilot = NodePath("../../Autopilot")
 rewind = NodePath("../../Rewind")
 debug_tools = NodePath("../../DebugTools")
 
@@ -579,9 +579,9 @@ camera = NodePath("../Camera")
 day_night = NodePath("../DayNight")
 debug_tools = NodePath("../DebugTools")
 
-[node name="Settings" type="Node" parent="." node_paths=PackedStringArray("cruise", "world_environment", "sun", "day_night", "weather", "terrain", "grass", "roads", "traffic", "car", "garage", "speedometer", "fps_label", "debug_tools", "exploration", "chill_mode")]
+[node name="Settings" type="Node" parent="." node_paths=PackedStringArray("cruise", "world_environment", "sun", "day_night", "weather", "terrain", "grass", "roads", "traffic", "car", "garage", "speedometer", "fps_label", "debug_tools", "exploration", "autopilot")]
 script = ExtResource("77_settings")
-chill_mode = NodePath("../ChillMode")
+autopilot = NodePath("../Autopilot")
 exploration = NodePath("../Exploration")
 cruise = NodePath("../CruiseControl")
 world_environment = NodePath("../WorldEnvironment")
@@ -598,10 +598,10 @@ speedometer = NodePath("../HUD/Speedometer")
 fps_label = NodePath("../HUD/FpsLabel")
 debug_tools = NodePath("../DebugTools")
 
-[node name="PauseMenu" type="CanvasLayer" parent="." node_paths=PackedStringArray("settings", "garage", "big_map", "photo_mode", "hud", "weather", "chill_mode", "whats_new")]
+[node name="PauseMenu" type="CanvasLayer" parent="." node_paths=PackedStringArray("settings", "garage", "big_map", "photo_mode", "hud", "weather", "autopilot", "whats_new")]
 script = ExtResource("78_pause")
 whats_new = NodePath("../WhatsNew")
-chill_mode = NodePath("../ChillMode")
+autopilot = NodePath("../Autopilot")
 settings = NodePath("../Settings")
 garage = NodePath("../Garage")
 big_map = NodePath("../BigMap")
@@ -677,8 +677,8 @@ script = ExtResource("95_reset")
 car = NodePath("../Car")
 roads = NodePath("../Roads")
 
-[node name="ChillMode" type="CanvasLayer" parent="." node_paths=PackedStringArray("car", "camera", "roads", "traffic", "limits", "day_night", "hud", "messages", "debug_tools")]
-script = ExtResource("94_chill")
+[node name="Autopilot" type="CanvasLayer" parent="." node_paths=PackedStringArray("car", "camera", "roads", "traffic", "limits", "day_night", "hud", "messages", "debug_tools")]
+script = ExtResource("94_autopilot")
 car = NodePath("../Car")
 camera = NodePath("../Camera")
 roads = NodePath("../Roads")

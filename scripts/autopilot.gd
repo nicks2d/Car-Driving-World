@@ -1,7 +1,7 @@
-class_name ChillMode
+class_name Autopilot
 extends CanvasLayer
-## Chill-Modus (Pausemenü): Das Auto fährt von selbst endlos weiter, die Kamera wechselt wie im
-## Film alle 10–20 s die Einstellung (Hubschrauber, seitlich mitfahrend, tief von vorne,
+## Autopilot (Pausemenü, bis 1.0 „Chill-Modus“; nicht zu verwechseln mit dem Testfahrer von --bench in
+## debug_tools.gd): Das Auto fährt von selbst endlos weiter, die Kamera wechselt wie im Film alle 10–20 s die Einstellung (Hubschrauber, seitlich mitfahrend, tief von vorne,
 ## Stoßstange, fest am Straßenrand). Kein HUD, schwarze Balken oben und unten, leichte
 ## Tiefenunschärfe, weiche Überblendung zwischen den Einstellungen. Zeit und Wetter laufen weiter
 ## (auf Wunsch schneller). Jede Taste, ein Mausklick oder eine deutliche Mausbewegung beendet ihn.
@@ -18,10 +18,10 @@ extends CanvasLayer
 @export var limits: SpeedLimits
 @export var day_night: DayNight
 @export var hud: CanvasLayer
-## Meldungen (Toasts): im Chill-Modus ausgeblendet
+## Meldungen (Toasts): im Autopiloten ausgeblendet
 @export var messages: CanvasLayer
 @export var debug_tools: DebugTools
-## Zeitraffer im Chill-Modus (1 = normal, Einstellungen > Spiel)
+## Zeitraffer im Autopiloten (1 = normal, Einstellungen > Spiel)
 @export var time_factor: float = 1.0
 
 @export_group("Kamera")
@@ -102,7 +102,7 @@ func _ready() -> void:
 		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(bar)
 		_bars.append(bar)
-	_hint = UiStyle.label("Chill-Modus  ·  beliebige Taste beendet", 16, "medium", Color(1, 1, 1, 0.85))
+	_hint = UiStyle.label("Autopilot  ·  beliebige Taste beendet", 16, "medium", Color(1, 1, 1, 0.85))
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 24)
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -176,7 +176,7 @@ func stop() -> void:
 func _input(event: InputEvent) -> void:
 	if not active or _testing():
 		return
-	# Der Klick auf „Chill-Modus“ im Menü soll ihn nicht gleich wieder beenden
+	# Der Klick auf „Autopilot“ im Menü soll ihn nicht gleich wieder beenden
 	if Time.get_ticks_msec() - _started_msec < 800:
 		return
 	var ends := false
@@ -224,7 +224,7 @@ func _physics_process(delta: float) -> void:
 		_log_time += delta
 		if _log_time >= 5.0:
 			_log_time = 0.0
-			print("Chill: %s, %.0f km/h, Position %s, Route %d/%d" % [shot, car.linear_velocity.length() * 3.6,
+			print("Autopilot: %s, %.0f km/h, Position %s, Route %d/%d" % [shot, car.linear_velocity.length() * 3.6,
 				car.global_position.round(), _route_index, _route.size()])
 	_shot_time += delta
 	var passed := shot == "roadside" and _shot_time > 5.0 and \
@@ -274,7 +274,7 @@ func _apply_fix() -> void:
 			car.teleport(result["transform"])
 	if _fix != "":
 		if _testing():
-			print("Chill: ", "gewendet" if _fix == "turn" else "zurück auf die Straße", " bei ", car.global_position.round())
+			print("Autopilot: ", "gewendet" if _fix == "turn" else "zurück auf die Straße", " bei ", car.global_position.round())
 		_fix = ""
 		_trouble_time = 0.0
 		_end_wait = 0.0

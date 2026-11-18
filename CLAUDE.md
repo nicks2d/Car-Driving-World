@@ -80,7 +80,7 @@ bis dahin Platzhalter. Automodelle liegen wegen ihrer Lizenzen nie im Repo
 | Fahrphysik, Profile, Modelle, Licht, Sound-Mix, Kennzeichen, Prüfstand, Cockpit, Rücklauf | `docs/autos.md` |
 | KI-Verkehr, Tempolimits, Schilder, Tempomat, Rennen | `docs/verkehr.md` |
 | Wetter, Jahreszeiten, Himmel, Mond, Polarlicht, Wolkenschatten | `docs/wetter-himmel.md` |
-| HUD, alle Tasten, Garage, Karte/Navi, Entdecker-Karte, Fotomodus, Chill-Modus, Einstellungen | `docs/hud-menues.md` |
+| HUD, alle Tasten, Garage, Karte/Navi, Entdecker-Karte, Fotomodus, Autopilot, Einstellungen | `docs/hud-menues.md` |
 | FPS messen, Qualitätsstufen, Messungen | `docs/leistung.md` |
 | Testbefehle, Testlauf, Prüfwerkzeuge | `docs/testen.md` |
 | Mac-App bauen, Version und Changelog, Logo, README-Bilder | `docs/mac-app.md` |
@@ -121,7 +121,7 @@ Alle Argumente im Kopf von `scripts/debug_tools.gd`, mehr in `docs/testen.md`.
   Wolkenschatten, Polarlicht, Mondphasen, Sternschnuppen · Grip-Stufen, Blinker, Hupe ·
   Verkehr mit echten Modellen · Tempolimits, Tempomat mit ACC · Lichthupe-Rennen · Fenster,
   Kennzeichen, Pfützen, Herbstlaub · Talsperren, Wasserfälle, Landmarken-Brücken, Seeleben ·
-  Entdecker-Karte, Orte-Sammlung · Chill-Modus · Mac-App „Car Driving World“ · README auf
+  Entdecker-Karte, Orte-Sammlung · Autopilot · Mac-App „Car Driving World“ · README auf
   Englisch, GitHub (nicks2d/Car-Driving-World), Releases mit der Download-Version
 - [x] Aufräumen: CLAUDE.md nach `docs/` aufgeteilt · Testlauf `tools/test.sh` und Welt-Prüfer
 - [x] Straßen-Bugs, breitere Rampen · Tunnel von außen dicht · Reset mit sicheren Stellen ·
@@ -140,3 +140,5 @@ Alle Argumente im Kopf von `scripts/debug_tools.gd`, mehr in `docs/testen.md`.
   Mac-App in zwei Varianten (voll nur lokal, Download nur mit CC-BY-Modellen) · Release v1.0.0 auf GitHub
 - [x] Start ohne Hänger: Lade-Wächter mit Bericht und Selbsthilfe, Balken und Start aus derselben Rechnung,
   Shader-Vorbereitung sichtbar, Start meist 3–6 s (Details `docs/leistung.md`)
+- [x] Ego-Sicht mit Spiegelglas ohne Kamerabild · „Chill-Modus“ heißt jetzt „Autopilot“ (Test-Autopilot im Code:
+  „Testfahrer“)

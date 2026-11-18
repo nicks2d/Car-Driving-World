@@ -3,6 +3,7 @@ extends Node3D
 ## Alles, was man nur vom Fahrersitz aus sieht (Cockpit- und Ego-Sicht, Taste Tab):
 ##  - Rückspiegel: Eine Kamera hinter dem Fahrer rendert in niedriger Auflösung und 30 Bildern pro
 ##    Sekunde nach hinten (ohne das eigene Auto). Innen- und Außenspiegel zeigen je einen Ausschnitt.
+##    In der Ego-Sicht nur verschwommenes, leicht spiegelndes Glas ohne Kamerabild (die Rückkamera ruht).
 ##  - Kombiinstrument: eigenes Display mit Tacho und Drehzahl (die Modelle haben keine drehbaren
 ##    Zeiger), nachts leuchtend
 ##  - Innenlicht: nachts ein schwaches Licht der Armaturen
@@ -22,6 +23,9 @@ extends Node3D
 @export var mirror_offset: float = 0.04
 ## Wie oft die Umgebung (Himmel, Nebel) für die Rückkamera übernommen wird (Sekunden)
 @export var environment_refresh: float = 0.25
+## Ego-Sicht: Spiegelglas ohne Kamerabild (Farbe, Rauheit = wie verschwommen die Spiegelung ist)
+@export var ego_glass_color: Color = Color(0.2, 0.22, 0.25)
+@export_range(0.0, 1.0) var ego_glass_roughness: float = 0.3
 
 @export_group("Display")
 @export var display_resolution := Vector2i(512, 192)
@@ -52,6 +56,9 @@ var _mirror_timer: float = 0.0
 var _display_timer: float = 0.0
 var _environment_timer: float = 0.0
 var _day_night: DayNight
+## Spiegel gerade als Glas ohne Bild (Ego-Sicht)?
+var _ego_glass: bool = false
+var _glass_material: StandardMaterial3D
 
 
 func _ready() -> void:
@@ -152,13 +159,34 @@ func _add_mirror(center: Vector3, mirror_size: Vector2, u_from: float, u_to: flo
 	var mirror := MeshInstance3D.new()
 	mirror.name = "Mirror"
 	mirror.mesh = quad
-	mirror.material_override = material
+	mirror.set_meta("camera_material", material)
+	mirror.material_override = _mirror_glass() if _ego_glass else material
 	mirror.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Vorderseite (+z) zum Auge, etwas vor das Glas des Modells (das Glas steht meist schräger, sonst
 	# taucht das Bild zur Hälfte dahinter ab)
 	var toward_eye := (eye - center).normalized()
 	mirror.transform = Transform3D(Basis.looking_at(-toward_eye, Vector3.UP), center + toward_eye * mirror_offset)
 	_add_part(mirror)
+
+
+## Spiegelglas ohne Kamerabild für die Ego-Sicht: dunkel, metallisch, etwas rau (spiegelt Himmel und Umgebung
+## verschwommen)
+func _mirror_glass() -> StandardMaterial3D:
+	if _glass_material == null:
+		_glass_material = StandardMaterial3D.new()
+		_glass_material.albedo_color = ego_glass_color
+		_glass_material.metallic = 0.9
+		_glass_material.metallic_specular = 0.7
+		_glass_material.roughness = ego_glass_roughness
+	return _glass_material
+
+
+## Spiegel umschalten: Kamerabild (Cockpit) oder nur Glas (Ego-Sicht)
+func _set_mirror_glass(on: bool) -> void:
+	_ego_glass = on
+	for part in _parts:
+		if part.has_meta("camera_material"):
+			(part as MeshInstance3D).material_override = _mirror_glass() if on else part.get_meta("camera_material")
 
 
 func _add_part(part: MeshInstance3D) -> void:
@@ -193,6 +221,9 @@ func _timed_process(delta: float) -> void:
 			_cabin_light.visible = false
 	if not active:
 		return
+	var ego := camera.view == FollowCamera.View.EGO
+	if ego != _ego_glass:
+		_set_mirror_glass(ego)
 	var night := _is_night() or _car.in_tunnel
 	_cabin_light.visible = night
 	if _display_material:
@@ -202,11 +233,12 @@ func _timed_process(delta: float) -> void:
 	var car_transform := _car.get_global_transform_interpolated()
 	_mirror_camera.global_transform = car_transform * Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, eye.y, eye.z))
 	_environment_timer -= delta
-	if _environment_timer <= 0.0:
+	if _environment_timer <= 0.0 and not _ego_glass:
 		_environment_timer = environment_refresh
 		_copy_environment()
 	_mirror_timer -= delta
-	if mirror_fps > 0.0 and _mirror_timer <= 0.0:
+	# Ego-Sicht: keine Rückkamera (Glas ohne Bild)
+	if mirror_fps > 0.0 and _mirror_timer <= 0.0 and not _ego_glass:
 		_mirror_timer += 1.0 / mirror_fps
 		_mirror_timer = maxf(_mirror_timer, 0.0)
 		_mirror_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE

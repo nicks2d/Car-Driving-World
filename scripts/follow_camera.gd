@@ -115,7 +115,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	# Nur, wenn die Kamera gerade selbst fährt (nicht im Fotomodus, Chill-Modus, Test-Fotos)
+	# Nur, wenn die Kamera gerade selbst fährt (nicht im Fotomodus, Autopilot, Test-Fotos)
 	if event.is_action_pressed("cycle_camera") and current and is_physics_processing():
 		set_view(((view + 1) % View.size()) as View)
 		Toasts.post(get_tree(), "camera", VIEW_NAMES[view], "Tab wechselt die Ansicht")

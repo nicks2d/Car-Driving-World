@@ -145,7 +145,7 @@ var target: Node3D
 var highways: HighwayLayout
 var _nodes: Dictionary = {}  # Vector2i -> Vector3 (Ort) oder null (kein Ort in der Zelle)
 var _entries: Dictionary = {}  # Vector3i (Zelle x, Zelle z, Richtung) -> Entry
-## Abschnitte der zuletzt mit route_from geplanten Route (Chill-Modus merkt sie sich)
+## Abschnitte der zuletzt mit route_from geplanten Route (der Autopilot merkt sie sich)
 var last_route_keys: Array[Vector3i] = []
 ## Abschnitte, die berechnet werden sollen: 1 = nur berechnen, 2 = auch prüfen
 var _wanted: Dictionary = {}  # Vector3i -> int
@@ -571,7 +571,7 @@ func _edges_touching(rect: Rect2) -> Array[Vector3i]:
 
 
 # ---------------------------------------------------------------------------
-# Abfragen für Gelände, Spiel und Autopilot
+# Abfragen für Gelände, Spiel, Autopilot und Testfahrer
 # ---------------------------------------------------------------------------
 
 ## Fertige Straßen für einen Bereich: {"segments": [RoadSegment], "pads": PackedVector4Array}
@@ -800,8 +800,8 @@ func nearest_road_transform(near: Vector3, preferred_forward: Vector3 = Vector3.
 
 
 ## Ein Fahrweg ab dem nächsten Straßenpunkt in Blickrichtung, über Kreuzungen hinweg.
-## Für den Autopiloten im Benchmark.
-## scenic (Chill-Modus): an Kreuzungen lieber schöne Abschnitte nehmen, avoid = kürzlich befahrene
+## Für den Testfahrer im Benchmark (--bench).
+## scenic (Autopilot): an Kreuzungen lieber schöne Abschnitte nehmen, avoid = kürzlich befahrene
 ## (werden gemieden). last_route_keys enthält danach die Abschnitte der Route.
 func route_from(near: Vector3, forward: Vector3, min_length: float, scenic: bool = false,
 		avoid: Array[Vector3i] = []) -> PackedVector3Array:

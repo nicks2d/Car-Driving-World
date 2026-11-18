@@ -49,7 +49,7 @@ erledigten Aufgaben in der Reihenfolge, in der sie gebaut wurden.
 - [x] Extra: Bogen- und Hängebrücken als Landmarke, Badestellen, Campingplätze und Boote an Seen
 - [x] Extra: Mondphasen, Sternschnuppen, Lichtverschmutzung (dunkle Nächte fern von Orten)
 - [x] Extra: Entdecker-Karte mit Nebel (Sichtlinien von Aussichtspunkten), Orte-Sammlung in der Garage
-- [x] Extra: Chill-Modus (Autopilot auf schönen Strecken, Kamera mit Schnitten wie im Film)
+- [x] Extra: Autopilot (Autopilot auf schönen Strecken, Kamera mit Schnitten wie im Film)
 - [x] Extra: Mac-App „Car Driving World“ (Logo, Startbild, Build-Skript, gleiche Spielstände)
 - [x] Extra: README auf Englisch mit allen neuen Funktionen und Bildern, GitHub aktualisiert
 - [x] Meilenstein 8 (Pausemenü, Einstellungen mit 5 Reitern, Qualitätsstufen, Tastenbelegung, Audio-Busse)
@@ -89,3 +89,5 @@ erledigten Aufgaben in der Reihenfolge, in der sie gebaut wurden.
 - [x] Teil 1 (18.11.): Hänger beim Laden untersucht (erster Start einer neuen App: macOS übersetzt die Grafik,
   Balken stand bei 40 %), Lade-Wächter mit Bericht und Selbsthilfe, Shader-Vorbereitung im Balken, Start im
   400-m-Umkreis und mit 8 Straßen-Aufträgen: Startpunkt (0, 0) 10,0 s → 4,6 s, 50/50 Starts in Editor und App
+- [x] Teil 2 (18.11.): Ego-Sicht ohne Spiegelbild (verschwommenes Glas, Rückkamera ruht), „Chill-Modus“ überall
+  in „Autopilot“ umbenannt, Benchmark-Fahrer im Code „Testfahrer“

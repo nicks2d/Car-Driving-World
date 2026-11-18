@@ -8,7 +8,7 @@
 
 <p align="center"><b>Version 1.0</b> · <a href="https://github.com/nicks2d/Car-Driving-World/releases/latest">Download for macOS (Apple Silicon)</a> · <a href="CHANGELOG.md">Changelog</a></p>
 
-Pick one of eight BMW M and Mercedes-AMG cars and drive into a world that never ends. Valleys, forests, rivers, lakes, dams, waterfalls and snow-capped peaks are generated as you drive, together with a road network of winding country roads, hairpin bends, bridges, tunnels, villages and long motorways with rest areas and traffic. Day turns into night, the moon goes through its phases, rain turns the roads into mirrors, and in a clear winter night the northern lights may appear. Or lean back in chill mode and let the car drive itself while the camera films it like a movie.
+Pick one of eight BMW M and Mercedes-AMG cars and drive into a world that never ends. Valleys, forests, rivers, lakes, dams, waterfalls and snow-capped peaks are generated as you drive, together with a road network of winding country roads, hairpin bends, bridges, tunnels, villages and long motorways with rest areas and traffic. Day turns into night, the moon goes through its phases, rain turns the roads into mirrors, and in a clear winter night the northern lights may appear. Or lean back, switch on the autopilot and let the car drive itself while the camera films it like a movie.
 
 ![A BMW M3 GTS on the motorway in autumn, with the glass HUD and navigation](docs/screenshots/hero.jpg)
 
@@ -112,16 +112,16 @@ The download contains only the car models that may be shared (CC BY): the **BMW 
 
 ![The full moon and a shooting star over the mountains](docs/screenshots/moon.jpg)
 
-### Maps, collections, photo mode and chill mode
+### Maps, collections, photo mode and autopilot
 - **Minimap and full map:** click anywhere on the map to set a destination, and the route is planned across the road network, preferring the motorway when it is faster, with turn-by-turn directions and an arrival time
 - **Explorer map:** the map only shows where you have been, about 300 m around every drive, plus everything you can actually see from a viewpoint (the terrain blocks the view). The rest lies under a soft fog, while the navigation still works. It can be switched off in the settings
 - **Collections:** every place you drive through and every viewpoint you discover is collected in the garage with the date and your photo, with a message the first time
 - **Photo mode:** pause the game, fly the camera around the car, set the focus, exposure, time of day and a filter, and save the picture
-- **Chill mode:** the car drives on its own along scenic roads, keeping to the limits and the distance to other cars, while the camera cuts between helicopter, tracking, low front, bumper and roadside shots with soft cross-fades. Time and weather keep running, optionally faster. Any key ends it
+- **Autopilot:** the car drives on its own along scenic roads, keeping to the limits and the distance to other cars, while the camera cuts between helicopter, tracking, low front, bumper and roadside shots with soft cross-fades. Time and weather keep running, optionally faster. Any key ends it
 
 | | |
 |---|---|
-| ![The explorer map with fog after a short drive](docs/screenshots/explorer-map.jpg) | ![Chill mode with a cinematic camera](docs/screenshots/chill.jpg) |
+| ![The explorer map with fog after a short drive](docs/screenshots/explorer-map.jpg) | ![The autopilot with a cinematic camera](docs/screenshots/autopilot.jpg) |
 
 ![Photo mode](docs/screenshots/photo-mode.jpg)
 
@@ -138,7 +138,7 @@ The download contains only the car models that may be shared (CC BY): the **BMW 
 | Steer | `A` / `D` |
 | Handbrake | `Space` |
 | Put the car back on its wheels | `R` |
-| Pause menu (settings, chill mode) | `Esc` |
+| Pause menu (settings, autopilot) | `Esc` |
 | Garage (car, paint, time, weather, season, moon) | `G` |
 | Map | `M` (left-click sets a destination, right-click removes it) |
 | Photo mode | `P` |
@@ -193,13 +193,13 @@ The app keeps its settings, maps and collections in the same folder as the game 
 
 ### Testing
 
-- Command-line test tools take a screenshot at any position, time of day, season, weather and moon phase, open the map, the garage or the photo mode, or let an autopilot (or chill mode) drive the roads and the motorway while measuring the frame rate
+- Command-line test tools take a screenshot at any position, time of day, season, weather and moon phase, open the map, the garage or the photo mode, or let a test driver (or the autopilot) drive the roads and the motorway while measuring the frame rate
 - Claude Code used these tools to check its own work: it started the game, looked at the screenshots, compared them with the design mockups and fixed what was wrong. All screenshots in this README were taken with them
 - `tools/test.sh` runs an automatic test drive through every mode and menu and checks the log for errors, and a world checker scans large areas for roads in water, holes in tunnels and too sharp crests
 
 ## Made by
 
-**Nick Aldinger** ([@nicks2d](https://github.com/nicks2d)) came up with the idea and directed the project: what to build, how it should look and feel, every new feature from the first car on a flat plane to motorways, dams and chill mode, the choice of cars, bug reports, testing and feedback.
+**Nick Aldinger** ([@nicks2d](https://github.com/nicks2d)) came up with the idea and directed the project: what to build, how it should look and feel, every new feature from the first car on a flat plane to motorways, dams and the autopilot, the choice of cars, bug reports, testing and feedback.
 
 The code was written with **[Claude](https://claude.ai)** by Anthropic as an AI pair programmer. Nick described each feature in plain language, Claude wrote, tested and refined the code, and the two iterated until it worked the way he wanted.
 

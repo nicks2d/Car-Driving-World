@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Automatischer Testlauf: startet das Spiel mit --selftest (scripts/self_test.gd: Landstraße und
-# Autobahn mit dem Autopiloten, Regen, Schnee, Nacht, Garage, Karte, Fotomodus, Pausemenü,
-# Chill-Modus) und wertet danach das Log aus. Am Ende steht „OK“ oder die Liste der Fehler und
+# Autobahn mit dem Testfahrer, Regen, Schnee, Nacht, Garage, Karte, Fotomodus, Pausemenü,
+# Autopilot) und wertet danach das Log aus. Am Ende steht „OK“ oder die Liste der Fehler und
 # Warnungen. Stille Abstürze erkennt er daran, dass die Zeile „SELFTEST ENDE“ fehlt.
 #
 # Aufruf (im Projektordner):

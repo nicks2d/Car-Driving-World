@@ -19,7 +19,7 @@ extends Control
 @export var pause_menu: PauseMenu
 @export var big_map: BigMap
 @export var photo_mode: PhotoMode
-@export var chill_mode: ChillMode
+@export var autopilot: Autopilot
 @export var rewind: Rewind
 @export var debug_tools: DebugTools
 
@@ -56,7 +56,7 @@ func _process(delta: float) -> void:
 	var speed := car.linear_velocity.length() * 3.6 if car else 0.0
 	_stopped_time = _stopped_time + delta if speed < 1.0 and not get_tree().paused else 0.0
 	_check_timer -= delta
-	# Menüs, Chill-Modus usw. sofort prüfen (billig), den Ort nur alle paar Bilder
+	# Menüs, Autopilot usw. sofort prüfen (billig), den Ort nur alle paar Bilder
 	if _hidden():
 		_context = ""
 	elif _check_timer <= 0.0:
@@ -70,7 +70,7 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 
-## Gerade gar keine Hilfe? (abgeschaltet, Menü offen, Chill-Modus, Zurückspulen, HUD aus)
+## Gerade gar keine Hilfe? (abgeschaltet, Menü offen, Autopilot, Zurückspulen, HUD aus)
 func _hidden() -> bool:
 	if settings == null or not settings.get_value("spiel", "tastenhilfe") or car == null:
 		return true
@@ -80,7 +80,7 @@ func _hidden() -> bool:
 	if dyno and dyno.is_open:
 		return false
 	return (garage and garage.is_open) or (pause_menu and pause_menu.is_open) or (big_map and big_map.is_open) \
-		or (photo_mode and photo_mode.is_open) or (chill_mode and chill_mode.active) \
+		or (photo_mode and photo_mode.is_open) or (autopilot and autopilot.active) \
 		or (rewind and rewind.rewinding) or (hud and not hud.visible)
 
 

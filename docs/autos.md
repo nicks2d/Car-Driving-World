@@ -247,6 +247,11 @@
   Eine automatische Suche nach dem Spiegelglas im Modell (Dreiecke, die zum Auge zeigen) habe ich
   ausprobiert und verworfen: Sie fand bei M2, F90 und G90 Teile von Dach und Gehäuse. Spiegel und
   Display entstehen erst beim ersten Blick aus dem Cockpit.
+- Ego-Sicht (18.11.): Die Spiegel zeigen kein Kamerabild, sondern nur Glas (`StandardMaterial3D`,
+  blaugrau 0,2/0,22/0,25, metallisch 0,9, Rauheit 0,3: spiegelt Himmel und Umgebung verschwommen,
+  `Cockpit.ego_glass_color`/`ego_glass_roughness`). Die Rückkamera und die Kopie der Umgebung ruhen dann
+  (spart ihre Renderzeit). Das Kamerabild-Material hängt als Meta `camera_material` am Spiegel und kommt in
+  der Cockpit-Sicht zurück. Foto: `--view=ego` (Innenspiegel als dunkles Glas).
 - Kopf: Feder mit Dämpfer (1,7 Hz, Dämpfung 0,55), 5 cm Auslenkung pro g (senkrecht halb), dazu
   2,2° Neigung pro g, Zittern nach Drehzahl und Tempo (abseits der Straße 3,5-mal so stark), ein
   kurzer Ruck nach vorne beim Hochschalten unter Last und 5° Blick in die Kurve. Sichtfeld 58°

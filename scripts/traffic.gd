@@ -255,7 +255,7 @@ var _parked_timer: float = 0.0
 func _ready() -> void:
 	add_to_group("traffic")
 	_rng.seed = 4711
-	# Benchmark: der Autopilot weicht nicht aus, deshalb ohne Kollision
+	# Benchmark: der Testfahrer weicht nicht aus, deshalb ohne Kollision
 	_ghost = debug_tools != null and debug_tools.is_benchmark()
 	if debug_tools != null and debug_tools.traffic_density >= 0.0:
 		density = debug_tools.traffic_density
@@ -1283,7 +1283,7 @@ func spawn_on_arm(junction: RoadJunction, arm_index: int, before: float) -> Traf
 	return c
 
 
-## Für Tempomat und Autopilot (gleiche Regeln wie für die KI): nächstes KI-Auto in der Spur
+## Für Tempomat und Testfahrer (gleiche Regeln wie für die KI): nächstes KI-Auto in der Spur
 ## vor position (seitlich um offset nach rechts versetzt): [Lücke in Metern, Tempo in
 ## Fahrtrichtung] oder leer. curvature (1/m, positiv = Linkskurve) sagt den eigenen Weg voraus
 ## (wie ein Radar-Tempomat aus der Drehrate), sonst fällt der Vordermann in Kurven aus der Spur.

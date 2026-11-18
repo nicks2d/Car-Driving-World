@@ -95,7 +95,7 @@ func _physics_process(delta: float) -> void:
 	cost_steps += 1
 
 
-## Nur beim normalen Fahren (nicht im Fotomodus, Chill-Modus, Menüs, Test-Fotos)
+## Nur beim normalen Fahren (nicht im Fotomodus, Autopilot, Menüs, Test-Fotos)
 func _can_rewind() -> bool:
 	return car.throttle_enabled and camera != null and camera.current and camera.is_physics_processing()
 

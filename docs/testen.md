@@ -9,7 +9,7 @@ einzelne Themen (Orte, Koordinaten) stehen in der jeweiligen Themen-Datei unter 
   Autopilot auf der Landstraße, Sprung auf die Autobahn bei (1200, −4000) mit Ladebildschirm, 25 s
   Autobahn, 2 s Zurückspulen, dann je 3,5 s Cockpit-Sicht (mit Regen), Ego-Sicht, Regen (wieder Verfolger), Schnee
   (Winter), Nacht (23 Uhr), Garage (schließt mit „Losfahren“),
-  große Karte, Fotomodus, Pausemenü und 12 s Chill-Modus. Danach „SELFTEST ENDE“ und Beenden.
+  große Karte, Fotomodus, Pausemenü und 12 s Autopilot. Danach „SELFTEST ENDE“ und Beenden.
 - Ausgewertet werden Rückgabewert, die Zeile „SELFTEST ENDE“ (fehlt sie: stiller Absturz oder
   Hänger; nach 300 s wird abgebrochen) und alle Zeilen mit ERROR, WARNING, Parse Error, leaked im
   Log `screenshots/test.log` (auch aus dem vorherigen `--import`). Ist der Autopilot kaum gefahren
@@ -112,7 +112,7 @@ einzelne Themen (Orte, Koordinaten) stehen in der jeweiligen Themen-Datei unter 
   --heading=90 --cruise=130,300,80 --traffic=0.01` (Verkehr 0 räumt auch Test-Autos weg),
   `--shot=dyno --car=sl65 --dyno=sl65,m4csl,c63`.
 - Menüs und Modi: `--garage`, `--map`, `--photo --filter=N`, `--pause=0..5`, `--collection=0|1`,
-  `--chill` (mit `--bench`), `--quality=niedrig|mittel|hoch|ultra`, `--nohud`, `--hide=A,B`,
+  `--autopilot` (mit `--bench`), `--quality=niedrig|mittel|hoch|ultra`, `--nohud`, `--hide=A,B`,
   `--quitafter=S` (normaler Start mit Garage und Spielständen, beendet sich nach S Sekunden).
 - Viele Starts hintereinander (Hänger beim Laden): `tools/start_check.sh [ANZAHL] [--app[=PFAD]]
   [--project=ORDNER]`: zufälliger Ort (±30 km) und Uhrzeit, `--quitready` beendet nach dem Laden, Zeitlimit
@@ -120,6 +120,8 @@ einzelne Themen (Orte, Koordinaten) stehen in der jeweiligen Themen-Datei unter 
   offen, Netzteil): Schläft er ein, starten die Läufe gar nicht (leeres Log) und zählen sonst als Hänger.
   `--stalltest` prüft den Lade-Wächter.
 - Andere App testen: `tools/test.sh --app="build/download/Car Driving World.app"` (Download-Version).
+- Testfahrer: `--bench` fährt mit dem Testfahrer (`DebugTools._drive_test_driver`, Ausgaben „Testfahrer: …“,
+  `BENCH testfahrer`); das ist nicht der Autopilot aus dem Pausemenü (`--bench --autopilot`, früher `--chill`).
 - Oberfläche: `--loadshot=S` (Foto des Ladebildschirms nach S Sekunden), `--midfade=S` (Menü erst S Sekunden
   vor dem Foto öffnen: mitten in der Animation), `--hints` (Tastenhilfe auch im Testlauf), `--whatsnew` (Fenster „Was ist neu“), z. B.
   `--shot=hinweise --hints --wait=4` oder `--shot=menu_mitte --pause=0 --midfade=0.08`.
