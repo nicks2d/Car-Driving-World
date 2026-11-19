@@ -140,7 +140,8 @@ extends Node
 ## --loadshot=S   S Sekunden nach dem Start ein Foto des Ladebildschirms (laden.png), falls noch geladen wird;
 ##                danach geht es normal weiter (z. B. mit --shot)
 ## --pause=N      Foto mit Pausemenü: 0 = Hauptseite, 1–5 = Reiter Grafik, Anzeige, Steuerung,
-##                Audio, Spiel
+##                Audio, Spiel, 6 = Fenster „Eigene Autos“
+## --carstats     mit --garage: Fenster „Fahrwerte“ öffnen (nur bei eigenen Autos, z. B. --car=eigen_NAME)
 
 @export var camera: Camera3D
 
@@ -190,6 +191,8 @@ var _mirror_fps: float = -1.0
 var _photo: bool = false
 var _open_map: bool = false
 var _open_garage: bool = false
+## --carstats: in der Garage das Fenster „Fahrwerte“ öffnen
+var _car_stats: bool = false
 ## Garage mit offener Sammlung (0 = Orte, 1 = Aussichtspunkte), -1 = nicht
 var _collection_page: int = -1
 ## Benchmark mit dem Autopiloten (--autopilot mit --bench): der Autopilot fährt und filmt
@@ -458,6 +461,8 @@ func _ready() -> void:
 				process_mode = Node.PROCESS_MODE_ALWAYS
 			"pause":
 				_pause_page = int(value)
+			"carstats":
+				_car_stats = true
 			"full":
 				_full = true
 			"flames":
@@ -1563,7 +1568,9 @@ func _open_shot_menus() -> void:
 	if _pause_page >= 0:
 		var menu := _game.get_node("PauseMenu") as PauseMenu
 		menu.open()
-		if _pause_page > 0:
+		if _pause_page == 6:
+			menu.call("_show_custom_cars")
+		elif _pause_page > 0:
 			menu.show_settings_tab(_pause_page - 1)
 	if _open_map and _bench_seconds <= 0.0:
 		(_game.get_node("BigMap") as BigMap).open()
@@ -1704,6 +1711,8 @@ func _open_garage_now() -> void:
 	garage.open()
 	if _collection_page >= 0:
 		garage.call("_show_collection", _collection_page)
+	if _car_stats:
+		garage.call("_show_stats")
 
 
 func _save_image(file_name: String) -> void:

@@ -78,7 +78,7 @@ bis dahin Platzhalter. Automodelle liegen wegen ihrer Lizenzen nie im Repo
 | Autobahn, Anschlussstellen, Rampen, Streifen, Raststätten | `docs/autobahn.md` |
 | Tunnel (Entstehung, Röhre, Ausstattung, Löcher im Gelände, Prüfwerkzeug) | `docs/tunnel.md` |
 | Flüsse, Seen, Talsperren, Wasserfälle, Landmarken-Brücken, Seeleben | `docs/wasser.md` |
-| Fahrphysik, Profile, Modelle, Licht, Sound-Mix, Kennzeichen, Prüfstand, Cockpit, Rücklauf | `docs/autos.md` |
+| Fahrphysik, Profile, Modelle, eigene Autos (GLB), Licht, Sound-Mix, Kennzeichen, Prüfstand, Cockpit, Rücklauf | `docs/autos.md` |
 | KI-Verkehr, Tempolimits, Schilder, Tempomat, Rennen | `docs/verkehr.md` |
 | Wetter, Jahreszeiten, Himmel, Mond, Polarlicht, Wolkenschatten | `docs/wetter-himmel.md` |
 | HUD, alle Tasten, Garage, Karte/Navi, Entdecker-Karte, Fotomodus, Autopilot, Einstellungen, Sprache | `docs/hud-menues.md` |
@@ -144,4 +144,5 @@ Alle Argumente im Kopf von `scripts/debug_tools.gd`, mehr in `docs/testen.md`.
 - [x] Ego-Sicht mit Spiegelglas ohne Kamerabild · „Chill-Modus“ heißt jetzt „Autopilot“ (Test-Autopilot im Code:
   „Testfahrer“) · Spielstand (Weiterspielen nach Neustart, alle 3 min), Speicherdateien mit Versionen und Umwandlung ·
   Englische Version (Sprachschalter, Navi-Sprachansagen, Welt bleibt deutsch) · Controller (Belegung änderbar,
-  Vibration, alle Menüs, Symbole in der Tastenhilfe)
+  Vibration, alle Menüs, Symbole in der Tastenhilfe) · Eigene Autos (GLB-Dateien im Ordner „Eigene Autos“,
+  Erkennung von Maßstab, Richtung, Rädern, Lack, Fahrwerte in der Garage änderbar)

@@ -114,6 +114,11 @@ einzelne Themen (Orte, Koordinaten) stehen in der jeweiligen Themen-Datei unter 
 - Menüs und Modi: `--garage`, `--map`, `--photo --filter=N`, `--pause=0..5`, `--collection=0|1`,
   `--autopilot` (mit `--bench`), `--quality=niedrig|mittel|hoch|ultra`, `--nohud`, `--hide=A,B`,
   `--quitafter=S` (normaler Start mit Garage und Spielständen, beendet sich nach S Sekunden).
+- Eigene Autos: `--pause=6` (Fenster „Eigene Autos“), `--garage --carstats --car=eigen_NAME` (Fenster
+  „Fahrwerte“), `--custommax=N` (schon ab N Dreiecken vereinfachen). Immer mit `--savedir=ORDNER`, in dem ein
+  Unterordner „Eigene Autos“ liegt. Testdateien: `$G --headless --path . -s res://tools/make_test_cars.gd --
+  --out="ORDNER/Eigene Autos"` (E92 gedreht in cm, E30 als ein Mesh, kaputte Datei); dazu z. B. die M4-CSL-GLB aus
+  `assets/models/` kopieren. Das erste Starten erkennt nur (Auto noch nicht wählbar), ab dem zweiten wirkt `--car`.
 - Viele Starts hintereinander (Hänger beim Laden): `tools/start_check.sh [ANZAHL] [--app[=PFAD]]
   [--project=ORDNER]`: zufälliger Ort (±30 km) und Uhrzeit, `--quitready` beendet nach dem Laden, Zeitlimit
   150 s, Zusammenfassung in `screenshots/startcheck/`. Den Mac dabei wach halten (`caffeinate -dimsu …`, Deckel

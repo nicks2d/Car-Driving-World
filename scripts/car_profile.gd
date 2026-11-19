@@ -21,6 +21,8 @@ extends Resource
 @export var model_folder: String = ""
 ## Credit-Text aus der license.txt (Pflicht bei CC BY)
 @export_multiline var credit: String = ""
+## Eigenes Auto (CustomCars): Pfad der GLB-/glTF-Datei im Ordner „Eigene Autos“ (leer = Auto aus dem Spiel)
+@export var custom_file: String = ""
 
 @export_group("Datenblatt")
 ## Werte für die Anzeige in der Garage (gemessen bzw. laut Hersteller)

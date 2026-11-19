@@ -191,7 +191,9 @@
 ## Pausemenü und Einstellungen
 
 - Pausemenü (Teil 6, `pause_menu.gd`, Esc): Glas mit echter Unschärfe (Spiel pausiert),
-  Weiterfahren, Garage, Karte, Fotomodus, Autopilot, Einstellungen, Spiel beenden (zweiter Klick).
+  Weiterfahren, Garage, Karte, Fotomodus, Autopilot, Eigene Autos, Einstellungen, Am Startpunkt neu beginnen,
+  Spiel beenden (zweiter Klick). „Eigene Autos“ (19.11.) öffnet ein Fenster mit Anleitung, Liste der gefundenen
+  Dateien (bereit / lädt / Fehler · Grund), „Ordner öffnen“ und „Neu laden“; Details in `docs/autos.md`.
   Esc öffnet nur, wenn nichts anderes pausiert hat; in den Einstellungen geht Esc zurück.
 - Einstellungen (`game_settings.gd`, Knoten „Settings“): Reiter Grafik, Anzeige, Steuerung,
   Audio, Spiel; alles wirkt sofort, gespeichert in `user://einstellungen.cfg` (Abschnitte

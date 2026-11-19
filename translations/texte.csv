@@ -359,3 +359,33 @@ Zusammenstoß mit dem Gegner,Collision with the opponent
 ◀◀  ZURÜCK,◀◀  REWIND
 ◐ Sichel,◐ Crescent
 ◑ Halb,◑ Half
+Eigene Autos,Custom cars
+EIGENE AUTOS,CUSTOM CARS
+Eigene Autos fahren,Drive your own cars
+Kleinwagen,Small car
+Limousine,Saloon
+Sportwagen,Sports car
+SUV,SUV
+Eigenes Auto lässt sich nicht laden,Custom car could not be loaded
+Eigenes Auto bereit,Custom car ready
+Eigenes Modell: %s,Custom model: %s
+Frontantrieb,Front-wheel drive
+Keine gültige GLB/glTF-Datei,Not a valid GLB/glTF file
+Die Datei enthält kein Modell,The file contains no model
+Modell ließ sich nicht aufbauen,The model could not be built
+Fahrwerte,Driving stats
+Erkannt aus %s. Die Werte gelten nur für dieses Auto.,Detected from %s. These values only apply to this car.
+%d kg,%d kg
+ANTRIEB,DRIVE
+Vorne und hinten tauschen (falls das Auto rückwärts steht),Swap front and back (if the car faces backwards)
+"1. Ein Automodell als GLB-Datei laden, z. B. auf Sketchfab: „Download 3D Model“ > „glTF Binary (.glb)“. Auf die Lizenz achten.","1. Download a car model as a GLB file, e.g. on Sketchfab: “Download 3D Model” > “glTF Binary (.glb)”. Check the licence."
+2. Die Datei in den Ordner „Eigene Autos“ legen (Knopf unten öffnet ihn im Finder).,2. Put the file into the “Eigene Autos” folder (the button below opens it in Finder).
+"3. „Neu laden“ drücken. Das Auto steht dann in der Garage unter „Eigene Autos“, seine Fahrwerte lassen sich dort ändern.","3. Press “Reload”. The car then appears in the garage under “Custom cars”, where you can change its driving stats."
+"Maßstab, Richtung, Räder, Lack, Glas und Lichter erkennt das Spiel selbst. Sehr große Modelle werden beim ersten Laden vereinfacht.","The game detects scale, direction, wheels, paint, glass and lights by itself. Very large models are simplified the first time they load."
+GEFUNDEN,FOUND
+Neu laden,Reload
+Noch keine Datei im Ordner.,No file in the folder yet.
+lädt …,loading …
+bereit,ready
+Fehler,Error
+vereinfacht,simplified

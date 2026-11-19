@@ -148,6 +148,9 @@ static func model_path(profile: CarProfile) -> String:
 
 ## Liegt das Modell dieses Autos im Projekt?
 static func is_available(profile: CarProfile) -> bool:
+	# Eigene Autos: da, sobald CustomCars sie geladen hat (oder gerade lädt)
+	if profile.custom_file != "":
+		return CustomCars.instance != null and (CustomCars.instance.is_ready(profile) or CustomCars.instance.is_loading(profile))
 	var path := model_path(profile)
 	return path != "" and ResourceLoader.exists(path)
 
@@ -182,6 +185,10 @@ func show_profile(profile: CarProfile) -> void:
 		print("Modell für %s nicht gefunden (siehe assets/models/README.md)" % profile.display_name)
 		_set_placeholder(true)
 		model_ready.emit()
+		return
+	# Eigenes Auto: CustomCars lädt es im Hintergrund (siehe _check_loading)
+	if profile.custom_file != "":
+		_loading_path = "eigen:" + profile.id
 		return
 	# Im Hintergrund laden, damit das Spiel nicht hängt
 	_loading_path = model_path(profile)
@@ -296,6 +303,22 @@ func _timed_process(_delta: float) -> void:
 
 
 func _check_loading() -> void:
+	if _loading_path.begins_with("eigen:"):
+		if _profile == null or _loading_path != "eigen:" + _profile.id:
+			_loading_path = ""
+			return
+		var custom := CustomCars.instance.scene_for(_profile) if CustomCars.instance else null
+		if custom == null:
+			# Lädt noch, oder ging schief (dann der Platzhalter)
+			if CustomCars.instance == null or not CustomCars.instance.is_loading(_profile):
+				_loading_path = ""
+				_set_placeholder(true)
+				model_ready.emit()
+			return
+		_loading_path = ""
+		_build(custom)
+		model_ready.emit()
+		return
 	var status := ResourceLoader.load_threaded_get_status(_loading_path)
 	if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		return
@@ -408,8 +431,9 @@ func _build(scene: PackedScene) -> void:
 			calipers.append(mi)
 		else:
 			body.append(mi)
-	# Mitte zwischen den Rädern (noch in Modellgröße): daran werden Ecken unterschieden
-	var wheel_box := _box_of(wheels)
+	# Mitte zwischen den Rädern (noch in Modellgröße): daran werden Ecken unterschieden. Eigene Autos ohne einzelne
+	# Räder: Ecken an den üblichen Stellen der Karosserie (die Räder drehen sich dann nicht)
+	var wheel_box := _box_of(wheels) if not wheels.is_empty() else _box_of(body)
 	var middle := wheel_box.get_center()
 	wheels = _split_all(wheels, middle, wheel_box.size)
 	calipers = _split_all(calipers, middle, wheel_box.size)
@@ -422,6 +446,8 @@ func _build(scene: PackedScene) -> void:
 		var parts: Array[MeshInstance3D] = []
 		parts.assign(corner_parts[corner])
 		corner_centers.append(_box_of(parts).get_center())
+	if wheels.is_empty():
+		corner_centers = CarAnalysis.estimated_corners(wheel_box)
 	var caliper_corners: Array = [[], [], [], []]
 	for mi in calipers:
 		caliper_corners[_corner_of(_center_in_root(mi), middle)].append(mi)

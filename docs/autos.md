@@ -355,6 +355,34 @@
   Motor bei Autobahnfahrt −12,8 dB, Regen vorher −16,7 dB, Gewitter −11,8 dB (lauter als der Motor). Regen
   deshalb 2 dB leiser (`rain_volume_db` −10): Gewitter jetzt −13,2 dB. Master im Mittel −9 bis −12 dB.
 
+## Eigene Autos (GLB-Dateien, 19.11.)
+
+- Ablauf: GLB/glTF-Datei in den Ordner „Eigene Autos“ im Spieldaten-Ordner legen (Pausemenü > „Eigene Autos“ >
+  „Ordner öffnen“, `OS.shell_open`), dort „Neu laden“. Das Auto erscheint in der Garage unter der Marke
+  „Eigene Autos“ (Karten hinten angehängt), mit Knopf „Fahrwerte“ (Leistung 60–900 PS, Gewicht 700–3200 kg,
+  Heck/Front/Allrad, „Vorne und hinten tauschen“). Werte gelten nur für dieses Auto.
+- `custom_cars.gd` (`CustomCars`, Knoten in main.tscn vor der Garage): durchsucht den Ordner beim Start, lädt im
+  `WorkerThreadPool` (`CarImportJob`): Dateianfang prüfen („glTF“ bzw. „{“, sonst gar nicht erst an Godot geben),
+  `GLTFDocument.append_from_file`, Dreiecke zählen, über `max_triangles` (1 Mio., Test `--custommax=N`) mit
+  `ImporterMesh.generate_lods` auf etwa `simplify_target` (60 %) vereinfachen, Szene bauen, erkennen, als
+  `.cache/ID.scn` speichern. Kaputte Dateien: Toast „Eigenes Auto lässt sich nicht laden“ und „Fehler · …“ im Fenster.
+- Zwischenspeicher `Eigene Autos/.cache/`: `ID.cfg` (Stempel Größe:Änderungszeit:Fassung, Ergebnis der Erkennung,
+  Fahrwerte) und `ID.scn`. Mit gültigem Stempel steht das Auto sofort in der Garage, das Modell lädt erst, wenn es
+  gebraucht wird. Bilder darin als `PortableCompressedTexture2D` (WebP, Normalen verlustfrei,
+  `keep_compressed_buffer = true`, sonst speichert Godot nichts und meldet beim Laden „tex is null“): Test-E30 305 MB
+  → 20 MB. `CACHE_FORMAT` erhöhen, wenn sich der Aufbau ändert (dann wird neu erkannt).
+- Erkennung (`car_analysis.gd`, `CarAnalysis.analyze`): Länge längs x statt z → 90° drehen; Räder nach Namen
+  (wheel, tire, rim, felge …; Teile mit allen vier Rädern werden nach Ecken geteilt) oder Form (4 runde, gleich
+  große Teile unten in den Ecken); Lack nach Namen (paint, lack, body color, livery, sonst größte farbige Fläche),
+  Glas nach Namen oder Transparenz, Schein- und Rückleuchten nach Namen (ohne Bremsscheiben-Materialien);
+  vorne = Seite mit Scheinwerfern bzw. Frontscheibe → sonst 180° drehen; Maßstab 1, wenn die Länge 2,6–6,5 m ist,
+  sonst auf 4,4 m (cm-Modelle). Ohne erkannte Räder: geschätzte Ecken (`estimated_corners`, ±31 % der Länge).
+- Fahrwerte nach Art (Kleinwagen/Limousine/Sportwagen/SUV aus Länge, Höhe, Bodenfreiheit): Vorlage E30, E92,
+  M4 CSL bzw. F90 (Fahrwerk, Getriebe, Klang), darüber Leistung, Gewicht, Antrieb, Maße, Lackfarben.
+- Getestet mit dem M4 CSL (CC BY, aus assets kopiert) und zwei Testdateien aus `tools/make_test_cars.gd`
+  (E92 um 90° gedreht in cm, E30 als ein einziges Mesh, eine kaputte Datei): alle richtig herum, richtig groß,
+  Lack erkannt; in Editor und Download-App gleich. Echte Sketchfab-Modelle noch nicht (Download nur mit Login).
+
 ## Prüfstand
 
 - Prüfstand (`dyno.gd`, `Dyno`, Garage > Prüfstand): eigene 3D-Welt (SubViewport), im Code gebaut:

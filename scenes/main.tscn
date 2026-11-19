@@ -29,6 +29,7 @@
 [ext_resource type="Script" path="res://scripts/save_game.gd" id="99_savegame"]
 [ext_resource type="Script" path="res://scripts/nav_voice.gd" id="100_navvoice"]
 [ext_resource type="Script" path="res://scripts/controller.gd" id="101_controller"]
+[ext_resource type="Script" path="res://scripts/custom_cars.gd" id="102_customcars"]
 [ext_resource type="Texture2D" path="res://assets/textures/leafy_grass/leafy_grass_diff_1k.jpg" id="11_grass_a"]
 [ext_resource type="Texture2D" path="res://assets/textures/leafy_grass/leafy_grass_nor_gl_1k.jpg" id="12_grass_n"]
 [ext_resource type="Texture2D" path="res://assets/textures/forrest_ground_01/forrest_ground_01_diff_1k.jpg" id="13_dirt_a"]
@@ -507,6 +508,9 @@ script = ExtResource("96_loading")
 [node name="DebugTools" type="Node" parent="." node_paths=PackedStringArray("camera")]
 script = ExtResource("9_debug")
 camera = NodePath("../Camera")
+
+[node name="CustomCars" type="Node" parent="."]
+script = ExtResource("102_customcars")
 
 [node name="Garage" type="CanvasLayer" parent="." node_paths=PackedStringArray("car", "hud", "day_night", "weather", "viewpoints", "dyno", "exploration")]
 script = ExtResource("51_garage")

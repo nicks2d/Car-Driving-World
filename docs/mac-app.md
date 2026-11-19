@@ -78,6 +78,9 @@
   Prüf-Ordner gespeichert (Dorf, 21:30, Regen, Herbst, E92) und nach Neustart ohne `--pos` genau dort weiter;
   Kopie der echten 1.0-Dateien umgewandelt (Inhalt bis auf Nummer und `autopilot_zeit` gleich, Sicherung da);
   kaputte einstellungen.cfg, orte.cfg, spielstand.cfg und ein kaputtes Kartenbild: beiseitegelegt, kein Absturz.
+- Ordner „Eigene Autos“ (19.11.) im Spieldaten-Ordner: GLB-Dateien der Spieler, darin `.cache/` mit Erkennung,
+  Fahrwerten und dem gespeicherten Modell je Auto (`docs/autos.md`). Die Download-App lädt sie genauso
+  (geprüft mit `--savedir`: erstes Erkennen und Laden aus dem Zwischenspeicher).
   Nach `tools/test.sh` waren die echten Dateien unverändert (Prüfsummen).
 
 ## Version und Changelog

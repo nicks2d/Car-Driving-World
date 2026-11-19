@@ -88,6 +88,13 @@ var _cards: Array[CarCard] = []
 var _brand_tabs: Array[Button] = []
 var _credits: Control
 var _credits_label: RichTextLabel
+## Autos aus dem Spiel (ohne eigene), Reihen der Karten und Marken (beim Neuaufbau ersetzt)
+var _base_cars: Array[CarProfile] = []
+var _cards_row: Control
+var _brand_row: Control
+## Eigene Autos: Fenster „Fahrwerte“ und sein Knopf (nur bei eigenen Autos sichtbar)
+var _stats_overlay: Control
+var _stats_button: Button
 ## Tastenhinweise der Garage: [Label, Text für die Tastatur, Controller-Knopf („b:0“) oder „dpad“]
 var _hint_keys: Array = []
 var _collection: Control
@@ -230,6 +237,10 @@ func _ready() -> void:
 	if car and car.has_node("Model"):
 		car.get_node("Model").process_mode = Node.PROCESS_MODE_ALWAYS
 	_keep_available_cars()
+	_base_cars = cars.duplicate()
+	_add_custom_cars()
+	if CustomCars.instance:
+		CustomCars.instance.changed.connect(_on_custom_cars_changed)
 	_sort_brands()
 	_build_ui()
 	visible = false
@@ -278,8 +289,9 @@ func open() -> void:
 		_hud_was_visible = hud.visible
 		UiFade.set_shown(hud, false)
 	_camera.current = true
+	# Nach der Kennung vergleichen: eigene Autos bekommen beim Neuladen ein neues Profil-Objekt
 	for i in cars.size():
-		if car and cars[i] == car.profile:
+		if car and car.profile and cars[i].id == car.profile.id:
 			_selected = i
 	_open_selected = _selected
 	_open_paint = _paint
@@ -287,11 +299,15 @@ func open() -> void:
 	_welcome()
 	_credits.visible = false
 	_collection.visible = false
+	if _stats_overlay:
+		_stats_overlay.visible = false
 	_refresh_all()
 
 
 ## Tastatur oder Controller: Hinweise unten und bei den Marken passend beschriften (Gruppe „input_mode“)
 func on_input_mode_changed() -> void:
+	# Hinweise von neu aufgebauten Reihen (eigene Autos) sind schon weg
+	_hint_keys = _hint_keys.filter(func(entry: Array) -> bool: return is_instance_valid(entry[0]))
 	for entry: Array in _hint_keys:
 		var label: Label = entry[0]
 		if not Controller.using_pad:
@@ -308,7 +324,7 @@ func _notification(what: int) -> void:
 		_credits_label.text = _credits_text()
 		for i in _cards.size():
 			if _cards[i]:
-				_cards[i].subtitle = Lang.t("%d · %d PS") % [cars[i].year, cars[i].power_ps]
+				_cards[i].subtitle = _card_subtitle(cars[i])
 				_cards[i].queue_redraw()
 		if is_open:
 			_refresh_all()
@@ -395,7 +411,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	# Controller: X Lack, Y Tageszeit, LB/RB Wetter, View/Share Jahreszeit (Steuerkreuz: Auto und Marke, A fahren)
 	var pad := event as InputEventJoypadButton
-	if pad and pad.pressed and not _credits.visible and not _collection.visible:
+	if pad and pad.pressed and not _credits.visible and not _collection.visible and not _stats_overlay.visible:
 		var handled := true
 		match pad.button_index:
 			JOY_BUTTON_X:
@@ -417,9 +433,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_accept"):
 		close(true)
 	elif event.is_action_pressed("ui_cancel"):
-		if _credits.visible or _collection.visible:
+		if _credits.visible or _collection.visible or (_stats_overlay and _stats_overlay.visible):
 			_credits.visible = false
 			_collection.visible = false
+			_stats_overlay.visible = false
 		else:
 			close(not _has_driven)
 	elif event.is_action_pressed("ui_left"):
@@ -469,6 +486,46 @@ func _keep_available_cars() -> void:
 			available.append(profile)
 	if not available.is_empty():
 		cars = available
+
+
+## Eigene Autos (CustomCars) hinten anhängen, unter der Marke „Eigene Autos“
+func _add_custom_cars() -> void:
+	var list: Array[CarProfile] = []
+	list.append_array(_base_cars)
+	if CustomCars.instance:
+		for profile in CustomCars.instance.profiles:
+			list.append(profile)
+	cars = list
+
+
+## Ein eigenes Auto kam dazu (fertig geladen) oder ging weg: Karten und Marken neu
+func _on_custom_cars_changed() -> void:
+	if _cards_row == null:
+		return
+	# Das Auto, das gerade fährt, bleibt gewählt (es kann schon ein eigenes Auto sein, z. B. mit --car=eigen_…)
+	var selected_id := cars[_selected].id if _selected < cars.size() else ""
+	if car and car.profile:
+		selected_id = car.profile.id
+	_add_custom_cars()
+	_brands.clear()
+	_brand_cars.clear()
+	_sort_brands()
+	for row in [_cards_row, _brand_row]:
+		if is_instance_valid(row):
+			(row as Control).queue_free()
+	# Der Tastenhinweis bei den Marken gehört zur alten Reihe
+	_hint_keys = _hint_keys.filter(func(entry: Array) -> bool: return entry[2] != "dpad")
+	_cards.clear()
+	_brand_tabs.clear()
+	_build_cards()
+	_build_brand_tabs()
+	_selected = 0
+	for i in cars.size():
+		if cars[i].id == selected_id:
+			_selected = i
+	if is_open:
+		_refresh_all()
+	on_input_mode_changed()
 
 
 func _sort_brands() -> void:
@@ -636,6 +693,8 @@ func _set_season(index: int) -> void:
 
 func _refresh_all() -> void:
 	var p := cars[_selected]
+	if _stats_button:
+		_stats_button.visible = p.custom_file != ""
 	_name_label.text = p.display_name
 	# Lange Namen (z. B. „C 63 AMG Coupé Black Series“) kleiner, damit sie ins Panel passen
 	var name_size := 38
@@ -785,6 +844,10 @@ func _build_ui() -> void:
 	text.text = _credits_text()
 	_credits_label = text
 	_credits.get_meta("content").add_child(text)
+	_stats_overlay = _build_overlay("Fahrwerte")
+	# Wenig Inhalt: kleiner als Credits und Sammlung
+	_stats_overlay.size = Vector2(760.0, 380.0)
+	_stats_overlay.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_KEEP_SIZE)
 	_collection = _build_overlay("Sammlung")
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 8)
@@ -960,6 +1023,9 @@ func _build_panel() -> void:
 	bottom.add_child(_outline_button("Sammlung", _show_collection))
 	bottom.add_child(_outline_button("Rennen", _show_races))
 	bottom.add_child(_outline_button("Prüfstand", open_dyno))
+	_stats_button = _outline_button("Fahrwerte", _show_stats)
+	_stats_button.visible = false
+	bottom.add_child(_stats_button)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bottom.add_child(gap)
@@ -991,13 +1057,14 @@ func _build_cards() -> void:
 	row.offset_top = -40.0 - 94.0
 	row.offset_bottom = -40.0
 	_root.add_child(row)
+	_cards_row = row
 	_cards.resize(cars.size())
 	for list: Array in _brand_cars:
 		for i: int in list:
 			var p := cars[i]
 			var card := CarCard.new()
 			card.title = p.display_name.trim_prefix("BMW ")
-			card.subtitle = Lang.t("%d · %d PS") % [p.year, p.power_ps]
+			card.subtitle = _card_subtitle(p)
 			card.available = CarModel.is_available(p)
 			# So schmal wie möglich, damit alle Autos einer Marke nebeneinander passen
 			card.custom_minimum_size.x = maxf(132.0, maxf(UiStyle.text_width(card.title, 18, "semibold"),
@@ -1005,6 +1072,85 @@ func _build_cards() -> void:
 			card.pressed.connect(_pick_car.bind(i))
 			row.add_child(card)
 			_cards[i] = card
+
+
+## Eigene Autos: Fahrwerte ändern (Leistung, Gewicht, Antrieb, vorne/hinten tauschen), gilt nur für dieses Auto
+func _show_stats() -> void:
+	var p := cars[_selected]
+	if p.custom_file == "" or CustomCars.instance == null:
+		return
+	var content: VBoxContainer = _stats_overlay.get_meta("content")
+	for i in range(content.get_child_count() - 1, 0, -1):
+		content.get_child(i).queue_free()
+	var values: Array = CustomCars.instance.stats(p)
+	content.add_child(UiStyle.label(Lang.t("Erkannt aus %s. Die Werte gelten nur für dieses Auto.") % p.custom_file.get_file(),
+		15, "regular", UiStyle.TEXT_DIM))
+	var apply := func() -> void:
+		CustomCars.instance.set_stats(p, values[0], values[1], values[2], values[3])
+		car.apply_profile(p)
+		var model := car.get_node_or_null("Model") as CarModel
+		if model:
+			model.show_profile(p)
+		_rest_wheels()
+		_refresh_all()
+	_stats_slider(content, "Leistung", 60.0, 900.0, 10.0, values[0], "%d PS", func(v: float) -> void:
+		values[0] = roundi(v)
+		apply.call())
+	_stats_slider(content, "Gewicht", 700.0, 3200.0, 10.0, values[2], "%d kg", func(v: float) -> void:
+		values[2] = v
+		apply.call())
+	content.add_child(UiStyle.label("ANTRIEB", 13, "semibold", UiStyle.TEXT_DIM, 2))
+	var drives := ["heck", "front", "allrad"]
+	var drive_buttons: Array[Button] = []
+	drive_buttons.append_array(_segmented(content, ["Heckantrieb", "Frontantrieb", "Allrad"], func(i: int) -> void:
+		values[1] = drives[i]
+		_select_segment(drive_buttons, i)
+		apply.call()))
+	_select_segment(drive_buttons, drives.find(values[1]))
+	var flip_row := HBoxContainer.new()
+	var flip_label := UiStyle.label("Vorne und hinten tauschen (falls das Auto rückwärts steht)", 16, "medium")
+	flip_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	flip_row.add_child(flip_label)
+	var flip := Toggle.new()
+	flip.on = values[3]
+	flip.toggled.connect(func(on: bool) -> void:
+		values[3] = on
+		apply.call())
+	flip_row.add_child(flip)
+	content.add_child(flip_row)
+	_stats_overlay.visible = true
+
+
+func _stats_slider(parent: Control, title: String, low: float, high: float, step: float, value: float, format: String,
+		on_change: Callable) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	var label := UiStyle.label(title, 16, "medium")
+	label.custom_minimum_size.x = 160.0
+	row.add_child(label)
+	var slider := HSlider.new()
+	slider.min_value = low
+	slider.max_value = high
+	slider.step = step
+	slider.value = value
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(slider)
+	var shown := UiStyle.label(Lang.t(format) % roundi(value), 16, "semibold")
+	shown.custom_minimum_size.x = 100.0
+	shown.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	row.add_child(shown)
+	# Erst beim Loslassen übernehmen (das Auto wird dabei neu aufgebaut)
+	slider.value_changed.connect(func(v: float) -> void: shown.text = Lang.t(format) % roundi(v))
+	slider.drag_ended.connect(func(_changed: bool) -> void: on_change.call(slider.value))
+	parent.add_child(row)
+
+
+## Zweite Zeile einer Karte: Baujahr und Leistung (eigene Autos: nur die Leistung)
+func _card_subtitle(p: CarProfile) -> String:
+	if p.custom_file != "":
+		return Lang.t("%d PS") % p.power_ps
+	return Lang.t("%d · %d PS") % [p.year, p.power_ps]
 
 
 ## Reiter für die Marken oben rechts (Glas), daneben der Tastenhinweis ↑ ↓
@@ -1018,6 +1164,7 @@ func _build_brand_tabs() -> void:
 	row.offset_top = PANEL_RECT.position.y
 	row.visible = _brands.size() > 1
 	_root.add_child(row)
+	_brand_row = row
 	var bar := PanelContainer.new()
 	bar.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	bar.mouse_filter = Control.MOUSE_FILTER_STOP

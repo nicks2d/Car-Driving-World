@@ -76,7 +76,12 @@ func _ready() -> void:
 	if debug_tools.volumetric_fog:
 		day_night.set_volumetric_fog(true)
 	# Tests fahren immer mit dem angegebenen Auto oder dem ersten (nicht dem gespeicherten)
-	if debug_tools.car_id != "":
+	if debug_tools.car_id.begins_with("eigen_") and CustomCars.instance:
+		# Eigenes Auto (muss schon einmal erkannt worden sein, siehe Eigene Autos/.cache)
+		for profile in CustomCars.instance.profiles:
+			if profile.id == debug_tools.car_id:
+				car.apply_profile(profile)
+	elif debug_tools.car_id != "":
 		car.apply_profile(load("res://cars/%s.tres" % debug_tools.car_id))
 	elif debug_tools.is_active() and garage and not garage.cars.is_empty():
 		car.apply_profile(garage.cars[0])

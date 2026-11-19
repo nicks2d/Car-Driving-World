@@ -19,7 +19,7 @@ extends CanvasLayer
 @export var save_game: SaveGame
 @export var game: Game
 
-const MAIN_SIZE := Vector2(440.0, 740.0)
+const MAIN_SIZE := Vector2(440.0, 792.0)
 const SETTINGS_SIZE := Vector2(1200.0, 800.0)
 const TABS: Array[String] = ["Grafik", "Anzeige", "Steuerung", "Audio", "Spiel"]
 const SECTIONS: Array[String] = ["grafik", "anzeige", "steuerung", "audio", "spiel"]
@@ -40,6 +40,9 @@ var _restart_button: Button
 var _restart_armed: bool = false
 ## Wartet auf einen Controller-Knopf für diese Aktion (Einstellungen > Steuerung)
 var _waiting_pad: String = ""
+## Fenster „Eigene Autos“ und seine Liste der Dateien
+var _custom_panel: Control
+var _custom_list: VBoxContainer
 var _version_button: Button
 ## Sprache beim letzten Aufbau (Wechsel: Texte mit Zahlen neu)
 var _language: String = ""
@@ -114,7 +117,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 	if not (open_pressed or event.is_action_pressed("ui_cancel")):
 		return
-	if _settings_panel.visible:
+	if _settings_panel.visible or (_custom_panel and _custom_panel.visible):
 		_show_main()
 		_focus_first(_main)
 	else:
@@ -195,6 +198,8 @@ func _show_main() -> void:
 		UiFade.swap_in(_main)
 	_main.visible = true
 	_settings_panel.visible = false
+	if _custom_panel:
+		_custom_panel.visible = false
 
 
 ## Für Tests (--pause=N): Einstellungen mit diesem Reiter zeigen
@@ -230,6 +235,7 @@ func _build() -> void:
 	_root.add_child(dim)
 	_build_main()
 	_build_settings()
+	_build_custom_cars()
 
 
 func _build_main() -> void:
@@ -255,6 +261,7 @@ func _build_main() -> void:
 		close()
 		if autopilot:
 			autopilot.start()))
+	box.add_child(_big_button("Eigene Autos", false, _show_custom_cars))
 	box.add_child(_big_button("Einstellungen", false, _show_settings))
 	_restart_button = _big_button("Am Startpunkt neu beginnen", false, func() -> void:
 		if _restart_armed:
@@ -302,6 +309,85 @@ func _build_main() -> void:
 		if whats_new:
 			whats_new.open())
 	footer.add_child(version_button)
+
+
+## Fenster „Eigene Autos“: was man tun muss, Ordner öffnen, neu laden, welche Dateien gefunden wurden
+func _build_custom_cars() -> void:
+	_custom_panel = _glass_window(Vector2(820.0, 640.0))
+	var box := _window_box(_custom_panel, 32)
+	box.add_theme_constant_override("separation", 12)
+	box.add_child(UiStyle.label("EIGENE AUTOS", 13, "semibold", UiStyle.TEXT_DIM, 3))
+	box.add_child(UiStyle.label("Eigene Autos fahren", 28, "extrabold"))
+	for line: String in ["1. Ein Automodell als GLB-Datei laden, z. B. auf Sketchfab: „Download 3D Model“ > „glTF Binary (.glb)“. Auf die Lizenz achten.",
+			"2. Die Datei in den Ordner „Eigene Autos“ legen (Knopf unten öffnet ihn im Finder).",
+			"3. „Neu laden“ drücken. Das Auto steht dann in der Garage unter „Eigene Autos“, seine Fahrwerte lassen sich dort ändern.",
+			"Maßstab, Richtung, Räder, Lack, Glas und Lichter erkennt das Spiel selbst. Sehr große Modelle werden beim ersten Laden vereinfacht."]:
+		var label := UiStyle.label(line, 15, "regular", UiStyle.TEXT_DIM if line.begins_with("Maß") else UiStyle.TEXT)
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(label)
+	_spacer(box, 4)
+	box.add_child(UiStyle.label("GEFUNDEN", 13, "semibold", UiStyle.TEXT_DIM, 2))
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.add_child(scroll)
+	_custom_list = VBoxContainer.new()
+	_custom_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_custom_list.add_theme_constant_override("separation", 6)
+	scroll.add_child(_custom_list)
+	var footer := HBoxContainer.new()
+	footer.add_theme_constant_override("separation", 12)
+	box.add_child(footer)
+	footer.add_child(_outline_button("Ordner öffnen", func() -> void:
+		if CustomCars.instance:
+			CustomCars.instance.open_folder()))
+	footer.add_child(_outline_button("Neu laden", func() -> void:
+		if CustomCars.instance:
+			CustomCars.instance.scan()
+		_fill_custom_list()))
+	var space := Control.new()
+	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	footer.add_child(space)
+	var back := _big_button("Zurück", true, func() -> void:
+		_show_main()
+		_focus_first(_main))
+	back.custom_minimum_size = Vector2(180.0, 46.0)
+	footer.add_child(back)
+	_custom_panel.visible = false
+	if CustomCars.instance:
+		CustomCars.instance.changed.connect(func() -> void:
+			if _custom_panel.visible:
+				_fill_custom_list())
+
+
+func _show_custom_cars() -> void:
+	_main.visible = false
+	UiFade.swap_in(_custom_panel)
+	_custom_panel.visible = true
+	_fill_custom_list()
+	_focus_first(_custom_panel)
+
+
+func _fill_custom_list() -> void:
+	for child in _custom_list.get_children():
+		child.queue_free()
+	var entries: Array = CustomCars.instance.status_list() if CustomCars.instance else []
+	if entries.is_empty():
+		_custom_list.add_child(UiStyle.label("Noch keine Datei im Ordner.", 15, "regular", UiStyle.TEXT_DIM))
+		return
+	for entry: Array in entries:
+		var row := HBoxContainer.new()
+		var name_label := UiStyle.label(entry[0], 16, "medium")
+		name_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		name_label.clip_text = true
+		row.add_child(name_label)
+		var state: String = {"laedt": "lädt …", "bereit": "bereit", "fehler": "Fehler"}.get(entry[1], entry[1])
+		var detail: String = Lang.t(entry[2])
+		var color := UiStyle.RED if entry[1] == "fehler" else (UiStyle.TEXT_DIM if entry[1] == "laedt" else UiStyle.GREEN)
+		row.add_child(UiStyle.label(Lang.t(state) + ((" · " + detail) if detail != "" else ""), 15, "semibold", color))
+		_custom_list.add_child(row)
 
 
 func _build_settings() -> void:

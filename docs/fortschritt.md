@@ -98,3 +98,7 @@ erledigten Aufgaben in der Reihenfolge, in der sie gebaut wurden.
 - [x] Teil 5 (18.11.): Controller (Xbox, PS, Switch): analoges Lenken mit Totzone und Empfindlichkeit, Gas/Bremse
   auf den Abzügen, Umsehen mit dem rechten Stick, Vibration, alle Menüs bedienbar, Belegung änderbar, Symbole in der
   Tastenhilfe
+- [x] Teil 6 (19.11.): Eigene Autos: GLB-Dateien im Ordner „Eigene Autos“ (Pausemenü öffnet ihn), Laden im
+  Hintergrund, Erkennung von Maßstab, Richtung, Rädern, Lack, Glas und Lichtern, Fahrwerte nach Art und in der Garage
+  änderbar, Vereinfachen ab 1 Mio. Dreiecken, Zwischenspeicher mit gepackten Bildern, freundliche Meldung bei
+  kaputten Dateien, auch in der Download-App
