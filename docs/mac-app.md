@@ -87,7 +87,7 @@
 
 - Versionsnummer an zwei Stellen gleich halten: `project.godot` → `application/config/version` (Pausemenü,
   „Was ist neu“, `WhatsNew.version()`) und `export_presets.cfg` → `application/short_version` und
-  `application/version` (Finder > Informationen, „Über Car Driving World“). Stand: 1.0.0.
+  `application/version` (Finder > Informationen, „Über Car Driving World“). Stand: 1.1.0 (19.11.2026, noch ohne Tag und Release).
 - `CHANGELOG.md` im Projektordner: neueste Version oben, Abschnitte `## 1.0.0 – Datum` mit `### Neu` /
   `### Verbessert` und Punkten (`- **Fett** Text`, Fortsetzung eingerückt). Kommt per `include_filter` mit in
   die App (ist keine Godot-Ressource). Neue Version: Nummer an beiden Stellen erhöhen, Abschnitt oben

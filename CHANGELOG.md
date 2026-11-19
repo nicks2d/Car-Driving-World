@@ -3,7 +3,28 @@
 Alle wichtigen Änderungen an **Car Driving World** (Projekt „Endlose Welt“). Die Versionen vor 1.0 sind grob
 aus der Git-Geschichte zusammengefasst.
 
-## 1.0.0 – 17.11.2026
+## 1.1.0 – 19.11.2026
+
+### Neu
+- **Eigene Autos**: GLB-Dateien in den Ordner „Eigene Autos“ legen (Pausemenü > Eigene Autos öffnet ihn). Das
+  Spiel erkennt Größe, Richtung, Räder, Lack, Glas und Lichter selbst; in der Garage stehen sie unter „Eigene
+  Autos“, Leistung, Gewicht und Antrieb lassen sich dort ändern.
+- **Controller** (Xbox, PlayStation, Switch Pro): analog lenken, Gas und Bremse auf den Abzügen, Umsehen mit dem
+  rechten Stick, Vibration bei Kollisionen, Bordsteinen, ABS und Begrenzer. Alle Menüs lassen sich mit dem
+  Controller bedienen, die Belegung ist änderbar, die Tastenhilfe zeigt Controller-Symbole.
+- **Englische Version** mit Sprachschalter (beim ersten Start nach der Systemsprache) und Navi-Sprachansagen.
+- **Spielstand**: Beim Beenden und alle 3 Minuten wird gespeichert, wo du bist (Ort, Auto, Lack, Uhrzeit, Wetter,
+  Jahreszeit). Neu im Pausemenü: „Am Startpunkt neu beginnen“.
+
+### Verbessert
+- Kein Hänger mehr beim Laden (Balken blieb manchmal bei 40 % stehen); der Start dauert meist 3–6 Sekunden, die
+  Vorbereitung der Grafik ist im Balken zu sehen.
+- Ego-Sicht: Die Spiegel sind verschwommenes Glas ohne Kamerabild (spart Leistung), das Cockpit bleibt wie bisher.
+- Der „Chill-Modus“ heißt jetzt **Autopilot**.
+- Alle Speicherdateien haben eine Versionsnummer; Dateien aus 1.0 werden übernommen, beschädigte gesichert und
+  ersetzt, ohne Absturz.
+- Kein Grasrand mehr im Tunnel, neue Bilder im Ladebildschirm.
+
 
 ### Neu
 - **Ladebildschirm** mit wechselnden Bildern aus dem Spiel, echtem Ladestand (Straßen, Gelände, Fernsicht,

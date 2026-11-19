@@ -3,7 +3,29 @@
 All notable changes to **Car Driving World** (project "Endlose Welt"). The German version is
 [CHANGELOG.md](CHANGELOG.md); the versions before 1.0 are a rough summary of the Git history.
 
-## 1.0.0 – 2026-11-17
+## 1.1.0 – 2026-11-19
+
+### New
+- **Custom cars**: put GLB files into the "Eigene Autos" folder (Pause menu > Custom cars opens it). The game
+  detects size, direction, wheels, paint, glass and lights by itself; they appear in the garage under "Custom
+  cars", where you can change power, weight and drive.
+- **Controllers** (Xbox, PlayStation, Switch Pro): analog steering, throttle and brake on the triggers, look around
+  with the right stick, vibration for collisions, curbs, ABS and the rev limiter. All menus work with a controller,
+  the bindings can be changed and the key hints show controller symbols.
+- **English version** with a language switch (follows the system language on first start) and navigation voice.
+- **Save game**: when you quit and every 3 minutes the game saves where you are (place, car, paint, time,
+  weather, season). New in the pause menu: "Restart at the starting point".
+
+### Improved
+- No more hang while loading (the bar sometimes stopped at 40 %); starting usually takes 3–6 seconds, and the
+  graphics preparation is shown in the bar.
+- First-person view: the mirrors are blurred glass without a camera image (saves performance); the cockpit view
+  stays as before.
+- "Chill mode" is now called **Autopilot**.
+- All save files have a version number; files from 1.0 are carried over, damaged ones are backed up and replaced
+  without crashing.
+- No more grass strip inside tunnels, new loading screen pictures.
+
 
 ### New
 - **Loading screen** with changing pictures from the game, the real loading progress (roads, terrain, distant

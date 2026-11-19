@@ -75,7 +75,7 @@
   (nichts, was mit Argumenten oder ohne Bildschirm startet: Welt-Prüfer, `--quitafter` usw.);
   gemerkt in `user://einstellungen.cfg` ([info] version_gesehen). Esc oder Enter schließt (in `_input`, also
   vor der Garage darunter).
-- Pausemenü unten rechts: „Version 1.0.0 · Was ist neu?“ öffnet das Fenster jederzeit wieder.
+- Pausemenü unten rechts: „Version 1.1.0 · Was ist neu?“ öffnet das Fenster jederzeit wieder.
 - Testen: `--whatsnew` (Foto mit dem Fenster, speichert nichts).
 
 ## Tastenhilfe
