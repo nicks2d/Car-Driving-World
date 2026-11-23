@@ -56,6 +56,28 @@
 - Test: `--junctionshot` (nächste Kreuzung mit Stoppschild, KI-Auto kommt an und wartet, Kamera dahinter),
   `--junctionshot=yield`. Stopp z. B. `--pos=-2105,-776`, Vorfahrt gewähren `--pos=-683,463`.
 
+## KI reagiert auf dich (24.11.)
+
+- `traffic_reactions.gd` (`TrafficReactions`, Knoten im Hauptbild): prüft zehnmal pro Sekunde die 12 nächsten
+  KI-Autos (bis 180 m) aus ihrer Sicht (Spieler vorne/hinten, gleiche Spur = unter 1,7 m seitlich und in dieselbe
+  Richtung):
+  - knapp geschnitten: der Spieler taucht dicht vor ihm in der Spur auf (vorher nicht, Zeitabstand unter 0,8 s,
+    KI über 8 m/s) → Hupe (kurz, lang; eilige doppelt)
+  - Drängeln: Spieler über 50 km/h dahinter, Zeitabstand unter 0,6 s, 2,5 s lang → kurz auf die Bremse
+    (`TrafficCar.brake_tap` 0,35–0,7 s, −2,2 m/s², Bremslicht)
+  - Autobahn links: KI hängt hinter dem langsameren Spieler (unter 40 m, ihr Wunschtempo 4 m/s höher), 4 s lang →
+    Lichthupe (`flash_timer`, wie beim Rennen)
+  - Autobahn links, Spieler über 30 km/h schneller von hinten (bis 160 m) → nach rechts, wenn dort frei ist
+  - Spieler steht über 5 s an einer Kreuzung (30 m), dahinter wartet die KI (unter 12 m) → Hupe
+- Fahrertyp (`TrafficCar.temper`, beim Entstehen gewürfelt): 35 % gelassen, 45 % normal, 20 % eilig (schnelle
+  Autos eher eilig, Lkw nie). Wahrscheinlichkeiten [gelassen, normal, eilig]: Hupe 25/50/85 %, Bremse 30/50/75 %,
+  Lichthupe 10/35/70 %, Platz machen 75/55/25 %, Kreuzung 20/50/90 %. Danach 15–25 s Ruhe (auch wenn die Reaktion
+  ausbleibt). Die Hupe: im Code erzeugter Zweiklang (415/520 Hz mit Obertönen) als 3D-Ton vom Auto, Lkw tiefer.
+- Gesehen in Testszenen (`--reactiontest=…`, Reaktion sicher): Hupe nach 5,6 s (Spieler 10 m davor eingeschert),
+  Bremse nach 6 s (12 m dahinter), Lichthupe nach 7,4 s (25 m), rechts nach 2,4 s (75 m), Kreuzung nach 8,2 s.
+- Deutung: „Lichthupe“ kommt vom Auto hinter dem Spieler (das vordere kann nur bremsen); wer gedrängelt wird,
+  tippt auf die Bremse.
+
 ## Fahrzeuge und Modelle
 
 - Fahrzeuge (Teil 3 der Modell-Sitzung): Pkw sind echte Modelle (`TYPES` in `traffic.gd`):

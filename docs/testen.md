@@ -90,6 +90,10 @@ einzelne Themen (Orte, Koordinaten) stehen in der jeweiligen Themen-Datei unter 
   `--burnout=S` macht einen Burnout (Gas und Bremse), lässt nach S Sekunden die Bremse los und hält mit
   `--carview` die Kamera danach an (Gummifleck), z. B. `--burnout=5 --carview=120 --carzoom=4.5 --wait=8`.
   `--recordbus=Motor` nimmt mit `--record` nur die Geräusche des Autos auf (Innen/außen: dazu `--view=cockpit`).
+- KI-Reaktionen: `--reactions` gibt jede Reaktion aus (`REAKTION …`, mit `--bench` am Ende `BENCH reaktionen`).
+  `--reactiontest=bremse|lichthupe|rechts|hupe|kreuzung` baut eine Testszene (Autobahn: mit `--highway
+  --traffic=0.01`, Kreuzung: ohne `--highway`): ein Audi S3 und der Spieler fahren gesteuert, die Reaktion kommt
+  sicher, mit `--shot=NAME` gibt es 0,2 s danach `NAME_reaktion.png` (Kamera zeigt beide Autos).
   `--levels` (mit `--bench`) misst die Pegel aller Audio-Busse, prüft das Ducking (Test-Meldung bei 10 s)
   und gibt alle 2 s den Hall der Umgebung aus; `BENCH motorsound_ms` zeigt die Rechenzeit des Motorsounds,
   `BENCH rueckspulen_ms` die der Rücklauf-Aufzeichnung.

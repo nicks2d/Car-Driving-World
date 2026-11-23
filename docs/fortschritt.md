@@ -111,3 +111,5 @@ erledigten Aufgaben in der Reihenfolge, in der sie gebaut wurden.
 - [x] Teil 2 (24.11.): Innen- und Außenklang (innen gedämpfter Auspuff, Getriebeheulen, Abrollen; offene Fenster
   dazwischen; gemessen außen −20,1 / offen −23,1 / innen −25,1 dB), Hall-Fehler bei offenem Fenster behoben,
   Burnout mit durchdrehenden Hinterrädern, Rauch, Quietschen und Gummifleck
+- [x] Teil 3 (24.11.): KI reagiert auf den Spieler: Hupe beim Schneiden und an der Kreuzung, Bremstipper beim
+  Drängeln, Lichthupe von hinten, Platz machen auf der Autobahn; Fahrertypen gelassen/normal/eilig, selten

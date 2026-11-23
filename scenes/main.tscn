@@ -30,6 +30,7 @@
 [ext_resource type="Script" path="res://scripts/nav_voice.gd" id="100_navvoice"]
 [ext_resource type="Script" path="res://scripts/controller.gd" id="101_controller"]
 [ext_resource type="Script" path="res://scripts/custom_cars.gd" id="102_customcars"]
+[ext_resource type="Script" path="res://scripts/traffic_reactions.gd" id="103_reactions"]
 [ext_resource type="Texture2D" path="res://assets/textures/leafy_grass/leafy_grass_diff_1k.jpg" id="11_grass_a"]
 [ext_resource type="Texture2D" path="res://assets/textures/leafy_grass/leafy_grass_nor_gl_1k.jpg" id="12_grass_n"]
 [ext_resource type="Texture2D" path="res://assets/textures/forrest_ground_01/forrest_ground_01_diff_1k.jpg" id="13_dirt_a"]
@@ -589,6 +590,12 @@ car = NodePath("../Car")
 camera = NodePath("../Camera")
 day_night = NodePath("../DayNight")
 debug_tools = NodePath("../DebugTools")
+
+[node name="TrafficReactions" type="Node3D" parent="." node_paths=PackedStringArray("traffic", "car", "roads")]
+script = ExtResource("103_reactions")
+traffic = NodePath("../Traffic")
+car = NodePath("../Car")
+roads = NodePath("../Roads")
 
 [node name="Settings" type="Node" parent="." node_paths=PackedStringArray("cruise", "world_environment", "sun", "day_night", "weather", "terrain", "grass", "roads", "traffic", "car", "garage", "speedometer", "fps_label", "debug_tools", "exploration", "autopilot")]
 script = ExtResource("77_settings")

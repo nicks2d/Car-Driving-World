@@ -221,6 +221,15 @@ class TrafficCar:
 	## Zurückspulen (Rewind): seit wann es aufgezeichnet wird und der Fahrzustand je Physik-Schritt [Zeit, Zustand]
 	var born: float = -1.0
 	var snapshots: Array = []
+	## Reaktionen auf den Spieler (TrafficReactions): Fahrertyp 0 gelassen, 1 normal, 2 eilig; Sperrzeit bis zur
+	## nächsten Reaktion; kurz auf die Bremse tippen (Sekunden); wie lange der Spieler schon drängelt bzw. die KI
+	## hinter ihm hängt; war der Spieler beim letzten Blick schon knapp vor ihm in der Spur?
+	var temper: int = 1
+	var react_cooldown: float = 0.0
+	var brake_tap: float = 0.0
+	var tail_time: float = 0.0
+	var behind_time: float = 0.0
+	var player_was_ahead: bool = false
 
 
 var _cars: Array[TrafficCar] = []
@@ -482,6 +491,12 @@ func _spawn(type: String, leg: Leg, s: float, fast: bool) -> void:
 			traffic_car.highway_speed = _rng.randf_range(185.0, 230.0) / 3.6 if fast \
 				else _rng.randf_range(110.0, 175.0) / 3.6
 	traffic_car.limit_factor = _rng.randf_range(0.95, 1.1)
+	# Fahrertyp: gut ein Drittel gelassen, knapp die Hälfte normal, ein Fünftel eilig (Lkw nie eilig);
+	# schnelle Autos (links auf der Autobahn) eher eilig
+	var roll := _rng.randf()
+	if fast:
+		roll = roll * 0.5 + 0.5
+	traffic_car.temper = 0 if roll < 0.35 else (1 if roll < 0.8 or traffic_car.truck else 2)
 	traffic_car.leg = leg
 	traffic_car.s = s
 	traffic_car.lateral = leg.lateral
@@ -612,6 +627,11 @@ func _drive(c: TrafficCar, delta: float) -> void:
 				c.crash_timer = 1.0
 			else:
 				c.hazard = false
+	# Kurz auf die Bremse tippen (Reaktion auf einen Drängler): Bremslicht, etwas langsamer
+	if c.brake_tap > 0.0:
+		c.brake_tap -= delta
+		accel = minf(accel, -2.2)
+	c.react_cooldown = maxf(c.react_cooldown - delta, 0.0)
 	c.braking = accel < -1.0 or c.speed < 0.5
 	c.speed = maxf(c.speed + accel * delta, 0.0)
 	_decide_lane(c, delta)
@@ -1257,6 +1277,42 @@ func spawn_leader(distance: float, kmh: float) -> TrafficCar:
 			else:
 				_remove(c)
 	return leader
+
+
+## Test (--reactiontest): ein Audi S3 offset Meter vor (negativ: hinter) dem Spieler auf derselben Straße, auf der
+## Spur lateral, mit diesem Wunschtempo. null = keine Straße in der Nähe
+func spawn_test_car(offset: float, lateral: float, kmh: float) -> TrafficCar:
+	var count := _cars.size()
+	spawn_lineup(offset, "s3")
+	if _cars.size() == count:
+		return null
+	var c := _cars.back() as TrafficCar
+	c.crash_timer = 0.0
+	c.blink = 0
+	c.blink_timer = 0.0
+	c.hazard = false
+	c.speed = kmh / 3.6
+	c.road_speed = kmh / 3.6
+	c.highway_speed = kmh / 3.6
+	c.leg.lateral = lateral
+	c.lateral = lateral
+	c.lane_target = lateral
+	_update_pose(c)
+	_place(c)
+	return c
+
+
+## Test: Verkehrsauto an diese Stelle seines Stücks versetzen
+func move_test_car(c: TrafficCar, s: float) -> void:
+	c.s = clampf(s, c.leg.from, c.leg.to)
+	_update_pose(c)
+	_place(c)
+	c.node.reset_physics_interpolation()
+
+
+## Test: Lage auf der Straße eines Verkehrsautos, along Meter vor ihm (negativ: dahinter), auf der Spur lateral
+func test_pose(c: TrafficCar, along: float, lateral: float) -> Array:
+	return _pose(c.leg, clampf(c.s + along, c.leg.from, c.leg.to), lateral)
 
 
 ## Für Tests (DebugTools --junctionshot): ein Pkw auf diesem Arm der Kreuzung, before Meter vor der

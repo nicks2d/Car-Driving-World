@@ -111,6 +111,10 @@ extends Node
 ## --wiper=P    Scheibenwischer fürs Foto fest an dieser Stelle des Wischgangs (0–1, 0,25 = halb oben)
 ## --tacho=glas Tacho im HUD wie bisher (Glas) statt im Stil des Autos (GameSettings)
 ## --burnout=S   fürs Foto: Gas und Bremse zugleich (Burnout), nach S Sekunden die Bremse los (0 = festhalten)
+## --reactions    jede Reaktion der KI auf den Spieler ausgeben (REAKTION …) und am Ende zählen (mit --bench)
+## --reactiontest=A  Testszene für eine Reaktion der KI (bremse, lichthupe, rechts, hupe, kreuzung; mit --highway
+##                bzw. in einem Ort und --traffic=0.01): ein Audi S3 und der Spieler fahren gesteuert, die Reaktion
+##                kommt sicher; mit --shot=NAME kurz danach ein Foto NAME_reaktion.png
 ## --levels       mit --bench: Pegel jedes Audio-Busses messen (Spitze und Mittel in dB, Anteil der Bilder
 ##                über -1 dB auf dem Master vor dem Limiter) und mit SoundMix-Hall alle 2 s ausgeben
 ## --junctionshot[=yield] Foto einer Kreuzung: die nächste mit Stoppschild (bzw. „Vorfahrt gewähren“), ein
@@ -192,6 +196,14 @@ var _steer: String = ""
 var _burnout_release: float = -1.0
 var _burnout_time: float = 0.0
 var _burnout_done: bool = false
+var _reactions: bool = false
+var _reaction_test: String = ""
+var _test_car: Traffic.TrafficCar = null
+var _test_time: float = -1.0
+var _test_s: float = 0.0
+var _test_lateral: float = 0.0
+var _test_kmh: float = 0.0
+var _test_seen: int = 0
 ## Kamera-Ansicht (--view): "", "cockpit" oder "ego"
 var _view: String = ""
 ## Bildrate der Rückspiegel (--mirrorfps), negativ = Standard
@@ -417,6 +429,11 @@ func _ready() -> void:
 				_steer = value
 			"burnout":
 				_burnout_release = float(value) if value != "" else 0.0
+			"reactions":
+				_reactions = true
+			"reactiontest":
+				_reaction_test = value
+				_reactions = true
 			"view":
 				_view = value
 			"mirrorfps":
@@ -591,6 +608,11 @@ func on_world_ready(game: Node3D) -> void:
 		_place_car_view_camera()
 	if _steer != "":
 		Input.action_press("steer_left" if _steer == "left" else "steer_right")
+	if _reactions and game.has_node("TrafficReactions"):
+		(game.get_node("TrafficReactions") as TrafficReactions).verbose = true
+		(game.get_node("TrafficReactions") as TrafficReactions).always = _reaction_test != ""
+	if _reaction_test != "":
+		_test_time = 0.0
 	if _burnout_release >= 0.0:
 		Input.action_press("accelerate")
 		Input.action_press("brake")
@@ -635,7 +657,8 @@ func on_world_ready(game: Node3D) -> void:
 		if game.has_node("HUD/" + part):
 			game.get_node("HUD/" + part).visible = false
 	# Bei Fotos bleibt das Auto stehen (sonst rollt es oder Tastendrücke anderer Fenster landen hier)
-	if _shot_name != "" and _bench_seconds <= 0.0 and _game.car is Car and _burnout_release < 0.0:
+	# (Burnout- und Reaktionstests fahren selbst; ohne Gas zöge das Spiel die Handbremse)
+	if _shot_name != "" and _bench_seconds <= 0.0 and _game.car is Car and _burnout_release < 0.0 and _reaction_test == "":
 		(_game.car as Car).throttle_enabled = false
 	if _has_jump:
 		_has_jump = false
@@ -1233,6 +1256,8 @@ func _surface_at(p: Vector2) -> float:
 
 
 func _physics_process(delta: float) -> void:
+	if _test_time >= 0.0 and _game:
+		_drive_reaction_test(delta)
 	if _state != "bench":
 		return
 	# Abheben: über 150 km/h keine Rad am Boden (Kuppen); Zeit und schnellste Stelle merken
@@ -1780,6 +1805,8 @@ func _print_bench() -> void:
 	print("BENCH gpu_ms avg=%.2f p99=%.2f | cpu_ms avg=%.2f p99=%.2f" % [
 		_average(_gpu_times), _percentile(_gpu_times, 0.99), _average(_cpu_times), _percentile(_cpu_times, 0.99)])
 	print("BENCH window=%s screen_scale=%.1f" % [DisplayServer.window_get_size(), DisplayServer.screen_get_scale()])
+	if _reactions and _game.has_node("TrafficReactions"):
+		print("BENCH reaktionen %s" % (_game.get_node("TrafficReactions") as TrafficReactions).counts)
 	if _levels:
 		_print_levels()
 	var rewind := _game.get_node_or_null("Rewind") as Rewind
@@ -1833,3 +1860,131 @@ func _percentile(values: PackedFloat32Array, p: float) -> float:
 	var sorted := values.duplicate()
 	sorted.sort()
 	return sorted[int((sorted.size() - 1) * p)]
+
+
+# ---------------------------------------------------------------------------
+# Testszenen für die Reaktionen der KI (--reactiontest)
+# ---------------------------------------------------------------------------
+
+## Szene aufbauen (eine Sekunde nach dem Laden) und dann jedes Physik-Bild den Spieler steuern: Er fährt auf der
+## Straße des Test-Autos an der Stelle _test_s (Meter auf dessen Stück) und Spur _test_lateral mit _test_kmh
+func _drive_reaction_test(delta: float) -> void:
+	var traffic := _game.get_node("Traffic") as Traffic
+	var reactions := _game.get_node("TrafficReactions") as TrafficReactions
+	var car := _game.car as Car
+	_test_time += delta
+	if _test_car == null:
+		if _test_time < 1.0:
+			return
+		_setup_reaction_test(traffic, car)
+		if _test_car == null:
+			print("Reaktionstest %s: keine passende Straße" % _reaction_test)
+			_test_time = -1.0
+		return
+	if not traffic.is_alive(_test_car):
+		print("Reaktionstest %s: Test-Auto weg" % _reaction_test)
+		_test_time = -1.0
+		return
+	var c := _test_car
+	match _reaction_test:
+		"bremse":
+			# Dicht dahinter (12 m Mitte zu Mitte), gleiches Tempo
+			_test_s = c.s - 12.0
+			_test_kmh = c.speed * 3.6
+		"hupe":
+			# Links überholen, gut 5 m vor ihm nach rechts herüberziehen
+			if _test_s > c.s + c.length * 0.5 + 2.25 + 5.0:
+				_test_lateral = move_toward(_test_lateral, Traffic.HW_RIGHT, 4.0 * delta)
+				_test_kmh = move_toward(_test_kmh, c.speed * 3.6 + 4.0, 20.0 * delta)
+			_test_s += _test_kmh / 3.6 * delta
+		"kreuzung":
+			_test_kmh = 0.0
+		_:
+			_test_s += _test_kmh / 3.6 * delta
+	var pose := traffic.test_pose(c, _test_s - c.s, _test_lateral)
+	var target: Vector3 = pose[0]
+	var forward: Vector3 = (pose[1] as Vector3).normalized()
+	var flat := Vector3(target.x - car.global_position.x, 0.0, target.z - car.global_position.z)
+	var velocity := forward * _test_kmh / 3.6 + (flat * 3.0).limit_length(6.0)
+	car.linear_velocity = Vector3(velocity.x, car.linear_velocity.y, velocity.z)
+	var yaw_error := car.global_basis.z.signed_angle_to(forward, Vector3.UP)
+	car.angular_velocity = Vector3(car.angular_velocity.x, yaw_error * 6.0, car.angular_velocity.z)
+	# Kamera fürs Foto: hinter dem Spieler mit Blick auf das Auto vor ihm, bzw. vor dem Spieler mit Blick zurück
+	if _shot_name != "":
+		var behind_player := (c.position - car.global_position).dot(forward) < 0.0
+		var eye := car.global_position + forward * (11.0 if behind_player else -9.0) + Vector3.UP * 2.6
+		var look := (car.global_position + c.position) * 0.5 + Vector3.UP * 0.8
+		camera.set_physics_process(false)
+		camera.global_transform = Transform3D(Basis.looking_at(look - eye), eye)
+		# Reaktion gekommen? Kurz danach ein Foto (Bremslicht bzw. Lichthupe gerade an)
+	var total := 0
+	for value: int in reactions.counts.values():
+		total += value
+	if total > _test_seen:
+		_test_seen = total
+		print("Reaktionstest %s: Reaktion nach %.1f s, Abstand %.1f m" % [_reaction_test, _test_time,
+			car.global_position.distance_to(c.position)])
+		if _shot_name != "":
+			get_tree().create_timer(0.2).timeout.connect(func() -> void: _save_image(_shot_name + "_reaktion"))
+
+
+func _setup_reaction_test(traffic: Traffic, car: Car) -> void:
+	# Autobahn: Test-Auto erst hinter dem Spieler anlegen (dort ist sicher Platz), dann an den Anfang des Stücks
+	# setzen (150 m nach dessen Beginn), damit beide genug Strecke haben; der Spieler steht relativ dazu
+	var side := 0.0
+	var ahead := 0.0
+	var lateral := Traffic.HW_RIGHT
+	var kmh := 100.0
+	match _reaction_test:
+		"bremse":
+			ahead = 30.0
+			_test_lateral = Traffic.HW_RIGHT
+		"lichthupe":
+			ahead = -60.0
+			lateral = Traffic.HW_LEFT
+			kmh = 200.0
+			_test_lateral = Traffic.HW_LEFT
+			_test_kmh = 80.0
+		"rechts":
+			ahead = 120.0
+			lateral = Traffic.HW_LEFT
+			kmh = 110.0
+			_test_lateral = Traffic.HW_LEFT
+			_test_kmh = 210.0
+		"hupe":
+			ahead = 14.0
+			kmh = 90.0
+			_test_lateral = Traffic.HW_LEFT
+			_test_kmh = 110.0
+	if _reaction_test == "kreuzung":
+		var roads := _game.get_node("Roads") as RoadNetwork
+		for junction in roads.junctions_near(car.global_position, 3000.0):
+			for k in junction.arms.size():
+				if (junction.arms[k][0] as RoadSegment).kind == RoadSegment.Kind.ROAD and _test_car == null:
+					_test_car = traffic.spawn_on_arm(junction, k, 45.0)
+		_test_lateral = Traffic.ROAD_LANE
+		if _test_car:
+			# Der Spieler steht an der Haltelinie
+			side = _test_car.leg.to - 3.0 - _test_car.s
+	else:
+		_test_car = traffic.spawn_test_car(-40.0, lateral, kmh)
+		if _test_car == null or _test_car.leg.to - _test_car.leg.from < 900.0:
+			_test_car = null
+			return
+		# Kurz vor der Stelle, an der der Spieler stand (dort ist es sicher kein Tunnel), mit Platz nach vorn
+		var base := maxf(_test_car.leg.from + 150.0, _test_car.s + 40.0 - 700.0)
+		traffic.move_test_car(_test_car, base + maxf(-ahead, 0.0) + ahead)
+		side = -ahead
+		# Taucht der Spieler beim Aufbau schon vor ihm auf, ist das kein „Schneiden“
+		_test_car.player_was_ahead = true
+		# Schnelle Autos bleiben links (sonst zieht es vor dem langsamen Spieler gleich nach rechts)
+		_test_car.fast = _reaction_test == "lichthupe" or _reaction_test == "rechts"
+	if _test_car == null:
+		return
+	_test_s = _test_car.s + side
+	var pose := traffic.test_pose(_test_car, side, _test_lateral)
+	var forward: Vector3 = (pose[1] as Vector3).normalized()
+	car.teleport(Transform3D(Basis.looking_at(-forward, Vector3.UP), (pose[0] as Vector3) + Vector3.UP * 0.6))
+	car.linear_velocity = forward * _test_kmh / 3.6
+	print("Reaktionstest %s: Test-Auto %s bei %.0f m (Stück %.0f–%.0f m), Spieler %.0f m davor/dahinter" % [
+		_reaction_test, _test_car.type, _test_car.s, _test_car.leg.from, _test_car.leg.to, side])
