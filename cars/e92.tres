@@ -83,6 +83,7 @@ steering_wheel_radius = 0.19
 steering_column_angle = 21.0
 cluster_position = Vector3(0.36, 0.5, 0.37)
 cluster_size = Vector2(0.25, 0.1)
+gauge_style = "analog"
 mirror_inner_position = Vector3(0, 0.755, 0.21)
 mirror_inner_size = Vector2(0.25, 0.056)
 mirror_side_position = Vector3(0.896, 0.52, 0.38)

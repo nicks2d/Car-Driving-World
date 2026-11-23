@@ -1,5 +1,6 @@
 extends Control
-## Tacho unten rechts (Entwurf „Glas“): Drehzahl als 270°-Bogen mit Zahlen pro 1.000/min
+## Tacho unten rechts. Standard: im Stil des Autos (Gauges, z. B. runde Uhren im E30, digital im M4 CSL); in den
+## Einstellungen umschaltbar auf den Entwurf „Glas“: Drehzahl als 270°-Bogen mit Zahlen pro 1.000/min
 ## und rotem Bereich (je Auto bis zu dessen Begrenzer), in der Mitte das Tempo groß,
 ## darunter der Gang im Kästchen und die Drehzahl in Tausend. Oben in der Mitte die
 ## Verkehrszeichenerkennung (SpeedLimits): das geltende Limit als rundes Schild, „unbegrenzt“
@@ -13,6 +14,8 @@ extends Control
 @export var needle_speed: float = 12.0
 ## Tempo in Meilen pro Stunde statt km/h (Einstellungen > Spiel)
 @export var use_mph: bool = false
+## Tacho im Stil des Autos (Gauges) statt „Glas“ (Einstellungen > Spiel > Tacho)
+@export var car_style: bool = true
 @export var limits: SpeedLimits
 @export var cruise: CruiseControl
 
@@ -44,6 +47,7 @@ func _process(delta: float) -> void:
 	_max_rpm = ceilf((redline + 300.0) / 1000.0) * 1000.0
 	_red_rpm = floorf((redline - 400.0) / 500.0) * 500.0
 	_rpm = lerpf(_rpm, car.engine_rpm, clampf(delta * needle_speed, 0.0, 1.0))
+	Gauges.use_mph = use_mph
 	queue_redraw()
 
 
@@ -54,6 +58,26 @@ func _angle(rpm: float) -> float:
 func _draw() -> void:
 	if car == null:
 		return
+	if car_style and car.profile:
+		Gauges.draw_hud(self, Gauges.style_for(car.profile), Gauges.data_for(car, _rpm, use_mph))
+	else:
+		_draw_glass()
+	# Blinker: grüne Pfeile oben links und rechts im Takt, Warnblinker: rotes Dreieck
+	if car.signal_lit:
+		if car.hazard or car.turn_signal == 1:
+			_draw_signal_arrow(Vector2(34.0, 34.0), -1.0)
+		if car.hazard or car.turn_signal == -1:
+			_draw_signal_arrow(Vector2(size.x - 34.0, 34.0), 1.0)
+	if car.hazard:
+		_draw_hazard(Vector2(size.x * 0.5, 100.0), car.signal_lit)
+	if cruise and cruise.active:
+		_draw_cruise(Vector2(40.0, 214.0))
+	if limits and limits.effective_limit >= 0:
+		_draw_limit(Vector2(size.x * 0.5, 40.0), limits.effective_limit, car.linear_velocity.length() * 3.6)
+
+
+## Entwurf „Glas“: Drehzahlbogen, Tempo groß in der Mitte, Gang im Kästchen
+func _draw_glass() -> void:
 	var center := Vector2(size.x * 0.5, 150.0)
 	var accent := UiStyle.accent
 	# Spur, roter Bereich, gefüllter Teil bis zur aktuellen Drehzahl
@@ -75,18 +99,6 @@ func _draw() -> void:
 	var speed := roundi(car.linear_velocity.length() * (2.23694 if use_mph else 3.6))
 	UiStyle.draw_text(self, str(speed), center + Vector2(0, 30), 88, "extrabold", UiStyle.TEXT, 0.5)
 	UiStyle.draw_text(self, "mph" if use_mph else "km/h", center + Vector2(0, 64), 15, "medium", UiStyle.TEXT_DIM, 0.5)
-	# Blinker: grüne Pfeile oben links und rechts im Takt, Warnblinker: rotes Dreieck
-	if car.signal_lit:
-		if car.hazard or car.turn_signal == 1:
-			_draw_signal_arrow(Vector2(34.0, 34.0), -1.0)
-		if car.hazard or car.turn_signal == -1:
-			_draw_signal_arrow(Vector2(size.x - 34.0, 34.0), 1.0)
-	if car.hazard:
-		_draw_hazard(Vector2(size.x * 0.5, 100.0), car.signal_lit)
-	if cruise and cruise.active:
-		_draw_cruise(Vector2(40.0, 214.0))
-	if limits and limits.effective_limit >= 0:
-		_draw_limit(Vector2(size.x * 0.5, 40.0), limits.effective_limit, car.linear_velocity.length() * 3.6)
 	# Unten: Fahrstufe, Gang im Kästchen, Drehzahl in Tausend
 	var gear_box := Rect2(center.x - 20.0, 248.0, 40.0, 36.0)
 	UiStyle.draw_box(self, gear_box, Color(1, 1, 1, 0.12), 9, Color(1, 1, 1, 0.16), 1)

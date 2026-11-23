@@ -107,6 +107,8 @@ extends Node
 ##                (Power-Drift, z. B. mit --car=f90 --2wd), Fotos drift_1 und drift_2, größter Driftwinkel
 ## --carfx=W,S,F  Wetter am Auto fürs Foto fest setzen: nass, Schnee, Eis (je 0–1, -1 = berechnen),
 ##                z. B. --carfx=1,-1,-1 für Tropfen ohne Regen oder --carfx=-1,1,-1 für Schnee auf dem Auto
+## --wiper=P    Scheibenwischer fürs Foto fest an dieser Stelle des Wischgangs (0–1, 0,25 = halb oben)
+## --tacho=glas Tacho im HUD wie bisher (Glas) statt im Stil des Autos (GameSettings)
 ## --levels       mit --bench: Pegel jedes Audio-Busses messen (Spitze und Mittel in dB, Anteil der Bilder
 ##                über -1 dB auf dem Master vor dem Limiter) und mit SoundMix-Hall alle 2 s ausgeben
 ## --junctionshot[=yield] Foto einer Kreuzung: die nächste mit Stoppschild (bzw. „Vorfahrt gewähren“), ein
@@ -329,6 +331,8 @@ var _duck_after := Vector2.ZERO
 var _duck_posted: bool = false
 ## Wetter am Auto (--carfx): nass, Schnee, Eis, negativ = berechnen
 var _car_fx := Vector3(-1.0, -1.0, -1.0)
+## --wiper: feste Stelle des Wischgangs (negativ = normal)
+var _wiper_phase: float = -1.0
 ## Drift-Test (--drifttest): Schritt, Zeitpunkt des Gasgebens, größter Driftwinkel
 var _drift_test: bool = false
 var _drift_step: int = 0
@@ -546,6 +550,8 @@ func _ready() -> void:
 				quality = value
 			"weather":
 				weather_id = value
+			"wiper":
+				_wiper_phase = float(value)
 			"season":
 				season_id = value
 
@@ -576,6 +582,8 @@ func on_world_ready(game: Node3D) -> void:
 		Input.action_press("steer_left" if _steer == "left" else "steer_right")
 	if _car_fx != Vector3(-1.0, -1.0, -1.0):
 		(game.car.get_node("CarWeather") as CarWeather).forced = _car_fx
+	if _wiper_phase >= 0.0 and game.car.has_node("Wipers"):
+		(game.car.get_node("Wipers") as Wipers).forced_phase = _wiper_phase
 	if _two_wd and game.car is Car:
 		(game.car as Car).two_wheel_drive = true
 	if _mirror_fps >= 0.0:

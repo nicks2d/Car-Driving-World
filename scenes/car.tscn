@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://scripts/collision_effects.gd" id="9_collisions"]
 [ext_resource type="Script" path="res://scripts/car_weather.gd" id="10_weather"]
 [ext_resource type="Script" path="res://scripts/rumble.gd" id="11_rumble"]
+[ext_resource type="Script" path="res://scripts/wipers.gd" id="12_wipers"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_body"]
 albedo_color = Color(0.75, 0.1, 0.08, 1)
@@ -203,3 +204,6 @@ script = ExtResource("10_weather")
 
 [node name="Rumble" type="Node" parent="."]
 script = ExtResource("11_rumble")
+
+[node name="Wipers" type="Node3D" parent="."]
+script = ExtResource("12_wipers")

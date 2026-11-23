@@ -333,6 +333,34 @@
 - Test-Fotos: `--carfx=W,S,F` setzt nass, Schnee, Eis fest (z. B. `--carfx=-1,1,-1 --weather=snow
   --season=winter` für Schnee auf dem Auto, `--carfx=-1,-1,1 --season=winter --time=7.5` für Eis).
 
+## Scheibenwischer, Tacho im Stil des Autos, Kassettenradio (24.11.)
+
+- Scheibenwischer (`wipers.gd`, `Wipers`, Knoten im Auto): Regensensor nach `Weather.rain_now`/`snow_now` (Schnee
+  ×0,8): ab 0,03 Intervall (Pause 8 → 3 s, beim Fahren kürzer), ab 0,3 Stufe 1 (1,3 s pro Wischgang), ab 0,65
+  Stufe 2 (0,8 s). Im Tunnel trocken: der Wischgang endet, dann Ruhe. Zwei Wischer im Tandem: Drehpunkte unten
+  (35 % der halben Breite zur Fahrerseite bzw. 15 % zur Beifahrerseite), in Ruhe waagerecht zur Beifahrerseite,
+  Ausschlag 106°. Von innen (Cockpit, Ego) laufen eigene schlanke Arme über die Scheibe, nur solange sie wischen.
+- Frontscheibe: CarModel sammelt beim Aufbau Glaspunkte, die nach vorne und etwas nach oben zeigen (nach innen
+  gedrehte Normalen werden umgedreht, Displays zeigen nach hinten oben und bleiben draußen), vor den Augen und
+  höchstens 35 cm darunter, |x| < 0,9 m. Daraus eine Ausgleichsgerade z(y) (zweimal ohne Ausreißer über 6 cm),
+  Unter- und Oberkante bei 3 % und 97 % der Höhe, halbe Breite in halber Höhe (`CarModel.windshield`).
+- Glas (`car_glass.gdshaderinc`): rechnet für jeden Punkt der Frontscheibe aus, wann ein Blatt zuletzt darüber lief
+  (hin bei k/2, zurück bei 1 − k/2 des Wischgangs), und lässt Tropfen und Schnee dort weg; sie kommen mit
+  `wipe_regrow` (Regenstärke × 1,1 pro Sekunde, beim Fahren schneller) wieder. Nur von innen.
+- Wischer-Teile im Modell (Name mit „wiper“/„wischer“, `CarModel.wiper_meshes`) drehen sich mit, auch von außen;
+  dann keine eigenen Arme. Keines der Modelle hat solche Teile (alle GLB durchsucht), deshalb noch ungetestet.
+- Tacho im Stil des Autos (`gauges.gd`, `Gauges`): ein Skript zeichnet den HUD-Tacho (Speedometer) und das
+  Kombiinstrument (Cockpit). `CarProfile.gauge_style`: E30 `retro` (rund, orange Ziffern und Zeiger, kleiner
+  Drehzahlmesser im Tacho, Kilometerzähler), E92 und M2 `analog` (schwarze Uhren, rot-orange Zeiger, orange
+  Anzeige, gelb-orange Vorwarnfelder vor dem roten Bereich), F90 `analog_display` (Farbdisplay mit drei
+  Farbstreifen), G90 und M4 CSL `digital` (achteckige Balken Blau–Violett–Rot, Gang im Sechseck), SL 65 `amg_2009`
+  (Chromring, rote Zeiger, AMG), C 63 `amg_2013` (mit rotem Zierring und Display). Leer = nach Baujahr (< 1995
+  retro, < 2016 analog, < 2020 analog_display, sonst digital; eigene Autos: Jahr aus dem Dateinamen, sonst
+  analog_display). Einstellungen > Spiel > Tacho: „Stil des Autos“ oder „Glas“ (wie bisher; Test `--tacho=glas`).
+- Kassettenradio (`sound_mix.gd`): Bei Tacho-Stil `retro` bekommt der Bus „Musik“ Hochpass 140 Hz, Tiefpass
+  4,2 kHz, Leiern (Chorus mit einer Stimme, 0,55 Hz, 2,2 ms) und leichte Bandsättigung. Es gibt noch keine Musik
+  (Nick am 23.11.: ohne Musik), der Klang ist vorbereitet.
+
 ## Sound-Mix: Limiter, Ansagen, Hall der Umgebung (17.11.)
 
 - `scripts/sound_mix.gd` (Knoten SoundMix in main.tscn). Busse: Master (mit Limiter), Motor, Umgebung,
@@ -366,6 +394,8 @@
   `GLTFDocument.append_from_file`, Dreiecke zählen, über `max_triangles` (1 Mio., Test `--custommax=N`) mit
   `ImporterMesh.generate_lods` auf etwa `simplify_target` (60 %) vereinfachen, Szene bauen, erkennen, als
   `.cache/ID.scn` speichern. Kaputte Dateien: Toast „Eigenes Auto lässt sich nicht laden“ und „Fehler · …“ im Fenster.
+  Testläufe ohne `--savedir` lassen den Ordner ganz weg (24.11.; sonst erkannten sie die Autos des Spielers bei
+  jedem Lauf neu, weil Tests nichts speichern).
 - Zwischenspeicher `Eigene Autos/.cache/`: `ID.cfg` (Stempel Größe:Änderungszeit:Fassung, Ergebnis der Erkennung,
   Fahrwerte) und `ID.scn`. Mit gültigem Stempel steht das Auto sofort in der Garage, das Modell lädt erst, wenn es
   gebraucht wird. Bilder darin als `PortableCompressedTexture2D` (WebP, Normalen verlustfrei,

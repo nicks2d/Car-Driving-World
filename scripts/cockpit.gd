@@ -279,68 +279,23 @@ func _is_night() -> bool:
 # Display: Tacho links, Drehzahl rechts, Gang und Tempo in der Mitte
 # ---------------------------------------------------------------------------
 
-const START_ANGLE: float = PI * 0.75
-const SWEEP: float = PI * 1.5
-
-
 func _draw_display() -> void:
 	var canvas := _display_canvas
 	var area := Vector2(display_resolution)
-	canvas.draw_rect(Rect2(Vector2.ZERO, area), Color(0.012, 0.015, 0.02))
 	var profile := _car.profile
 	if profile == null:
+		canvas.draw_rect(Rect2(Vector2.ZERO, area), Color(0.012, 0.015, 0.02))
 		return
-	var speed := _car.linear_velocity.length() * 3.6
-	var max_speed := ceilf((profile.top_speed_kmh + 30.0) / 40.0) * 40.0
-	var max_rpm := ceilf((profile.redline_rpm + 300.0) / 1000.0) * 1000.0
-	var red_rpm := floorf((profile.redline_rpm - 400.0) / 500.0) * 500.0
-	var radius := area.y * 0.42
-	var left := Vector2(area.x * 0.2, area.y * 0.54)
-	var right := Vector2(area.x * 0.8, area.y * 0.54)
-	_draw_dial(left, radius, speed / max_speed, 0.0, max_speed, 20.0, 2, UiStyle.accent)
-	_draw_dial(right, radius, _car.engine_rpm / max_rpm, red_rpm / max_rpm, max_rpm / 1000.0, 0.5, 2,
-		UiStyle.RED if _car.engine_rpm >= red_rpm else UiStyle.accent)
-	# Mitte: Gang groß, darunter das Tempo
-	var middle := area.x * 0.5
-	var gear_text := "R" if _car.gear < 0 else str(_car.gear)
-	UiStyle.draw_text(canvas, gear_text, Vector2(middle, area.y * 0.5), 64, "extrabold", UiStyle.TEXT, 0.5)
-	UiStyle.draw_text(canvas, str(roundi(speed)), Vector2(middle, area.y * 0.78), 30, "semibold", UiStyle.TEXT_DIM, 0.5)
-	UiStyle.draw_text(canvas, "km/h", Vector2(middle, area.y * 0.92), 15, "medium", UiStyle.TEXT_FAINT, 0.5)
+	# Im Stil des Autos (Gauges): runde Uhren, Display oder volldigital
+	Gauges.draw_cluster(canvas, area, Gauges.style_for(profile), Gauges.data_for(_car, _car.engine_rpm, Gauges.use_mph))
 	# Blinker oben in der Mitte
+	var middle := area.x * 0.5
 	if _car.signal_lit:
 		var green := Color("#3FD47A")
 		if _car.hazard or _car.turn_signal == 1:
-			_draw_arrow(Vector2(middle - 46.0, area.y * 0.14), -1.0, green)
+			_draw_arrow(Vector2(middle - 46.0, area.y * 0.1), -1.0, green)
 		if _car.hazard or _car.turn_signal == -1:
-			_draw_arrow(Vector2(middle + 46.0, area.y * 0.14), 1.0, green)
-
-
-## Rundinstrument: Skala von 0 bis top (Striche alle minor, Zahl an jedem major_every-ten Strich), roter
-## Bereich ab red_from (Anteil 0–1, 0 = keiner), Zeiger auf value (Anteil 0–1)
-func _draw_dial(center: Vector2, radius: float, value: float, red_from: float, top: float, minor: float,
-		major_every: int, needle_color: Color) -> void:
-	var canvas := _display_canvas
-	canvas.draw_arc(center, radius, START_ANGLE, START_ANGLE + SWEEP, 64, Color(1, 1, 1, 0.14), 3.0, true)
-	if red_from > 0.0:
-		canvas.draw_arc(center, radius - 2.0, START_ANGLE + SWEEP * red_from, START_ANGLE + SWEEP, 24,
-			Color(UiStyle.RED, 0.9), 6.0, true)
-	var steps := roundi(top / minor)
-	for k in steps + 1:
-		var amount := k * minor
-		var direction := Vector2.from_angle(START_ANGLE + SWEEP * amount / top)
-		var is_major := k % major_every == 0
-		var inner := radius - (12.0 if is_major else 7.0)
-		canvas.draw_line(center + direction * inner, center + direction * (radius - 1.0),
-			Color(1, 1, 1, 0.8 if is_major else 0.35), 2.0 if is_major else 1.0, true)
-		if is_major:
-			UiStyle.draw_text(canvas, str(roundi(amount)), center + direction * (radius - 26.0) + Vector2(0, 5), 13,
-				"medium", UiStyle.TEXT_DIM, 0.5)
-	# Zeiger mit Nabe
-	var angle := START_ANGLE + SWEEP * clampf(value, 0.0, 1.02)
-	var tip := center + Vector2.from_angle(angle) * (radius - 4.0)
-	canvas.draw_line(center - Vector2.from_angle(angle) * 10.0, tip, needle_color, 3.5, true)
-	canvas.draw_circle(center, 7.0, Color(0.1, 0.11, 0.13))
-	canvas.draw_arc(center, 7.0, 0.0, TAU, 20, needle_color, 2.0, true)
+			_draw_arrow(Vector2(middle + 46.0, area.y * 0.1), 1.0, green)
 
 
 func _draw_arrow(center: Vector2, direction: float, color: Color) -> void:

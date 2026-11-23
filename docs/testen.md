@@ -85,6 +85,8 @@ einzelne Themen (Orte, Koordinaten) stehen in der jeweiligen Themen-Datei unter 
   `--rewindtest` (mit `--bench=17 --highway`) spult 2,5 s zurück (Fotos `rewind_1`, `rewind_2`),
   `--drifttest` (mit `--bench=12 --highway --car=f90 --2wd`) zeigt einen Power-Drift (`drift_1/2`),
   `--2wd` startet im 2WD-Modus, `--carfx=W,S,F` setzt Nässe, Schnee und Eis am Auto fürs Foto.
+  `--wiper=P` hält die Scheibenwischer an dieser Stelle des Wischgangs an (0–1, z. B. `--view=cockpit
+  --weather=storm --wiper=0.3`), `--tacho=glas` zeigt den Tacho wie früher statt im Stil des Autos.
   `--levels` (mit `--bench`) misst die Pegel aller Audio-Busse, prüft das Ducking (Test-Meldung bei 10 s)
   und gibt alle 2 s den Hall der Umgebung aus; `BENCH motorsound_ms` zeigt die Rechenzeit des Motorsounds,
   `BENCH rueckspulen_ms` die der Rücklauf-Aufzeichnung.

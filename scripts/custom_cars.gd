@@ -70,6 +70,9 @@ func open_folder() -> void:
 
 ## Ordner durchsehen: neue Dateien laden, verschwundene entfernen
 func scan() -> void:
+	# Testläufe (Argumente ohne --savedir) lassen die eigenen Dateien des Spielers weg: gleiche Bedingungen bei jedem Test
+	if not SaveFiles.can_save():
+		return
 	var files := _files()
 	var seen := {}
 	for file in files:
@@ -290,7 +293,11 @@ func _make_profile(id: String, file: String, config: ConfigFile) -> CarProfile:
 	p.id = id
 	p.display_name = _display_name(file)
 	p.brand = BRAND
+	# Baujahr aus dem Dateinamen („2022_porsche_…“), sonst unbekannt (9999); bestimmt den Tacho-Stil
 	p.year = 9999
+	var year_match := RegEx.create_from_string("(^|[^0-9])(19[5-9][0-9]|20[0-4][0-9])([^0-9]|$)").search(file.get_file())
+	if year_match:
+		p.year = int(year_match.get_string(2))
 	p.model_folder = ""
 	p.custom_file = file
 	p.credit = Lang.t("Eigenes Modell: %s") % file.get_file()

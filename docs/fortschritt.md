@@ -105,3 +105,6 @@ erledigten Aufgaben in der Reihenfolge, in der sie gebaut wurden.
 - [x] Eigene Autos mit echten Sketchfab-Modellen (23.11.): Porsche 718 Boxster GTS und 911 GT3 geprüft; Erkennung
   verbessert (Reifen um Bremsscheiben, allgemeine Leuchten vorne/hinten, rotes Glas als Rücklicht, glatter Maßstab
   ×100, klares Glas über den Leuchten, Namen wie „GT3“)
+- [x] Teil 1 (24.11.): Scheibenwischer mit Regensensor (Intervall, Stufe 1/2, auch bei Schnee; Tropfen werden
+  weggewischt), Tacho im Stil des Autos in HUD und Kombiinstrument (6 Stile, eigene Autos nach Baujahr, Glas
+  umschaltbar), Kassetten-Klang für Musik im E30 vorbereitet (noch keine Musik); Testläufe ohne eigene Autos

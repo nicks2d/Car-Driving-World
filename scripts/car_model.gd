@@ -100,6 +100,11 @@ static var _low_beam: ImageTexture
 static var _high_beam: ImageTexture
 ## Wetter am Auto (CarWeather): nass, Schnee, Eis (0–1); Zusatzdurchgang über dem Lack; Kontaktschatten
 var _fx := Vector3.ZERO
+## Frontscheibe im Auto (für die Scheibenwischer): Mitte der Unter- und Oberkante, halbe Breite; leer = unbekannt
+var windshield: Dictionary = {}
+## Wischer-Teile des Modells (Name „wiper“/„wischer“), bewegt von Wipers
+var wiper_meshes: Array[MeshInstance3D] = []
+var _windshield_points := PackedVector3Array()
 var _paint_fx: ShaderMaterial
 var _contact_shadow: Decal
 ## Begrüßungslicht: Sekunden seit dem Start (negativ = aus), Spieler für den Motorstart
@@ -492,6 +497,10 @@ func _build(scene: PackedScene) -> void:
 	_measure_lamps(body)
 	for mi in body + wheels + calipers + steering_parts:
 		_setup_mesh(mi)
+	_finish_windshield()
+	for mi in body:
+		if is_instance_valid(mi) and (String(mi.name).to_lower().contains("wiper") or String(mi.name).to_lower().contains("wischer")):
+			wiper_meshes.append(mi)
 	_setup_headlights()
 	_measure_indicators()
 	_set_stickers(stickers_visible)
@@ -971,6 +980,9 @@ func _make_materials() -> void:
 	# Pro Auto neu (Glas-Deckkraft und Glanzgrenze stehen im Profil)
 	_glass = null
 	_glass_box = AABB()
+	windshield = {}
+	wiper_meshes.clear()
+	_windshield_points.clear()
 	_rim = null
 	_tire = null
 	_exhaust = null
@@ -1091,6 +1103,7 @@ func _setup_mesh(mi: MeshInstance3D) -> void:
 			if replacement == _glass and _car:
 				var in_car := _car.global_transform.affine_inverse() * mi.global_transform * mi.get_aabb()
 				_glass_box = in_car if _glass_box.size == Vector3.ZERO else _glass_box.merge(in_car)
+				_collect_windshield(mi, s)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _matches(mi, _profile.shadow_parts) \
 		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if _matches(mi, _profile.low_detail_parts):
@@ -1102,6 +1115,93 @@ func _setup_mesh(mi: MeshInstance3D) -> void:
 		_interior.append(mi)
 	if _car:
 		mi.layers = OWN_CAR_LAYER
+
+
+## Punkte der Frontscheibe sammeln: Glas, das nach vorne und etwas nach oben zeigt (Auto-Raum)
+func _collect_windshield(mi: MeshInstance3D, surface: int) -> void:
+	var to_car := _car.global_transform.affine_inverse() * mi.global_transform
+	var arrays := mi.mesh.surface_get_arrays(surface)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL] if arrays[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
+	if normals.size() != vertices.size():
+		return
+	var step := maxi(1, vertices.size() / 4000)
+	for i in range(0, vertices.size(), step):
+		var n := (to_car.basis * normals[i]).normalized()
+		# Manche Modelle haben die Normalen nach innen gedreht (Frontscheibe zeigt dann nach hinten unten; Displays
+		# zeigen nach hinten oben und bleiben draußen)
+		if n.z < 0.0 and n.y < 0.0:
+			n = -n
+		if n.z < 0.3 or n.y < 0.15 or n.y > 0.95 or absf(n.x) > 0.5:
+			continue
+		var p := to_car * vertices[i]
+		# Vor den Augen und nicht tiefer als das Armaturenbrett (Scheinwerfergläser liegen weiter unten)
+		var eye := _profile.eye_position
+		if p.z > eye.z + 0.1 and p.z < eye.z + 1.6 and p.y > eye.y - 0.35 and absf(p.x) < 0.9:
+			_windshield_points.append(p)
+
+
+## Frontscheibe aus den gesammelten Punkten: Unter- und Oberkante (Mitte), halbe Breite in halber Höhe
+func _finish_windshield() -> void:
+	windshield = {}
+	var points := _windshield_points
+	_windshield_points = PackedVector3Array()
+	if points.size() < 40:
+		return
+	# Ausgleichsgerade z = a + b·y durch die Punkte (Neigung der Scheibe); zweimal, ohne Ausreißer (Displays,
+	# Spiegelfüße), die mehr als 6 cm danebenliegen
+	var kept := points
+	var line := Vector2.ZERO
+	for round_index in 3:
+		line = _fit_line(kept)
+		if round_index == 2:
+			break
+		var better := PackedVector3Array()
+		for p in kept:
+			if absf(p.z - (line.x + line.y * p.y)) < 0.06:
+				better.append(p)
+		if better.size() < 30:
+			return
+		kept = better
+	# Die Scheibe steigt nach hinten an: Neigung muss negativ sein (sonst ist es keine Frontscheibe)
+	if line.y > -0.3:
+		return
+	var ys: Array[float] = []
+	for p in kept:
+		ys.append(p.y)
+	ys.sort()
+	var y_low := ys[int(ys.size() * 0.03)]
+	var y_high := ys[int(ys.size() * 0.97)]
+	if y_high - y_low < 0.15:
+		return
+	var band := (y_high - y_low) * 0.12
+	var half_width := 0.0
+	for p in kept:
+		if absf(p.y - (y_low + y_high) * 0.5) < band:
+			half_width = maxf(half_width, absf(p.x))
+	if half_width < 0.3:
+		return
+	windshield = {"bottom": Vector3(0.0, y_low, line.x + line.y * y_low),
+		"top": Vector3(0.0, y_high, line.x + line.y * y_high), "half_width": half_width}
+
+
+## Ausgleichsgerade z = a + b·y (kleinste Quadrate): Vector2(a, b)
+static func _fit_line(points: PackedVector3Array) -> Vector2:
+	var n := float(points.size())
+	var sy := 0.0
+	var sz := 0.0
+	var syy := 0.0
+	var syz := 0.0
+	for p in points:
+		sy += p.y
+		sz += p.z
+		syy += p.y * p.y
+		syz += p.y * p.z
+	var d := n * syy - sy * sy
+	if absf(d) < 0.000001:
+		return Vector2(sz / n, 0.0)
+	var b := (n * syz - sy * sz) / d
+	return Vector2((sz - b * sy) / n, b)
 
 
 ## Eigene Autos: Leuchten-Zone und Oberkante der Leuchten vorne/hinten messen (aus den Punkten der Leuchten)
@@ -1285,6 +1385,15 @@ func _touches_steering_wheel(mi: MeshInstance3D) -> bool:
 
 ## Cockpit-Sicht an oder aus: Innenraum zeigen (von außen ausgeblendet), volle Detailstufe für die
 ## Teile, die sonst früher vereinfacht werden, und klare Scheiben von innen
+## Material der Scheiben (für die Scheibenwischer), null solange kein Modell steht
+func glass_material() -> ShaderMaterial:
+	return _glass
+
+
+func cockpit_view_active() -> bool:
+	return _cockpit_view
+
+
 func set_cockpit_view(on: bool) -> void:
 	_cockpit_view = on
 	for mi in _interior:

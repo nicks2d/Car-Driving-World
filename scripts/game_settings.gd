@@ -49,7 +49,7 @@ const DEFAULTS := {
 	"steuerung": {"grip": "sport", "lenkung": 1.0, "tempolimit": true, "stick_totzone": 0.12,
 		"stick_empfindlichkeit": 1.0, "vibration": true},
 	"audio": {"gesamt": 1.0, "motor": 1.0, "umgebung": 1.0, "musik": 0.8, "navi_stimme": true},
-	"spiel": {"einheit": "kmh", "tageslaenge": 10.0, "entdecker": true, "autopilot_zeit": 1, "tastenhilfe": true},
+	"spiel": {"einheit": "kmh", "tacho_stil": "auto", "tageslaenge": 10.0, "entdecker": true, "autopilot_zeit": 1, "tastenhilfe": true},
 }
 ## Einstellungen, die etwas neu bauen (verzögert anwenden)
 const HEAVY: Array[String] = ["sichtweite", "vegetation", "gras"]
@@ -91,6 +91,9 @@ func _ready() -> void:
 	else:
 		# Testläufe: Deutsch (vergleichbare Fotos), mit --lang=en Englisch
 		_values["anzeige"]["sprache"] = "en" if OS.get_cmdline_user_args().has("--lang=en") else "de"
+		# --tacho=glas: Tacho wie bisher (Glas) statt im Stil des Autos
+		if OS.get_cmdline_user_args().has("--tacho=glas"):
+			_values["spiel"]["tacho_stil"] = "glas"
 		if debug_tools.quality != "" and PRESETS.has(debug_tools.quality):
 			_values["grafik"]["qualitaet"] = debug_tools.quality
 			_values["grafik"].merge(PRESETS[debug_tools.quality], true)
@@ -263,6 +266,9 @@ func _apply(section: String, key: String) -> void:
 		"einheit":
 			if speedometer:
 				speedometer.set("use_mph", value == "mph")
+		"tacho_stil":
+			if speedometer:
+				speedometer.set("car_style", value != "glas")
 		"autopilot_zeit":
 			if autopilot:
 				autopilot.time_factor = float(value)

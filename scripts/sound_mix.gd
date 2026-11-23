@@ -7,10 +7,20 @@ extends Node
 ##  - Hall in der Umgebung: Alle 0,2 s schätzen Strahlen in 8 Richtungen und nach oben, wie eng es um das
 ##    Auto ist (Felswand, Brücke, Unterführung, Häuser). Daraus steuert der Bus „Hall“ (zwischen den
 ##    Geräuschen des Autos und dem Tunnel-Hall) Motor, Pops und Reifen, schwächer als im Tunnel.
+##  - Kassettenradio: In alten Autos (Tacho-Stil „retro“, z. B. E30) klingt der Bus „Musik“ wie vom Band:
+##    dumpfer (Tief- und Hochpass), leicht leiernd (langsam schwankende Tonhöhe) und etwas Bandsättigung.
+##    Es gibt noch keine Musik im Spiel; der Klang liegt bereit, sobald welche dazukommt.
 
 @export var car: Car
 @export var navigation: Navigation
 @export var tunnel_effects: TunnelEffects
+
+@export_group("Kassette")
+## Obere und untere Grenzfrequenz (Hz), Leiern: Tempo (Hz) und Tiefe (Millisekunden Verzögerung)
+@export var cassette_cutoff_hz: float = 4200.0
+@export var cassette_low_hz: float = 140.0
+@export var cassette_wow_hz: float = 0.55
+@export var cassette_wow_ms: float = 2.2
 
 @export_group("Limiter")
 ## Höchster Pegel auf dem Master (dB) und wie schnell der Limiter wieder loslässt (Sekunden)
@@ -42,6 +52,7 @@ const DUCKED_BUSES: Array[String] = ["Umgebung", "Musik"]
 var enclosure: float = 0.0
 var wall_distance: float = 1.0
 
+var _cassette_effects: Array[AudioEffect] = []
 var _duck_amplifiers: Array[AudioEffectAmplify] = []
 var _duck_time: float = 0.0
 var _duck_level: float = 0.0
@@ -98,6 +109,44 @@ func _setup_ducking() -> void:
 		_duck_amplifiers.append(amplify)
 
 
+## Kassettenklang auf dem Bus „Musik“ an, solange ein altes Auto (Tacho-Stil „retro“) gefahren wird
+func _update_cassette() -> void:
+	var wanted := car != null and car.profile != null and Gauges.style_for(car.profile) == "retro"
+	var active := not _cassette_effects.is_empty()
+	if wanted == active:
+		return
+	var bus := AudioServer.get_bus_index("Musik")
+	if bus == -1:
+		return
+	if not wanted:
+		for effect in _cassette_effects:
+			for i in range(AudioServer.get_bus_effect_count(bus) - 1, -1, -1):
+				if AudioServer.get_bus_effect(bus, i) == effect:
+					AudioServer.remove_bus_effect(bus, i)
+		_cassette_effects.clear()
+		return
+	var low := AudioEffectLowPassFilter.new()
+	low.cutoff_hz = cassette_cutoff_hz
+	var high := AudioEffectHighPassFilter.new()
+	high.cutoff_hz = cassette_low_hz
+	# Leiern: ein einzelner, voll verzögerter Chorus-Klang mit langsam schwankender Verzögerung = Tonhöhe schwankt
+	var wow := AudioEffectChorus.new()
+	wow.voice_count = 1
+	wow.dry = 0.0
+	wow.wet = 1.0
+	wow.set_voice_rate_hz(0, cassette_wow_hz)
+	wow.set_voice_depth_ms(0, cassette_wow_ms)
+	wow.set_voice_delay_ms(0, 8.0)
+	wow.set_voice_level_db(0, 0.0)
+	var tape := AudioEffectDistortion.new()
+	tape.mode = AudioEffectDistortion.MODE_OVERDRIVE
+	tape.drive = 0.12
+	tape.post_gain = -1.5
+	_cassette_effects = [high, low, wow, tape]
+	for effect in _cassette_effects:
+		AudioServer.add_bus_effect(bus, effect)
+
+
 ## Bus „Hall“ mit eigenem Reverb: Geräusche des Autos → Hall → Tunnel → Motor
 func _setup_reverb_bus() -> void:
 	if AudioServer.get_bus_index(REVERB_BUS) == -1:
@@ -123,6 +172,7 @@ func _setup_reverb_bus() -> void:
 
 func _process(delta: float) -> void:
 	_update_ducking(delta)
+	_update_cassette()
 	_update_nav_announcements(delta)
 	_reverb_timer -= delta
 	if _reverb_timer <= 0.0:
