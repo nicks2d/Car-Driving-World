@@ -102,3 +102,6 @@ erledigten Aufgaben in der Reihenfolge, in der sie gebaut wurden.
   Hintergrund, Erkennung von Maßstab, Richtung, Rädern, Lack, Glas und Lichtern, Fahrwerte nach Art und in der Garage
   änderbar, Vereinfachen ab 1 Mio. Dreiecken, Zwischenspeicher mit gepackten Bildern, freundliche Meldung bei
   kaputten Dateien, auch in der Download-App
+- [x] Eigene Autos mit echten Sketchfab-Modellen (23.11.): Porsche 718 Boxster GTS und 911 GT3 geprüft; Erkennung
+  verbessert (Reifen um Bremsscheiben, allgemeine Leuchten vorne/hinten, rotes Glas als Rücklicht, glatter Maßstab
+  ×100, klares Glas über den Leuchten, Namen wie „GT3“)

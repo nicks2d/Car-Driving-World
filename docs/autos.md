@@ -374,14 +374,28 @@
 - Erkennung (`car_analysis.gd`, `CarAnalysis.analyze`): Länge längs x statt z → 90° drehen; Räder nach Namen
   (wheel, tire, rim, felge …; Teile mit allen vier Rädern werden nach Ecken geteilt) oder Form (4 runde, gleich
   große Teile unten in den Ecken); Lack nach Namen (paint, lack, body color, livery, sonst größte farbige Fläche),
-  Glas nach Namen oder Transparenz, Schein- und Rückleuchten nach Namen (ohne Bremsscheiben-Materialien);
-  vorne = Seite mit Scheinwerfern bzw. Frontscheibe → sonst 180° drehen; Maßstab 1, wenn die Länge 2,6–6,5 m ist,
-  sonst auf 4,4 m (cm-Modelle). Ohne erkannte Räder: geschätzte Ecken (`estimated_corners`, ±31 % der Länge).
+  Glas nach Namen oder Transparenz, Schein- und Rückleuchten nach Namen (ohne Bremsscheiben-Materialien, „red glass“
+  = Rücklicht); vorne = Seite mit Scheinwerfern bzw. Frontscheibe → sonst 180° drehen; Maßstab 1, wenn die Länge
+  2,6–6,5 m ist, sonst der glatte Faktor (10, 100, 1000 …), mit dem sie dort landet, sonst auf 4,4 m. Ohne erkannte
+  Räder: geschätzte Ecken (`estimated_corners`, ±31 % der Länge). Reifen um eine Bremsscheibe (bis doppelt so groß,
+  gleiche Achse) zählen zum Rad. Allgemeine Leuchten („MAT_Light“, ohne vorne/hinten im Namen) gelten als Scheinwerfer
+  und Rücklicht, wenn mindestens 60 % ihrer Punkte im vorderen oder hinteren Drittel liegen; CarModel lässt sie vorne
+  weiß, hinten rot leuchten. Glas über den Leuchten (in der Leuchten-Zone, ab 70 % der halben Länge, und nicht höher als
+  die Leuchten) wird bei eigenen Autos klar (`CarModel.lamp_zone`), sonst verdeckt das getönte Scheibenglas die Lichter.
+- Name aus dem Dateinamen: „2022_porsche_911_gt3_992“ → „2022 Porsche 911 GT3 992“ (kurze Kürzel mit Ziffer oder
+  ohne Selbstlaut groß).
 - Fahrwerte nach Art (Kleinwagen/Limousine/Sportwagen/SUV aus Länge, Höhe, Bodenfreiheit): Vorlage E30, E92,
   M4 CSL bzw. F90 (Fahrwerk, Getriebe, Klang), darüber Leistung, Gewicht, Antrieb, Maße, Lackfarben.
 - Getestet mit dem M4 CSL (CC BY, aus assets kopiert) und zwei Testdateien aus `tools/make_test_cars.gd`
   (E92 um 90° gedreht in cm, E30 als ein einziges Mesh, eine kaputte Datei): alle richtig herum, richtig groß,
-  Lack erkannt; in Editor und Download-App gleich. Echte Sketchfab-Modelle noch nicht (Download nur mit Login).
+  Lack erkannt; in Editor und Download-App gleich.
+- Echte Sketchfab-Modelle (23.11., von Nick geladen, CC BY-NC-SA 4.0: nur lokal, nie ins Repo oder in eine App):
+  Porsche 718 Boxster GTS (91.000 Dreiecke, 48 Meshes) und 911 GT3 992 (236.000 Dreiecke, 1630 Meshes, im Modell
+  1/100 so groß). Erkannt: beide richtig herum, Sportwagen, Lack, Glas, Lichter vorne und hinten; 911 mit Faktor 100
+  genau 4,58 m lang, Radstand 2,45 m (echt 4,573 / 2,457 m); Boxster 4,41 m, Radstand 2,46 m (echt 4,379 / 2,475 m),
+  Radradius 0,34 m. Vorher: Boxster-Räder nur als Bremsscheiben erkannt (Radius 0,22 m), Lichter fehlten bei beiden,
+  911 auf 4,40 m statt echter Größe, rotes Rücklichtglas als Scheibe, Boxster-Rücklichter unter getöntem Glas dunkel.
+  FPS (Hoch, Autobahn, 20 s, Mac auf Akku, nur zum Vergleich): M2 68,7 / 79,4, 911 GT3 79,7 / 77,5 (kein Unterschied).
 
 ## Prüfstand
 

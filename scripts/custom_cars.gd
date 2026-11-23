@@ -27,8 +27,8 @@ const CLASS_NAMES := {"kleinwagen": "Kleinwagen", "limousine": "Limousine", "spo
 const CLASS_STATS := {"kleinwagen": [150, 1150, "front", 205], "limousine": [300, 1600, "heck", 250],
 	"sportwagen": [480, 1450, "heck", 290], "suv": [340, 2050, "allrad", 230]}
 
-## Fassung des Zwischenspeichers (2: Bilder gepackt)
-const CACHE_FORMAT := 3
+## Fassung des Zwischenspeichers (2: Bilder gepackt, 4: Erkennung mit Leuchten, Reifen um Bremsscheiben, glattem Maßstab, 5: rotes Glas = Rücklicht, 6: Leuchten nicht im Glas)
+const CACHE_FORMAT := 6
 ## Ab so vielen Dreiecken wird vereinfacht (auf etwa diesen Anteil)
 @export var max_triangles: int = 1000000
 @export var simplify_target: float = 0.6
@@ -261,9 +261,25 @@ func _profile_from_cache(id: String, file: String) -> CarProfile:
 	return _make_profile(id, file, config)
 
 
+## Name aus dem Dateinamen: „2022_porsche_911_gt3_992“ → „2022 Porsche 911 GT3 992“ (kurze Kürzel mit Ziffer oder
+## ohne Selbstlaut groß: GT3, M4, CSL, BMW; sonst nur der erste Buchstabe). Schon gemischt geschriebene Namen bleiben.
 static func _display_name(file: String) -> String:
 	var base := file.get_file().get_basename().replace("_", " ").replace("-", " ").strip_edges()
-	return base.capitalize() if base == base.to_lower() else base
+	if base != base.to_lower():
+		return base
+	var words := PackedStringArray()
+	for word in base.split(" ", false):
+		var has_digit := false
+		var has_vowel := false
+		for c in word:
+			has_digit = has_digit or (c >= "0" and c <= "9")
+			has_vowel = has_vowel or "aeiouäöüy".contains(c)
+		var letters := word.to_upper() != word
+		if letters and word.length() <= 4 and (has_digit or not has_vowel):
+			words.append(word.to_upper())
+		else:
+			words.append(word.substr(0, 1).to_upper() + word.substr(1))
+	return " ".join(words)
 
 
 ## Profil bauen: Vorlage der Art (Fahrwerk, Getriebe, Klang), darüber Maße und Namen aus der Erkennung

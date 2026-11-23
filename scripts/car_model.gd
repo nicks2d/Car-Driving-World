@@ -52,6 +52,9 @@ signal model_ready
 @export var welcome_volume_db: float = -6.0
 ## Diese Teile wechseln früher auf vereinfachte Versionen (LOD), Wert < 1 = früher
 @export var low_detail_lod_bias: float = 0.35
+## Eigene Autos: Leuchten-Zone vorne und hinten ab diesem Anteil der halben Länge. Glas dort, nicht höher als die
+## Leuchten, ist eine Lampenabdeckung und wird klar (sonst verdeckt das getönte Scheibenglas die Lichter)
+@export var lamp_zone: float = 0.7
 
 @export_group("Karosserie in Bewegung")
 ## Wanken zur Kurvenaußenseite und Nicken (Bremsen: Nase runter) in Grad pro 1 g
@@ -486,6 +489,7 @@ func _build(scene: PackedScene) -> void:
 			wheels.append_array(_merge_attached(_anchors[corner]))
 		for pair: Array in _calipers:
 			calipers.append_array(_merge_attached(pair[0]))
+	_measure_lamps(body)
 	for mi in body + wheels + calipers + steering_parts:
 		_setup_mesh(mi)
 	_setup_headlights()
@@ -989,6 +993,11 @@ func _make_materials() -> void:
 
 
 var _glass: ShaderMaterial
+var _lamp_cover: StandardMaterial3D
+## Eigene Autos: Mitte (z) und Grenze der Leuchten-Zone, Oberkante der Leuchten vorne (x) und hinten (y), -INF = keine
+var _lamp_center: float = 0.0
+var _lamp_limit: float = INF
+var _lamp_tops := Vector2(-INF, -INF)
 ## Scheiben im Auto (Auto-Koordinaten): für Brüstung und Oberkante der Seitenfenster
 var _glass_box := AABB()
 var _rim: StandardMaterial3D
@@ -1066,9 +1075,17 @@ func _setup_mesh(mi: MeshInstance3D) -> void:
 		for piece in _split_mesh(mi, func(p: Vector3) -> int: return 0 if p.z > 0.0 else 1):
 			_setup_mesh(piece)
 		return
+	# Eigene Autos: Glas, das in die Leuchten-Zone reicht, teilen (Lampenabdeckungen dort werden klar)
+	if _profile.custom_file != "" and not mi.has_meta("lamp_cover") and _has_glass(mi) and _reaches_lamps(box):
+		for piece in _split_mesh(mi, func(p: Vector3) -> int: return 1 if _is_lamp_cover(p) else 0):
+			piece.set_meta("lamp_cover", piece.get_meta("part") == 1)
+			_setup_mesh(piece)
+		return
 	var front := box.get_center().z > 0.0
 	for s in mi.mesh.get_surface_count():
 		var replacement := _replacement_for(mi.mesh.surface_get_material(s), front)
+		if replacement == _glass and mi.get_meta("lamp_cover", false):
+			replacement = _clear_lamp_cover()
 		if replacement:
 			mi.set_surface_override_material(s, replacement)
 			if replacement == _glass and _car:
@@ -1085,6 +1102,68 @@ func _setup_mesh(mi: MeshInstance3D) -> void:
 		_interior.append(mi)
 	if _car:
 		mi.layers = OWN_CAR_LAYER
+
+
+## Eigene Autos: Leuchten-Zone und Oberkante der Leuchten vorne/hinten messen (aus den Punkten der Leuchten)
+func _measure_lamps(meshes: Array[MeshInstance3D]) -> void:
+	_lamp_tops = Vector2(-INF, -INF)
+	_lamp_limit = INF
+	if _profile.custom_file == "" or meshes.is_empty():
+		return
+	var model_box := _box_of(meshes)
+	_lamp_center = model_box.get_center().z
+	_lamp_limit = model_box.size.z * 0.5 * lamp_zone
+	for mi in meshes:
+		if not is_instance_valid(mi) or not _has_light(mi):
+			continue
+		var to_root := _to_root(mi)
+		for s in mi.mesh.get_surface_count():
+			var material := mi.mesh.surface_get_material(s)
+			if material == null or not (_any_match(material.resource_name, _profile.headlight_materials)
+					or _any_match(material.resource_name, _profile.taillight_materials)):
+				continue
+			var vertices: PackedVector3Array = mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+			for i in range(0, vertices.size(), 2):
+				var p := to_root * vertices[i]
+				if p.z - _lamp_center > _lamp_limit:
+					_lamp_tops.x = maxf(_lamp_tops.x, p.y)
+				elif p.z - _lamp_center < -_lamp_limit:
+					_lamp_tops.y = maxf(_lamp_tops.y, p.y)
+
+
+func _has_glass(mi: MeshInstance3D) -> bool:
+	for s in mi.mesh.get_surface_count():
+		var material := mi.mesh.surface_get_material(s)
+		if material and _any_match(material.resource_name, _profile.glass_materials):
+			return true
+	return false
+
+
+## Reicht diese Kiste in eine Leuchten-Zone, in der es Leuchten gibt?
+func _reaches_lamps(box: AABB) -> bool:
+	return (box.end.z - _lamp_center > _lamp_limit and _lamp_tops.x > -INF) \
+		or (box.position.z - _lamp_center < -_lamp_limit and _lamp_tops.y > -INF)
+
+
+## Liegt dieser Punkt (Mitte eines Dreiecks) über einer Leuchte: in der Zone und nicht höher als die Leuchten?
+func _is_lamp_cover(p: Vector3) -> bool:
+	var dz := p.z - _lamp_center
+	if dz > _lamp_limit:
+		return p.y <= _lamp_tops.x + 0.03
+	if dz < -_lamp_limit:
+		return p.y <= _lamp_tops.y + 0.03
+	return false
+
+
+## Klares Glas über Scheinwerfern und Rücklichtern (nur eigene Autos)
+func _clear_lamp_cover() -> StandardMaterial3D:
+	if _lamp_cover == null:
+		_lamp_cover = StandardMaterial3D.new()
+		_lamp_cover.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_lamp_cover.albedo_color = Color(1.0, 1.0, 1.0, 0.1)
+		_lamp_cover.roughness = 0.05
+		_lamp_cover.metallic_specular = 0.8
+	return _lamp_cover
 
 
 func _has_light(mi: MeshInstance3D) -> bool:

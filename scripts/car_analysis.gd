@@ -15,8 +15,12 @@ const RIM_WORDS := "(rims?$|(^|[^a-z])rims?([^a-z]|$)|felge|alloy)"
 const PAINT_WORDS := "(paint|(^|[^a-z])lack|lackierung|body.?col|livery)"
 const GLASS_WORDS := "(glass|(^|[^a-z])glas([^a-z]|$)|window|windshield|windscreen|scheibe)"
 const HEAD_WORDS := "(head.?light|head.?lamp|front.?light|front.?lamp|scheinwerfer|(^|[^a-z])hl([^a-z]|$)|high.?beam|low.?beam)"
-const TAIL_WORDS := "(tail.?light|tail.?lamp|rear.?light|rear.?lamp|brake.?light|stop.?light|rueck|rück|(^|[^a-z])tl([^a-z]|$)|(^|[^a-z])brake([^a-z]|$))"
+const TAIL_WORDS := "(tail.?light|tail.?lamp|rear.?light|rear.?lamp|brake.?light|stop.?light|rueck|rück|(^|[^a-z])tl([^a-z]|$)|(^|[^a-z])brake([^a-z]|$)|red.?(glass|lens))"
 const PLATE_WORDS := "(plate|licen[cs]e|kennzeichen|nummernschild)"
+## Leuchten ohne vorne/hinten im Namen („MAT_Light“): leuchten vorne als Scheinwerfer, hinten als Rücklicht
+const LIGHT_WORDS := "(light|lamp|leuchte|(^|[^a-z])led([^a-z]|$))"
+## So viel der Fläche einer allgemeinen Leuchte muss im vorderen oder hinteren Drittel liegen (sonst z. B. Farbe)
+const LIGHT_AT_ENDS := 0.6
 
 
 static func analyze(root: Node3D) -> Dictionary:
@@ -36,7 +40,7 @@ static func analyze(root: Node3D) -> Dictionary:
 	if wheels.is_empty():
 		wheels = _wheels_by_shape(parts, box)
 	if not wheels.is_empty():
-		wheels = _with_concentric(parts, wheels)
+		wheels = _with_concentric(parts, wheels, box)
 	# Vorne oder hinten? Scheinwerfer/Rücklichter, sonst liegt die Kabine (Glas) eher hinter der Mitte
 	var head := _without_wheel_materials(_materials(parts, HEAD_WORDS), parts, wheels)
 	var tail := _without_wheel_materials(_materials(parts, TAIL_WORDS), parts, wheels)
@@ -53,9 +57,16 @@ static func analyze(root: Node3D) -> Dictionary:
 		rotation += 180.0
 		_turn(parts, Basis(Vector3.UP, PI))
 		box = _merged(parts)
-	# Maßstab: echte Länge 2,6–6,5 m bleibt, sonst auf 4,4 m
+	# Allgemeine Leuchten (erst jetzt, die Richtung steht fest): vorne Scheinwerfer, hinten Rücklicht
+	var lights := _end_lights(parts, wheels, box, head + tail)
+	head.append_array(lights)
+	tail.append_array(lights)
+	for material in lights:
+		if glass.has(material):
+			glass.remove_at(glass.find(material))
+	# Maßstab: echte Länge 2,6–6,5 m bleibt, sonst auf 4,4 m (bzw. glatter Faktor wie 100 bei cm)
 	var length := box.size.z
-	var scale := 1.0 if length >= 2.6 and length <= 6.5 else 4.4 / maxf(length, 0.001)
+	var scale := 1.0 if length >= 2.6 and length <= 6.5 else _scale_for(length)
 	# Ecken (Mitte der Räder): gemessen oder geschätzt
 	var corners := _corner_centers(wheels, box)
 	if corners.is_empty():
@@ -201,7 +212,10 @@ static func _without_wheel_materials(materials: PackedStringArray, parts: Array,
 
 ## Glas: Name passt, oder das Material ist durchsichtig (aber keine Leuchte)
 static func _glass(parts: Array, head: PackedStringArray, tail: PackedStringArray) -> PackedStringArray:
-	var result := _materials(parts, GLASS_WORDS)
+	var result := PackedStringArray()
+	for material in _materials(parts, GLASS_WORDS):
+		if not head.has(material) and not tail.has(material):
+			result.append(material)
 	for part: Dictionary in parts:
 		for surface: Dictionary in part["surfaces"]:
 			var material: String = surface["material"]
@@ -267,18 +281,22 @@ static func _wheels_by_shape(parts: Array, box: AABB) -> Array:
 	return result if _corners_covered(result, box) >= 4 else []
 
 
-## Teile, die genau um ein erkanntes Rad liegen (gleiche Mitte, ähnliche Höhe): Reifen um die Felge, Bremsscheibe
-static func _with_concentric(parts: Array, wheels: Array) -> Array:
+## Teile, die genau um ein erkanntes Rad liegen (gleiche Achse, ähnliche Größe): Reifen um die Felge, Bremsscheibe,
+## auch der Reifen um eine Bremsscheibe (bis doppelt so groß; seitlich darf er etwas weiter außen sitzen)
+static func _with_concentric(parts: Array, wheels: Array, box: AABB) -> Array:
 	var result := wheels.duplicate()
 	for part: Dictionary in parts:
 		if result.has(part):
 			continue
 		var b: AABB = part["box"]
+		if b.size.y > box.size.z * 0.25:
+			continue
 		for wheel: Dictionary in wheels:
 			var w: AABB = wheel["box"]
 			var radius := maxf(w.size.y, b.size.y) * 0.5
-			var close := b.get_center().distance_to(w.get_center()) < radius * 0.35
-			var similar := b.size.y < w.size.y * 1.4 and b.size.y > w.size.y * 0.45 and b.size.z < w.size.z * 1.5
+			var offset := b.get_center() - w.get_center()
+			var close := Vector2(offset.y, offset.z).length() < radius * 0.35 and absf(offset.x) < radius * 0.8
+			var similar := b.size.y < w.size.y * 2.0 and b.size.y > w.size.y * 0.45 and b.size.z < w.size.z * 2.2
 			if close and similar:
 				result.append(part)
 				break
@@ -334,6 +352,44 @@ static func _corner_centers(wheels: Array, box: AABB) -> Array[Vector3]:
 	for corner in 4:
 		result.append(sums[corner].get_center() if used[corner] else estimate[corner])
 	return result
+
+
+## Allgemeine Leuchten-Materialien (Name passt, nicht schon Scheinwerfer/Rücklicht, nicht nur am Rad), deren Fläche
+## zum größten Teil im vorderen oder hinteren Drittel liegt
+static func _end_lights(parts: Array, wheels: Array, box: AABB, known: PackedStringArray) -> PackedStringArray:
+	var result := PackedStringArray()
+	var third := box.size.z / 3.0
+	for material in _without_wheel_materials(_materials(parts, LIGHT_WORDS), parts, wheels):
+		if known.has(material):
+			continue
+		# Punkte zählen (eine Fläche kann Scheinwerfer und Rücklichter zugleich enthalten, ihre Kiste läge dann mittig)
+		var at_ends := 0
+		var total := 0
+		for part: Dictionary in parts:
+			var surfaces: Array = part["surfaces"]
+			for s in surfaces.size():
+				if surfaces[s]["material"] != material:
+					continue
+				var to_root: Transform3D = part["transform"]
+				var vertices: PackedVector3Array = (part["mesh"] as Mesh).surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+				for i in range(0, vertices.size(), 4):
+					var z := (to_root * vertices[i]).z
+					total += 1
+					if z > box.end.z - third or z < box.position.z + third:
+						at_ends += 1
+		if total > 0 and float(at_ends) / total >= LIGHT_AT_ENDS:
+			result.append(material)
+	return result
+
+
+## Maßstab für Modelle in falscher Einheit: liegt der Faktor auf 4,4 m nahe an 10, 100, 1000 (oder 0,1 …), diesen
+## nehmen (dann stimmt die echte Größe), sonst auf 4,4 m
+static func _scale_for(length: float) -> float:
+	var wanted := 4.4 / maxf(length, 0.000001)
+	var power := pow(10.0, roundf(log(wanted) / log(10.0)))
+	if length * power >= 2.6 and length * power <= 6.5:
+		return power
+	return wanted
 
 
 static func _names(parts: Array) -> PackedStringArray:
