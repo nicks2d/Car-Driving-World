@@ -1,31 +1,28 @@
 class_name OpenWindows
 extends Node
 ## Fenster runter (Taste V): Die Seitenscheiben fahren in fold_seconds nach unten
-## (Car.windows_open, Shader car_glass.gdshader). Offen wird alles deutlich lauter: Motor und
-## Auspuff (Bus „Motor“), Regen und Wind (Bus „Umgebung“), der Tunnel hallt stärker, dazu
-## rauscht der Fahrtwind mit dem Tempo (Rauschen im Code erzeugt).
+## (Car.windows_open, Shader car_glass.gdshader). Offen wird es lauter: Regen und Wind (Bus „Umgebung“), im Tunnel
+## hallt es stärker (TunnelEffects), dazu rauscht der Fahrtwind mit dem Tempo (Rauschen im Code erzeugt). Den Motor macht EngineSound
+## selbst lauter und heller (Innenklang zwischen Cockpit und außen, seit 24.11. statt +6 dB auf dem Bus „Motor“).
 ## Beim SL 65 bleibt das Dach drauf: Das Modell hat kein eigenes Dachteil (Carbon-Dach ist Teil
 ## der Karosserie), es gibt also wie bei allen Autos die Fenster.
 
 @export var car: Car
 ## So lange brauchen die Scheiben ganz nach unten (Sekunden)
 @export var fold_seconds: float = 1.6
-## So viel lauter bei offenen Fenstern (dB)
-@export var engine_boost_db: float = 6.0
+## So viel lauter bei offenen Fenstern (dB): Regen, Wind
 @export var ambient_boost_db: float = 7.0
 ## Fahrtwind bei 100 km/h (dB)
 @export var wind_volume_db: float = -13.0
 
 var open: bool = false
 var _boosts: Array[AudioEffectAmplify] = []
-var _reverb: AudioEffectReverb
-var _reverb_wet: float = 0.0
 var _wind: AudioStreamPlayer
 
 
 func _ready() -> void:
 	# Lautstärke über einen eigenen Verstärker je Bus (die Regler im Menü bleiben unberührt)
-	for bus_name: String in ["Motor", "Umgebung"]:
+	for bus_name: String in ["Umgebung"]:
 		var bus := AudioServer.get_bus_index(bus_name)
 		if bus < 0:
 			continue
@@ -33,13 +30,6 @@ func _ready() -> void:
 		amplify.volume_db = 0.0
 		AudioServer.add_bus_effect(bus, amplify)
 		_boosts.append(amplify)
-	var tunnel := AudioServer.get_bus_index("Tunnel")
-	if tunnel >= 0:
-		for k in AudioServer.get_bus_effect_count(tunnel):
-			var effect := AudioServer.get_bus_effect(tunnel, k)
-			if effect is AudioEffectReverb:
-				_reverb = effect
-				_reverb_wet = _reverb.wet
 	_wind = AudioStreamPlayer.new()
 	_wind.stream = _wind_loop()
 	_wind.bus = "Umgebung"
@@ -87,11 +77,7 @@ func _process(delta: float) -> void:
 	car.windows_open = move_toward(car.windows_open, 1.0 if open else 0.0, delta / fold_seconds)
 	var amount := car.windows_open
 	if _boosts.size() >= 1:
-		_boosts[0].volume_db = engine_boost_db * amount
-	if _boosts.size() >= 2:
-		_boosts[1].volume_db = ambient_boost_db * amount
-	if _reverb:
-		_reverb.wet = _reverb_wet + 0.25 * amount
+		_boosts[0].volume_db = ambient_boost_db * amount
 	var kmh := car.linear_velocity.length() * 3.6
 	var loud := wind_volume_db + 20.0 * log(maxf(kmh, 5.0) / 100.0) / log(10.0)
 	_wind.volume_db = loud if amount > 0.01 else -80.0

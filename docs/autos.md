@@ -175,9 +175,10 @@
 ## Fenster und Kennzeichen
 
 - Fenster (V, `open_windows.gd`, `car_glass.gdshader`): Seitenscheiben fahren in 1,6 s weg (Shader
-  verwirft Glas mit Normale quer zum Auto über der Gürtellinie). Lauter: Motor-Bus +6 dB, Umgebung
-  +7 dB, Tunnel-Hall +0,25, Fahrtwind. Aufnahme Autobahn 130 km/h: zu −22,3 dBFS, offen −10,8 (mit
-  Wind −13 dB jetzt etwas weniger). SL 65: kein Dach zum Abnehmen, das Carbon-Dach gehört im Modell
+  verwirft Glas mit Normale quer zum Auto über der Gürtellinie). Lauter: Umgebung +7 dB, Fahrtwind, im Tunnel
+  mehr Hall (×1,55). Seit 24.11. macht der Motor das selbst (Innenklang, siehe unten) statt Motor-Bus +6 dB; der
+  Tunnel-Hall +0,25 galt vorher auch außerhalb von Tunneln (Fehler: dröhnte mit offenem Fenster überall, +14 dB
+  unter 150 Hz). Alte Aufnahme Autobahn 130 km/h: zu −22,3 dBFS, offen −10,8. SL 65: kein Dach zum Abnehmen, das Carbon-Dach gehört im Modell
   zur Karosserie (kein eigenes Teil), deshalb wie alle nur Fenster.
 - Kennzeichen (`license_plate.gd`, `LicensePlate`): eigene Strich-Schrift (4 × 8-Raster, an die
   FE-Schrift angelehnt, keine Schriftdatei), EU-Feld mit Sternen und „D“, Format 1–3 Buchstaben, 1–2
@@ -360,6 +361,28 @@
 - Kassettenradio (`sound_mix.gd`): Bei Tacho-Stil `retro` bekommt der Bus „Musik“ Hochpass 140 Hz, Tiefpass
   4,2 kHz, Leiern (Chorus mit einer Stimme, 0,55 Hz, 2,2 ms) und leichte Bandsättigung. Es gibt noch keine Musik
   (Nick am 23.11.: ohne Musik), der Klang ist vorbereitet.
+
+## Innen- und Außenklang, Burnout (24.11.)
+
+- Innenklang (`engine_sound.gd`): `inside` 0 (außen) bis 1 (Cockpit/Ego, Fenster zu), offene Fenster 0,45, in
+  0,4 s übergeblendet. Außen wie bisher (alles zusammen weich begrenzt). Innen: der fertige, weich begrenzte
+  Auspuffklang (Motor, Knallen, Schalt-Knall) durch einen zweistufigen Tiefpass 650 Hz ×0,8 (erst begrenzen, dann
+  dämpfen, sonst macht der Begrenzer die Höhen neu), Ansaugen durch 1,5 kHz ×1,6, Reifenquietschen ×0,75. Neu:
+  Getriebeheulen (30 Hz pro m/s, lauter unter Last; außen 20 %) und Abrollgeräusch (gefiltertes Rauschen, mit dem
+  Tempo; außen 35 %).
+- Gemessen (`--recordbus=Motor --record=…`, M2, Autobahn ~150 km/h, nur Geräusche des Autos), Pegel und Bänder
+  <150 / 150–600 / 600–1500 / 1500–4000 / >4000 Hz in dB:
+  außen −20,1 dB (−28,9 −25,7 −29,7 −33,4 −35,3), Fenster offen −23,1 dB (−31,3 −28,7 −33,3 −36,8 −37,3),
+  innen −25,1 dB (−33,3 −31,0 −35,5 −38,0 −37,7). Der Auspuff-Bereich 600–1500 Hz innen 6 dB leiser, über 4 kHz
+  bleiben Abrollen und Getriebe (Anteil hoch 13 % → 17 %).
+- Burnout (`car.gd`): Gas und Bremse (je über 0,4) unter 8 km/h, nur reiner Heckantrieb bzw. M5 im 2WD-Modus
+  (`front_drive_share() ≤ 0,01`), ohne Handbremse; `burnout` 0–1 in einer Drittelsekunde. Vorderräder bremsen voll,
+  hinten keine Bremse, 10 % der Antriebskraft schieben, Seitenhalt hinten ×0,35 (das Heck kann ausbrechen). Die
+  Drehzahl steigt mit dem Gas bis 80 % der Begrenzer-Drehzahl; `burnout_wheel_speed` = Drehzahl/Übersetzung.
+  CarModel dreht die Teile der Hinterräder zusätzlich um die Achse (die Physik dreht Räder nur mit dem Tempo).
+  `wheel_slip` meldet hinten den Burnout: Quietschen, Rauch (jetzt 160 Partikel, beim Driften 55 %), und alle
+  0,08 s ein Stück Gummi (0,3–0,6 m, weiche Ränder) unter jedes Hinterrad; die Stücke bleiben liegen, bis der
+  Vorrat (3000) sie wieder braucht. Test: `--burnout=S` (Bremse nach S s los, 0 = festhalten).
 
 ## Sound-Mix: Limiter, Ansagen, Hall der Umgebung (17.11.)
 

@@ -49,6 +49,7 @@ extends Node
 ## --windows=S    Fenster öffnen: beim Foto sofort, beim Benchmark nach S Sekunden
 ## --record=PFAD  mit --bench oder --dyno: den ganzen Ton (Master) als WAV speichern (z. B. zum Vergleich
 ##                Fenster zu/offen, Ausgabe der Lautstärke pro Sekunde mit einem Python-Skript)
+## --recordbus=B  mit --record: nur diesen Audio-Bus aufnehmen (z. B. Motor = alle Geräusche des Autos)
 ## --signal=left|right|hazard  Blinker bzw. Warnblinker fürs Foto an (leuchtend)
 ## --aurora       Polarlicht zeigen (Winternacht, z. B. --season=winter --time=23 --heading=180)
 ## --car=ID       mit diesem Auto starten (Profil cars/ID.tres, z. B. e30, e92, f90, g90)
@@ -109,6 +110,7 @@ extends Node
 ##                z. B. --carfx=1,-1,-1 für Tropfen ohne Regen oder --carfx=-1,1,-1 für Schnee auf dem Auto
 ## --wiper=P    Scheibenwischer fürs Foto fest an dieser Stelle des Wischgangs (0–1, 0,25 = halb oben)
 ## --tacho=glas Tacho im HUD wie bisher (Glas) statt im Stil des Autos (GameSettings)
+## --burnout=S   fürs Foto: Gas und Bremse zugleich (Burnout), nach S Sekunden die Bremse los (0 = festhalten)
 ## --levels       mit --bench: Pegel jedes Audio-Busses messen (Spitze und Mittel in dB, Anteil der Bilder
 ##                über -1 dB auf dem Master vor dem Limiter) und mit SoundMix-Hall alle 2 s ausgeben
 ## --junctionshot[=yield] Foto einer Kreuzung: die nächste mit Stoppschild (bzw. „Vorfahrt gewähren“), ein
@@ -186,6 +188,10 @@ var _traffic_view_type: String = ""
 var _traffic_view_angle: float = 0.0
 var _mesh_check: bool = false
 var _steer: String = ""
+## --burnout: Sekunden bis die Bremse losgelassen wird (negativ = kein Burnout, 0 = festhalten)
+var _burnout_release: float = -1.0
+var _burnout_time: float = 0.0
+var _burnout_done: bool = false
 ## Kamera-Ansicht (--view): "", "cockpit" oder "ego"
 var _view: String = ""
 ## Bildrate der Rückspiegel (--mirrorfps), negativ = Standard
@@ -221,6 +227,7 @@ var _meteors: bool = false
 var _look_moon: bool = false
 var _record_path: String = ""
 var _recorder: AudioEffectRecord
+var _record_bus: String = "Master"
 var _rainbow: bool = false
 var _signal: String = ""
 var _aurora: bool = false
@@ -408,6 +415,8 @@ func _ready() -> void:
 				_traffic_view_angle = float(parts_tv[1]) if parts_tv.size() > 1 else 0.0
 			"steer":
 				_steer = value
+			"burnout":
+				_burnout_release = float(value) if value != "" else 0.0
 			"view":
 				_view = value
 			"mirrorfps":
@@ -489,6 +498,8 @@ func _ready() -> void:
 				_windows_at = float(value) if value != "" else 0.0
 			"record":
 				_record_path = value
+			"recordbus":
+				_record_bus = value
 			"rainbow":
 				_rainbow = true
 			"signal":
@@ -580,6 +591,10 @@ func on_world_ready(game: Node3D) -> void:
 		_place_car_view_camera()
 	if _steer != "":
 		Input.action_press("steer_left" if _steer == "left" else "steer_right")
+	if _burnout_release >= 0.0:
+		Input.action_press("accelerate")
+		Input.action_press("brake")
+		_burnout_time = 0.0
 	if _car_fx != Vector3(-1.0, -1.0, -1.0):
 		(game.car.get_node("CarWeather") as CarWeather).forced = _car_fx
 	if _wiper_phase >= 0.0 and game.car.has_node("Wipers"):
@@ -620,7 +635,7 @@ func on_world_ready(game: Node3D) -> void:
 		if game.has_node("HUD/" + part):
 			game.get_node("HUD/" + part).visible = false
 	# Bei Fotos bleibt das Auto stehen (sonst rollt es oder Tastendrücke anderer Fenster landen hier)
-	if _shot_name != "" and _bench_seconds <= 0.0 and _game.car is Car:
+	if _shot_name != "" and _bench_seconds <= 0.0 and _game.car is Car and _burnout_release < 0.0:
 		(_game.car as Car).throttle_enabled = false
 	if _has_jump:
 		_has_jump = false
@@ -674,11 +689,18 @@ func _start_bench() -> void:
 	_last_position = _game.car.global_position
 	if _record_path != "":
 		_recorder = AudioEffectRecord.new()
-		AudioServer.add_bus_effect(AudioServer.get_bus_index("Master"), _recorder)
+		AudioServer.add_bus_effect(maxi(AudioServer.get_bus_index(_record_bus), 0), _recorder)
 		_recorder.set_recording_active(true)
 
 
 func _process(delta: float) -> void:
+	if _burnout_release > 0.0 and _game:
+		_burnout_time += delta
+		if _burnout_time >= _burnout_release:
+			Input.action_release("brake")
+			print("Burnout: Bremse los nach %.1f s" % _burnout_time)
+			_burnout_release = -1.0
+			_burnout_done = true
 	if _load_shot >= 0.0 and Time.get_ticks_msec() - _load_start_msec > _load_shot * 1000.0:
 		_load_shot = -1.0
 		_save_image("laden")
@@ -720,7 +742,8 @@ func _process(delta: float) -> void:
 				(_game.get_node("Puddles") as Puddles).splash(80.0)
 			if _fly_height > 0.0:
 				_place_fly_camera()
-			if _car_view >= 0.0:
+			# Nach dem Burnout bleibt die Kamera stehen (Blick auf den Gummifleck statt hinter dem Auto her)
+			if _car_view >= 0.0 and not _burnout_done:
 				_place_car_view_camera()
 			if _junction_car:
 				_place_junction_camera()
@@ -1517,7 +1540,7 @@ func _prepare_shot() -> void:
 		_timer = 0.0
 		if _record_path != "":
 			_recorder = AudioEffectRecord.new()
-			AudioServer.add_bus_effect(AudioServer.get_bus_index("Master"), _recorder)
+			AudioServer.add_bus_effect(maxi(AudioServer.get_bus_index(_record_bus), 0), _recorder)
 			_recorder.set_recording_active(true)
 
 

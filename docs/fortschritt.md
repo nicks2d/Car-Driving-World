@@ -108,3 +108,6 @@ erledigten Aufgaben in der Reihenfolge, in der sie gebaut wurden.
 - [x] Teil 1 (24.11.): Scheibenwischer mit Regensensor (Intervall, Stufe 1/2, auch bei Schnee; Tropfen werden
   weggewischt), Tacho im Stil des Autos in HUD und Kombiinstrument (6 Stile, eigene Autos nach Baujahr, Glas
   umschaltbar), Kassetten-Klang für Musik im E30 vorbereitet (noch keine Musik); Testläufe ohne eigene Autos
+- [x] Teil 2 (24.11.): Innen- und Außenklang (innen gedämpfter Auspuff, Getriebeheulen, Abrollen; offene Fenster
+  dazwischen; gemessen außen −20,1 / offen −23,1 / innen −25,1 dB), Hall-Fehler bei offenem Fenster behoben,
+  Burnout mit durchdrehenden Hinterrädern, Rauch, Quietschen und Gummifleck

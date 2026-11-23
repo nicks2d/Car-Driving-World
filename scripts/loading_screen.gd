@@ -29,6 +29,8 @@ const TIPS: Array[String] = [
 	"{flash_lights} gibt Lichthupe: Manche Autos nehmen ein Rennen an.",
 	"{time_warp} gedrückt halten lässt die Zeit schneller laufen.",
 	"{toggle_windows} öffnet die Fenster, dann hört man den Motor besser.",
+	"Burnout: {accelerate} und {brake} zugleich im Stand (Heckantrieb, M5 im 2WD-Modus).",
+	"Im Cockpit klingt der Motor gedämpfter, dafür hört man Getriebe und Reifen.",
 	"Aussichtspunkte und Orte sammelst du in der Entdecker-Karte (Garage).",
 	"Auf der Autobahn gibt es kein Tempolimit, nur Hinweise vor Kurven.",
 	"Im Berufsverkehr morgens und am späten Nachmittag wird es auf der Autobahn voll.",

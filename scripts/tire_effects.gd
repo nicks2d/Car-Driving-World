@@ -4,6 +4,8 @@ extends Node3D
 ## wird der älteste Streifen wiederverwendet, so bleibt die Rechenzeit immer gleich.
 ## Rauch: ein Partikelsystem an jedem Hinterrad.
 ## Gischt: auf nasser oder verschneiter Straße sprüht hinter den Hinterrädern feiner Nebel.
+## Burnout (Car.burnout): dichter Rauch an den Hinterrädern, und unter ihnen wird ein Gummifleck immer dunkler
+## (kurze Stücke an fast derselben Stelle übereinander; sie bleiben liegen, bis der Vorrat sie wieder braucht).
 
 ## So viele Spur-Stücke gibt es höchstens (je ca. 0,4 m lang)
 @export var max_marks: int = 3000
@@ -19,6 +21,13 @@ extends Node3D
 @export var spray_min_kmh: float = 25.0
 @export var full_spray_kmh: float = 160.0
 
+## Burnout: alle so viele Sekunden ein Stück Gummi unter jedes Hinterrad (Länge in Metern, Deckkraft je Stück)
+@export var burnout_mark_interval: float = 0.08
+@export var burnout_mark_length: float = 0.5
+@export_range(0.0, 1.0) var burnout_mark_opacity: float = 0.22
+## Rauch beim normalen Rutschen (Anteil der Menge; beim Burnout die volle Menge)
+@export_range(0.0, 1.0) var drift_smoke_share: float = 0.55
+
 const MARK_STEP: float = 0.4
 
 var _car: Car
@@ -29,6 +38,7 @@ var _marks: MultiMesh
 var _next_mark: int = 0
 var _smokes: Array[GPUParticles3D] = []
 var _sprays: Array[GPUParticles3D] = []
+var _burnout_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -61,17 +71,24 @@ func _on_profile_changed(profile: CarProfile) -> void:
 		_sprays[i].position = Car.resting_wheel_center(profile, 2 + i) + Vector3(0.0, -0.2, -0.35)
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	var smoke_index := 0
+	_burnout_timer -= delta
+	var burnout_mark := _car.burnout > 0.3 and _burnout_timer <= 0.0
+	if burnout_mark:
+		_burnout_timer = burnout_mark_interval
 	for i in _wheels.size():
 		var wheel := _wheels[i]
 		var slip := _car.wheel_slip(wheel)
 		_update_mark(i, wheel, slip)
+		if burnout_mark and _is_rear(wheel) and wheel.is_in_contact():
+			_add_burnout_mark(wheel)
 		if _is_rear(wheel) and smoke_index < _smokes.size():
 			var smoke := _smokes[smoke_index]
 			smoke_index += 1
 			smoke.emitting = slip > smoke_threshold
-			smoke.amount_ratio = clampf((slip - smoke_threshold) / (1.0 - smoke_threshold) + 0.3, 0.0, 1.0)
+			var ratio := clampf((slip - smoke_threshold) / (1.0 - smoke_threshold) + 0.3, 0.0, 1.0)
+			smoke.amount_ratio = maxf(ratio * drift_smoke_share, _car.burnout)
 	var speed_kmh := _car.linear_velocity.length() * 3.6
 	for spray in _sprays:
 		spray.emitting = _car.wetness > spray_wetness and speed_kmh > spray_min_kmh
@@ -105,6 +122,19 @@ func _update_mark(i: int, wheel: VehicleWheel3D, slip: float) -> void:
 	_last_points[i] = point
 
 
+## Burnout: kurzes Stück Gummi unter dem Rad, leicht versetzt (der Fleck wird mit der Zeit dunkel und breit)
+func _add_burnout_mark(wheel: VehicleWheel3D) -> void:
+	var normal := wheel.get_contact_normal()
+	var forward := (_car.global_basis.z - normal * _car.global_basis.z.dot(normal)).normalized()
+	var jitter := _car.global_basis.x * randf_range(-0.04, 0.04) + forward * randf_range(-0.2, 0.2)
+	var point := wheel.get_contact_point() + normal * 0.021 + jitter
+	var side := normal.cross(forward).normalized() * mark_width * randf_range(0.9, 1.25)
+	var mark_basis := Basis(side, normal, forward * burnout_mark_length * randf_range(0.6, 1.2))
+	_marks.set_instance_transform(_next_mark, Transform3D(mark_basis, point))
+	_marks.set_instance_color(_next_mark, Color(1.0, 1.0, 1.0, burnout_mark_opacity * _car.burnout))
+	_next_mark = (_next_mark + 1) % max_marks
+
+
 func _create_marks() -> void:
 	# Ein flaches Viereck 1 x 1 m; Breite und Länge kommen aus der Transform jedes Stücks
 	var quad := QuadMesh.new()
@@ -114,6 +144,14 @@ func _create_marks() -> void:
 	material.albedo_color = Color(0.02, 0.02, 0.02)
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.vertex_color_use_as_albedo = true
+	# Weiche Ränder quer zur Spur (der Länge nach schließen die Stücke aneinander an)
+	var edge := Gradient.new()
+	edge.offsets = PackedFloat32Array([0.0, 0.22, 0.78, 1.0])
+	edge.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+	var edge_texture := GradientTexture1D.new()
+	edge_texture.gradient = edge
+	edge_texture.width = 64
+	material.albedo_texture = edge_texture
 	material.roughness = 0.9
 	quad.material = material
 	_marks = MultiMesh.new()
@@ -159,7 +197,7 @@ func _create_spray(wheel: VehicleWheel3D) -> GPUParticles3D:
 ## Weißgrauer Rauch, der hinter dem Rad aufsteigt, größer wird und verblasst
 func _create_smoke(wheel: VehicleWheel3D) -> GPUParticles3D:
 	var particles := GPUParticles3D.new()
-	particles.amount = 90
+	particles.amount = 160
 	particles.lifetime = 2.2
 	particles.emitting = false
 	# Partikel bleiben in der Welt stehen, wenn das Auto weiterfährt

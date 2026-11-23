@@ -100,6 +100,9 @@ static var _low_beam: ImageTexture
 static var _high_beam: ImageTexture
 ## Wetter am Auto (CarWeather): nass, Schnee, Eis (0–1); Zusatzdurchgang über dem Lack; Kontaktschatten
 var _fx := Vector3.ZERO
+## Burnout: Zusatzdrehung der Hinterräder und die Lage ihrer Teile ohne sie
+var _spin_angle: float = 0.0
+var _spin_base: Dictionary = {}
 ## Frontscheibe im Auto (für die Scheibenwischer): Mitte der Unter- und Oberkante, halbe Breite; leer = unbekannt
 var windshield: Dictionary = {}
 ## Wischer-Teile des Modells (Name „wiper“/„wischer“), bewegt von Wipers
@@ -226,6 +229,23 @@ func _physics_process(_delta: float) -> void:
 		_steering.transform = Transform3D(Basis(_steering_axis, _car.steering * _profile.steering_ratio),
 			_profile.steering_wheel_center)
 	_update_body_motion(_delta)
+	_spin_rear_wheels(_delta)
+
+
+## Burnout: Die Physik dreht Räder nur mit dem Tempo; im Stand drehen hier die Teile der Hinterräder zusätzlich
+## um die Achse (x) des Physik-Rads
+func _spin_rear_wheels(delta: float) -> void:
+	if _car == null or _anchors.size() < 4 or _car.burnout_wheel_speed <= 0.0:
+		return
+	_spin_angle = fmod(_spin_angle + _car.burnout_wheel_speed * delta, TAU)
+	for corner in [2, 3]:
+		for child in _anchors[corner].get_children():
+			var part := child as MeshInstance3D
+			if part == null or not part.visible:
+				continue
+			if not _spin_base.has(part):
+				_spin_base[part] = part.transform
+			part.transform = Transform3D(Basis(Vector3.RIGHT, _spin_angle)) * (_spin_base[part] as Transform3D)
 
 
 func _process(_delta: float) -> void:
@@ -982,6 +1002,8 @@ func _make_materials() -> void:
 	_glass_box = AABB()
 	windshield = {}
 	wiper_meshes.clear()
+	_spin_base.clear()
+	_spin_angle = 0.0
 	_windshield_points.clear()
 	_rim = null
 	_tire = null

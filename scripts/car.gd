@@ -49,6 +49,14 @@ signal profile_changed(new_profile: CarProfile)
 ## und bei Heckantrieb ab so viel Gas im 1. oder 2. Gang ebenfalls
 @export var handbrake_drift_seconds: float = 1.5
 @export_range(0.0, 1.0) var drift_throttle: float = 0.8
+## Burnout: Bremse und Gas zugleich im Stand (nur Heckantrieb bzw. 2WD-Modus der M5). Die Vorderräder bleiben fest,
+## die Hinterräder drehen durch (CarModel dreht sie, TireEffects macht Rauch und Gummi, EngineSound quietscht).
+## Bis zu diesem Tempo (km/h), so viel der Antriebskraft schiebt das Auto noch an, so viel Seitenhalt bleibt hinten,
+## so hoch dreht der Motor (Anteil der Begrenzer-Drehzahl bei Vollgas)
+@export var burnout_max_kmh: float = 8.0
+@export_range(0.0, 1.0) var burnout_push: float = 0.1
+@export_range(0.0, 1.0) var burnout_rear_grip: float = 0.35
+@export_range(0.0, 1.0) var burnout_rpm_share: float = 0.8
 
 @export_group("Reset")
 ## Um so viele Meter wird das Auto beim Aufrichten (Taste R) angehoben
@@ -92,6 +100,9 @@ var hazard: bool = false
 var signal_lit: bool = false
 ## 2WD-Modus (nur Autos mit two_wd_switch, Taste U): Heckantrieb, Stabilitätshilfe aus
 var two_wheel_drive: bool = false
+## Burnout gerade: 0 (keiner) bis 1 (voll); Drehtempo der Hinterräder dabei (rad/s)
+var burnout: float = 0.0
+var burnout_wheel_speed: float = 0.0
 ## Bis zu diesem Tempo (km/h) lässt sich 2WD umschalten
 const TWO_WD_MAX_KMH: float = 10.0
 
@@ -272,7 +283,12 @@ func _update_gearbox(delta: float, forward_speed: float) -> void:
 	var target := maxf(rpm_from_wheels, profile.idle_rpm)
 	if absi(gear) == 1:
 		target = maxf(target, clutch_rpm)
+	# Burnout: Kupplung zu, die Hinterräder drehen frei: der Motor dreht mit dem Gas hoch
+	if burnout > 0.0:
+		var spin_rpm := profile.idle_rpm + (profile.redline_rpm * burnout_rpm_share - profile.idle_rpm) * throttle_input
+		target = lerpf(target, maxf(target, spin_rpm), burnout)
 	engine_rpm = move_toward(engine_rpm, minf(target, profile.redline_rpm), 30000.0 * delta)
+	burnout_wheel_speed = engine_rpm / _current_ratio() * TAU / 60.0 * burnout if gear >= 1 else 0.0
 
 
 func _shift_to(new_gear: int) -> void:
@@ -331,6 +347,8 @@ func _measure_drift_angle() -> float:
 ## und Quietschen. Godot meldet Rutschen über get_skidinfo(); bei den Hinterrädern zählt
 ## zusätzlich der Driftwinkel des ganzen Autos.
 func wheel_slip(wheel: VehicleWheel3D) -> float:
+	if burnout > 0.0 and (wheel == _rear_left or wheel == _rear_right) and wheel.is_in_contact():
+		return burnout
 	if not wheel.is_in_contact() or linear_velocity.length() < 2.0:
 		return 0.0
 	var slip := clampf((0.9 - wheel.get_skidinfo()) / 0.6, 0.0, 1.0)
@@ -353,8 +371,16 @@ func _update_engine_and_brakes(forward_speed: float) -> void:
 	var drive_force: float = 0.0
 	var brake_value: float = 0.0
 	var speed_kmh := forward_speed * 3.6
+	# Burnout: Gas und Bremse zugleich, fast im Stand, Heckantrieb (oder 2WD), Handbremse nicht gezogen
+	var pedal_brake := Input.get_action_strength("brake") if throttle_enabled else 0.0
+	var wants_burnout := throttle > 0.4 and pedal_brake > 0.4 and absf(speed_kmh) < burnout_max_kmh and gear >= 1 \
+		and front_drive_share() <= 0.01 and not Input.is_action_pressed("handbrake")
+	burnout = move_toward(burnout, 1.0 if wants_burnout else 0.0, get_physics_process_delta_time() * 3.0)
 
-	if throttle > 0.0:
+	if burnout > 0.0:
+		# Nur ein kleiner Teil der Kraft schiebt das Auto gegen die festen Vorderräder
+		drive_force = _drive_force() * throttle * burnout_push
+	elif throttle > 0.0:
 		if forward_speed < -0.5:
 			# Rollt noch rückwärts: Gas bremst erst einmal ab
 			brake_value = profile.brake_strength * throttle
@@ -384,6 +410,12 @@ func _update_engine_and_brakes(forward_speed: float) -> void:
 	_rear_right.engine_force = rear
 	brake = brake_value
 	braking = brake_value > engine_brake_strength
+	if burnout > 0.0:
+		# Vorne fest gebremst, hinten frei
+		_front_left.brake = profile.brake_strength * burnout
+		_front_right.brake = profile.brake_strength * burnout
+		_rear_left.brake = 0.0
+		_rear_right.brake = 0.0
 
 
 ## Grip der Hinterräder: Handbremse und Vollgas in schnellen Kurven lassen das Heck rutschen
@@ -412,6 +444,7 @@ func _update_rear_grip() -> void:
 	if _drift_intent():
 		oversteer = maxf(oversteer, base_oversteer * 1.8)
 	grip *= 1.0 - oversteer * power * power * power * clampf((lateral - 3.0) / power_oversteer_lateral, 0.0, 1.0)
+	grip *= lerpf(1.0, burnout_rear_grip, burnout)
 	for wheel: VehicleWheel3D in [_rear_left, _rear_right]:
 		if pulled:
 			wheel.brake = profile.handbrake_strength

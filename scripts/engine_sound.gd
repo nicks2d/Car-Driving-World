@@ -11,6 +11,9 @@ extends Node
 ## Dazu kommen Ansauggeräusch, Turbo-Pfeifen (steigt mit dem Ladedruck), das Zischen des
 ## Abblasventils, Begrenzer-Stottern, ein „Krack“ beim Hochschalten unter Vollgas,
 ## Knallen im Auspuff beim Gaswegnehmen (Pops & Bangs) und Reifenquietschen.
+## Innen und außen: In Cockpit- und Ego-Sicht läuft der Auspuffklang durch einen Tiefpass (dumpf, etwas leiser),
+## dafür sind Ansaugen, Turbo, Getriebeheulen und Abrollgeräusch deutlicher. Von außen der volle Auspuff, Getriebe
+## und Abrollen nur leise. Offene Fenster liegen dazwischen. Beim Kamerawechsel wird weich übergeblendet.
 
 ## Bei jedem Knall im Auspuff (für die Flammen an den Endrohren), strength 0..1
 signal popped(strength: float)
@@ -25,6 +28,23 @@ signal popped(strength: float)
 ## So schnell baut der Turbo Ladedruck auf und ab (Anteil pro Sekunde)
 @export var spool_rate: float = 1.4
 @export var spool_down_rate: float = 4.0
+@export_group("Innen und außen")
+## Auspuff von innen: Tiefpass (Hz) und wie laut er dann noch ist; Ansaugen innen lauter, aber durch die
+## Spritzwand etwas gedämpft (Tiefpass Hz)
+@export var inside_cutoff_hz: float = 650.0
+@export var inside_exhaust_gain: float = 0.8
+@export var inside_intake_gain: float = 1.6
+@export var inside_intake_cutoff_hz: float = 1500.0
+## Überblenden beim Kamerawechsel (Sekunden); offene Fenster: so viel Innenklang bleibt (0 = wie außen)
+@export var inside_blend_seconds: float = 0.4
+@export var open_window_inside: float = 0.45
+## Getriebeheulen (Hz pro m/s Tempo) und Abrollgeräusch: Anteile innen; außen nur dieser Teil davon
+@export var whine_hz_per_mps: float = 30.0
+@export_range(0.0, 1.0) var whine_volume: float = 0.05
+@export_range(0.0, 1.0) var roll_volume: float = 0.16
+@export var outside_whine_share: float = 0.2
+@export var outside_roll_share: float = 0.35
+@export_group("")
 ## Abtastrate: 48 kHz (klarere Obertöne, Pops und Turbo; kostet 0,53 statt 0,25 ms pro Bild bei 22 kHz)
 @export var mix_rate: float = 48000.0
 
@@ -57,6 +77,17 @@ var _blow_low: float = 0.0
 var _rpm: float = 900.0
 var _load: float = 0.0
 var _squeal: float = 0.0
+## Innenklang 0 (außen) bis 1 (Cockpit, Fenster zu), weich übergeblendet
+var inside: float = 0.0
+var _inside_audio: float = 0.0
+var _exhaust_low: float = 0.0
+var _exhaust_low2: float = 0.0
+var _intake_low: float = 0.0
+var _whine_phase: float = 0.0
+var _roll_a: float = 0.0
+var _roll_b: float = 0.0
+var _speed_audio: float = 0.0
+var _model: CarModel
 ## Rechenzeit des Klangs (für den Benchmark): Summe in Mikrosekunden und Anzahl Bilder
 var cost_usec: int = 0
 var cost_frames: int = 0
@@ -187,6 +218,13 @@ func average_cost_ms() -> float:
 
 func _fill(delta: float) -> void:
 	_update_exhaust(delta)
+	# Innen oder außen? (Kamera im Auto, Fenster)
+	if _model == null:
+		_model = _car.get_node_or_null("Model") as CarModel
+	var wanted_inside := 0.0
+	if _model and _model.cockpit_view_active():
+		wanted_inside = lerpf(1.0, open_window_inside, _car.windows_open)
+	inside = move_toward(inside, wanted_inside, delta / maxf(inside_blend_seconds, 0.01))
 	var frames := _playback.get_frames_available()
 	if frames <= 0:
 		return
@@ -205,11 +243,18 @@ func _fill(delta: float) -> void:
 	for wheel in _wheels:
 		target_squeal = maxf(target_squeal, _car.wheel_slip(wheel))
 	target_squeal *= clampf(_car.linear_velocity.length() / 8.0, 0.0, 1.0)
+	# Burnout: Die Hinterräder quietschen auch im Stand
+	target_squeal = maxf(target_squeal, _car.burnout)
 	var buffer := PackedVector2Array()
 	buffer.resize(frames)
 	var start_rpm := _rpm
 	var start_load := _load
 	var start_squeal := _squeal
+	var start_inside := _inside_audio
+	var start_speed := _speed_audio
+	var target_speed := _car.linear_velocity.length()
+	var low_coefficient := 1.0 - exp(-TAU * inside_cutoff_hz / mix_rate)
+	var intake_coefficient := 1.0 - exp(-TAU * inside_intake_cutoff_hz / mix_rate)
 	for i in frames:
 		var t := float(i + 1) / frames
 		var rpm := lerpf(start_rpm, target_rpm, t)
@@ -262,13 +307,38 @@ func _fill(delta: float) -> void:
 		_vibrato_phase = fmod(_vibrato_phase + 7.0 / mix_rate, 1.0)
 		_squeal_phase = fmod(_squeal_phase + (950.0 + sin(_vibrato_phase * TAU) * 45.0) / mix_rate, 1.0)
 		var tire := (sin(_squeal_phase * TAU) + 0.35 * sin(_squeal_phase * TAU * 2.0)) * squeal * squeal
-		var sample := engine * engine_volume + intake * intake_volume + turbo * turbo_volume \
-			+ blow * blow_off_volume + bang * pop_volume + crack * shift_volume + tire * squeal_volume
-		# Weich begrenzen, damit es nie hart übersteuert
-		sample = sample / (1.0 + absf(sample))
+		# Innen: Auspuff (Motor, Knallen, Schalt-Knall) gedämpft, Ansaugen lauter und etwas dumpfer
+		var ins := lerpf(start_inside, inside, t)
+		var exhaust := engine * engine_volume + bang * pop_volume + crack * shift_volume
+		# Innen hört man den fertigen (weich begrenzten) Auspuffklang durch die Karosserie: erst begrenzen, dann
+		# dämpfen (sonst macht der Begrenzer die hohen Töne wieder)
+		_exhaust_low += (exhaust / (1.0 + absf(exhaust)) - _exhaust_low) * low_coefficient
+		_exhaust_low2 += (_exhaust_low - _exhaust_low2) * low_coefficient
+		_intake_low += (intake - _intake_low) * intake_coefficient
+		# Getriebeheulen: Ton mit dem Tempo (Zahnräder), lauter unter Last
+		var speed := lerpf(start_speed, target_speed, t)
+		_whine_phase = fmod(_whine_phase + speed * whine_hz_per_mps / mix_rate, 1.0)
+		var whine := (sin(_whine_phase * TAU) + 0.25 * sin(_whine_phase * TAU * 2.0)) \
+			* clampf(speed / 35.0, 0.0, 1.0) * (0.3 + 0.7 * engine_load) * lerpf(outside_whine_share, 1.0, ins)
+		# Abrollgeräusch: tiefes, gefiltertes Rauschen der Reifen, mit dem Tempo lauter
+		_roll_a += (randf_range(-1.0, 1.0) - _roll_a) * 0.09
+		_roll_b += (_roll_a - _roll_b) * 0.012
+		var roll := (_roll_a - _roll_b) * pow(clampf(speed / 40.0, 0.0, 1.5), 1.3) * lerpf(outside_roll_share, 1.0, ins)
+		var others := turbo * turbo_volume + blow * blow_off_volume + whine * whine_volume + roll * roll_volume
+		# Außen wie bisher: alles zusammen weich begrenzen, damit es nie hart übersteuert
+		var outside := exhaust + intake * intake_volume + others + tire * squeal_volume
+		outside = outside / (1.0 + absf(outside))
+		var sample := outside
+		if ins > 0.001:
+			var cabin := _exhaust_low2 * inside_exhaust_gain + _intake_low * inside_intake_gain * intake_volume + others \
+				+ tire * squeal_volume * 0.75
+			cabin = cabin / (1.0 + absf(cabin))
+			sample = lerpf(outside, cabin, ins)
 		buffer[i] = Vector2(sample, sample)
 	_rpm = target_rpm
 	_load = target_load
 	_boost_audio = _boost
 	_squeal = target_squeal
+	_inside_audio = inside
+	_speed_audio = target_speed
 	_playback.push_buffer(buffer)
