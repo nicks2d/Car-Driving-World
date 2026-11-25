@@ -90,6 +90,9 @@ einzelne Themen (Orte, Koordinaten) stehen in der jeweiligen Themen-Datei unter 
   `--burnout=S` macht einen Burnout (Gas und Bremse), lässt nach S Sekunden die Bremse los und hält mit
   `--carview` die Kamera danach an (Gummifleck), z. B. `--burnout=5 --carview=120 --carzoom=4.5 --wait=8`.
   `--recordbus=Motor` nimmt mit `--record` nur die Geräusche des Autos auf (Innen/außen: dazu `--view=cockpit`).
+- Fotos immer mit `--always-on-top` (wie `tools/test.sh`): Ist das Spielfenster verdeckt oder der Mac zugeklappt,
+  liefert macOS keine Bilder mehr, das Spiel steht (25.11.: so sahen mehrere Foto-Läufe und ein Testlauf wie ein
+  Hänger aus: das Spiel wartete auf eine Bildfläche; danach, mit sichtbarem Fenster, über 20 Läufe sauber).
 - KI-Reaktionen: `--reactions` gibt jede Reaktion aus (`REAKTION …`, mit `--bench` am Ende `BENCH reaktionen`).
   `--reactiontest=bremse|lichthupe|rechts|hupe|kreuzung` baut eine Testszene (Autobahn: mit `--highway
   --traffic=0.01`, Kreuzung: ohne `--highway`): ein Audi S3 und der Spieler fahren gesteuert, die Reaktion kommt

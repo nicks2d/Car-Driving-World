@@ -47,7 +47,13 @@ extends Node
 ## Volumetrischer Nebel (Lichtstrahlen, schöner, aber teurer)
 @export var volumetric_fog: bool = false
 ## Wie dicht der Fernnebel ist
-@export var fog_density: float = 0.00006
+@export var fog_density: float = 0.000085
+## Dunst in den Tälern (Höhennebel): unterhalb dieser Höhe (m) wird der Fernnebel dichter, so stark. Damit liegen
+## zwischen den Bergketten Dunstschichten, und ferne Ketten heben sich gestaffelt ab (Luftperspektive)
+@export var haze_height: float = 260.0
+@export var haze_height_density: float = 0.0004
+## Teil der Fernnebel-Farbe, der vom Himmel kommt (1 = ferne Berge nehmen die Himmelsfarbe an)
+@export_range(0.0, 1.0) var haze_aerial: float = 0.9
 @export_range(0.0, 1.0) var cloud_coverage: float = 0.45
 
 @export_group("Farbverläufe (links Nacht, Mitte Sonnenuntergang, rechts Mittag)")
@@ -111,6 +117,9 @@ func _ready() -> void:
 	var env := world_environment.environment
 	_sky_material = env.sky.sky_material as ShaderMaterial
 	env.fog_density = fog_density
+	env.fog_height = haze_height
+	env.fog_height_density = haze_height_density
+	env.fog_aerial_perspective = haze_aerial
 	env.adjustment_enabled = true
 	set_volumetric_fog(volumetric_fog)
 	_update_lighting()

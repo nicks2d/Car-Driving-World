@@ -113,3 +113,5 @@ erledigten Aufgaben in der Reihenfolge, in der sie gebaut wurden.
   Burnout mit durchdrehenden Hinterrädern, Rauch, Quietschen und Gummifleck
 - [x] Teil 3 (24.11.): KI reagiert auf den Spieler: Hupe beim Schneiden und an der Kreuzung, Bremstipper beim
   Drängeln, Lichthupe von hinten, Platz machen auf der Autobahn; Fahrertypen gelassen/normal/eilig, selten
+- [x] Teil 4 (25.11.): Lichtflecken unter Straßenlaternen (Decals) in Dörfern, an Raststätten, auf Staumauern und
+  Brücken (dort neue Laternen), bei Nässe heller; Fernsicht mit dichterem Fernnebel und Tal-Dunst (Luftperspektive)

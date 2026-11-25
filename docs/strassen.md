@@ -83,6 +83,19 @@
   --heading=103` (im Ort), Mühlingen von oben `--pos=933,560 --fly=90 --pitch=-50
   --lookat=933,608`, nachts `--pos=933,470 --heading=0 --time=22`.
 
+## Laternenlicht (24./25.11.)
+
+- `lamp_pools.gd` (`LampPools`): unter jeder Straßenlaterne ein leuchtender Fleck (Decal, 13 m Durchmesser, warmes
+  Licht, weich auslaufend; Schwarz leuchtet nicht), projiziert auf Fahrbahn und Gehweg, kein echtes Licht. Nachts
+  sichtbar (Nacht-Anteil 0,35–0,8 blendet ein), bei Nässe bis 1,9-mal heller und 15 % größer, ab 170 m
+  ausgeblendet. `LampPools.add(…)` rufen die Erbauer auf: Dörfer (`_build_village`, je Laterne), Raststätten
+  (beide Laternenreihen), Talsperren (`water_manager.gd`, Laternen der Krone), Landmarken-Brücken
+  (`landmark_bridge.gd`: neue Straßenlaternen, 7 m Mast, abwechselnd links und rechts alle 36 m; vorher gab es dort
+  nur rote Warnlampen). Der Knoten `LampPools` stellt alle Flecken alle 0,5 s auf Nacht und Nässe ein.
+- Fotos: Dorf `--car=e30 --pos=-660,459 --heading=103 --time=22` (mit `--weather=rain` nass), Raststätte
+  `--pos=-1605,193 --time=22 --cam=-1580,230,22 --lookat=-1605,200,0`, Talsperre `--pos=2700,4200 --time=22`,
+  Brücke `--car=m4csl --pos=-10183,-9442 --time=22`.
+
 ## Aussichtspunkte
 
 - Aussichtspunkte (`viewpoints.gd`): 22 % der Landstraßen (Seed). Nach dem Berechnen sucht

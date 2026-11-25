@@ -2229,8 +2229,9 @@ func _update_landmark(entry: Entry, p: Vector2) -> void:
 	var node := Node3D.new()
 	add_child(node)
 	node.position = center
-	for pair: Array in [["concrete", bridge_material], ["steel", rail_material], ["lamps", _landmark_lamp]]:
-		var arrays: Array = info[pair[0]]
+	for pair: Array in [["concrete", bridge_material], ["steel", rail_material], ["lamps", _landmark_lamp],
+			["street", _sign_material("lamp_glow")]]:
+		var arrays: Array = info.get(pair[0], [])
 		if arrays.is_empty():
 			continue
 		var mesh := ArrayMesh.new()
@@ -2242,6 +2243,8 @@ func _update_landmark(entry: Entry, p: Vector2) -> void:
 		if pair[0] != "concrete":
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.add_child(instance)
+	for head: Vector3 in info.get("street_lights", PackedVector3Array()):
+		LampPools.add(node, head - center)
 	entry.landmark_instance = node
 
 
@@ -2493,8 +2496,10 @@ func _add_rest_props(segment: RoadSegment, key: Vector3i, parent: Node3D) -> voi
 	var lamp_at := 20.0
 	while lamp_at < length - 16.0:
 		lot.lantern(lamp_at, -1.5, 1.0)
+		LampPools.add(parent, at.call(lamp_at, -1.5 + 1.2, 6.85))
 		if lamp_at < length - 76.0:
 			lot.lantern(lamp_at + 17.0, 41.2, -1.0)
+			LampPools.add(parent, at.call(lamp_at + 17.0, 41.2 - 1.2, 6.85))
 		lamp_at += 35.0
 	# --- Tankstelle am Ende (Modell; ohne Modell die gebaute Version) ---
 	var station_at: Vector3 = at.call(length - 47.0, 21.0, 0.0)
@@ -3023,6 +3028,8 @@ func _build_village(village: Village) -> void:
 	village.mesh_instance.mesh = mesh
 	village.mesh_instance.position = village.center
 	add_child(village.mesh_instance)
+	for head in village.lanterns:
+		LampPools.add(village.mesh_instance, head - village.center)
 	var place := highways.place_name(village.cell)
 	for place_sign: Array in village.signs:
 		_village_sign(village.mesh_instance, (place_sign[0] as Vector3) - village.center, place_sign[1], place)

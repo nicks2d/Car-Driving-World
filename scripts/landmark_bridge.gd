@@ -5,7 +5,8 @@ extends RefCounted
 ## Tälern, zwei Pylone mit Tragseilen und Hängern (Hängebrücke). Auch auf der Autobahn
 ## (Talbrücken). Gebaut im Hintergrund nach dem Berechnen des Abschnitts (RoadSegment.build),
 ## damit RoadNetwork sie schon von weitem zeigen kann (eigene Sichtweite, ohne Fahrbahn).
-## Nachts leuchten rote Lampen auf den Pylonen bzw. am Bogenscheitel.
+## Nachts leuchten rote Lampen auf den Pylonen bzw. am Bogenscheitel. Auf der Brücke stehen Straßenlaternen
+## (abwechselnd links und rechts, alle 36 m), darunter liegen nachts Lichtflecken (LampPools).
 
 ## Ab dieser Länge (Meter) und Höhe über dem Tal (Meter) wird es eine Landmarke; Landstraßen
 ## dürfen höchstens 50 m über dem Gelände liegen (RoadSegment.MAX_FILL), dort reichen 35 m
@@ -64,19 +65,41 @@ static func find(segment: RoadSegment) -> Dictionary:
 
 
 ## Mesh-Daten (relativ zu info["center"]): "concrete", "steel", "lamps" und "lights" (Lage der
-## Lampen in Weltkoordinaten)
+## Lampen in Weltkoordinaten), "street" (Leuchten der Straßenlaternen) und "street_lights" (ihre Köpfe, Welt)
 static func build(segment: RoadSegment, info: Dictionary) -> Dictionary:
 	var concrete := MeshBuilder.new()
 	var steel := MeshBuilder.new()
 	var lamps := MeshBuilder.new()
+	var glow := MeshBuilder.new()
 	var lights := PackedVector3Array()
+	var street_lights := PackedVector3Array()
 	var o: Vector3 = info["center"]
 	var outer := segment.road_width * 0.5 + segment.shoulder_width
 	if info["kind"] == "arch":
 		_build_arch(segment, info, concrete, lamps, lights, outer, o)
 	else:
 		_build_suspension(segment, info, concrete, steel, lamps, lights, outer, o)
-	return {"concrete": concrete.arrays(), "steel": steel.arrays(), "lamps": lamps.arrays(), "lights": lights}
+	_build_street_lamps(segment, info, steel, glow, street_lights, outer, o)
+	return {"concrete": concrete.arrays(), "steel": steel.arrays(), "lamps": lamps.arrays(), "lights": lights,
+		"street": glow.arrays(), "street_lights": street_lights}
+
+
+## Straßenlaternen am Rand der Fahrbahn, abwechselnd links und rechts: Mast 7 m, Ausleger zur Fahrbahn, Leuchte
+static func _build_street_lamps(segment: RoadSegment, info: Dictionary, steel: MeshBuilder, glow: MeshBuilder,
+		street_lights: PackedVector3Array, outer: float, o: Vector3) -> void:
+	var r: Vector2i = info["range"]
+	var side := 1.0
+	for k in range(r.x + 3, r.y - 2, 9):
+		var c := segment.points[k]
+		var left := _left(segment, k)
+		var forward := segment.direction_at(k)
+		var foot := c + left * side * (outer - 0.35)
+		steel.box(foot + Vector3.UP * 3.5, Vector3(0.18, 7.0, 0.18), forward, o)
+		steel.box(foot + Vector3.UP * 7.0 - left * side * 0.7, Vector3(0.1, 0.1, 1.4), left, o)
+		var head := foot + Vector3.UP * 6.92 - left * side * 1.3
+		glow.box(head, Vector3(0.35, 0.12, 0.7), left, o)
+		street_lights.append(head)
+		side = -side
 
 
 ## Punkt auf der Mittellinie bei gebrochenem Index s

@@ -26,6 +26,17 @@
   im Zenit zusammen wie echte). In klaren Winternächten, jeden Abend mit Chance 1/3 gewürfelt,
   blendet über 1,5 min ein. Test: `--aurora --season=winter --time=23`, Blick nach Norden.
 
+## Fernsicht: Dunst und Luftperspektive (25.11.)
+
+- Fernnebel dichter: `DayNight.fog_density` 6e-5 → 8,5e-5 (Anteil Nebel bei 5 / 10 / 20 km: 35 / 57 / 82 %), damit
+  jede weitere Bergkette heller und bläulicher wird (Luftperspektive, `haze_aerial` 0,9: der Nebel nimmt die
+  Himmelsfarbe an). Dazu leichter Dunst in den Tälern (Höhennebel `haze_height` 260 m, `haze_height_density`
+  0,0004; 0,002 war zu stark: im Dorf wirkten Häuser in 50 m schon milchig). Auf Fahrhöhe wirkt nichts neblig.
+- Schneekappen in der Ferne gab es schon: Horizont-Ring und Kacheln nutzen denselben Gelände-Shader, also dieselbe
+  Schneefallgrenze je Jahreszeit (`snow_line`). Übergang Kacheln/Ring: beide zeigen in der Ferne nur die
+  Durchschnittsfarben der Texturen, auf Fotos vom Hochpunkt (`--cam=2700,4200,250 --lookat=14700,4200,300`) ist
+  keine Kante zu sehen.
+
 ## Wetter
 
 - Wetter (`weather.gd`): 6 Wetterlagen als Wertetabelle (Wolken, Trübheit, Regen, Schnee,

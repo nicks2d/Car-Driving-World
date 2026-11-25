@@ -127,6 +127,8 @@ func _build_dam(lake: WorldGen.Lake) -> Dictionary:
 		var effects := Waterfalls.make_effects(Dam.SPILL_WIDTH, top.y - bottom.y)
 		node.add_child(effects)
 		effects.global_position = bottom
+	for head: Vector3 in parts["lights"]:
+		LampPools.add(node, head, true)
 	return {"node": node, "lights": parts["lights"]}
 
 
