@@ -148,4 +148,9 @@ mindestens 60. Einzelne Kosten (SSR, Glas, Modelle …) stehen auch bei ihrem Th
   Eingriff des Wächters. Ziel „höchstens ca. 6 s“ im Mittel erreicht (Mac warm, im Akkubetrieb gemessen).
 - Achtung beim Messen: Ein App-Lauf über Nacht hing ab Lauf 36 nur, weil der Mac (Deckel zu, Akku) eingeschlafen
   war: leere Logs. `start_check.sh` meldet das jetzt als „STARTETE NICHT“.
-
+- Nach Teil 1–5 vom 24.–26.11. (Akku, Mac warm, `--bench=30 --highway --full --quality=hoch`, abwechselnd):
+  Stand 37cb09c (Teil 4) 54,2 / 53,2 FPS, mit Teil 5 48,8 / 48,1 (gut 5 FPS weniger). Mit dem alten Gras (56 m)
+  51,9 / 48,1: das weitere Gras ist ein Teil davon, der Rest Blumen, Teilchen und Netze; Wärme streut stark. Auf
+  der Landstraße im Herbst (Bild auf 60 begrenzt) kein Unterschied (59,8/59,6 gegen 59,9/59,9). Kühl am Netzteil
+  noch nicht gemessen. Falls nötig: Gras auf „Hoch“ 90 m (`GRASS_LEVELS`), Blumen erst ab „Hoch“.
+  Vorsicht: Der Stand 4631973 (1.0) hängt beim Laden (alter Lade-Fehler), als Vergleich 37cb09c nehmen.
