@@ -1,7 +1,7 @@
 class_name Gauges
 extends RefCounted
-## Tacho im Stil des Autos: zeichnet den Tacho im HUD (Speedometer, 300 × 300) und das Kombiinstrument im Cockpit
-## (Cockpit, breites Display). Stile (CarProfile.gauge_style, leer = nach Baujahr):
+## Kombiinstrument im Stil des Autos (Cockpit- und Ego-Sicht, breites Display; das HUD zeigt immer den Glas-Tacho,
+## Speedometer). Stile (CarProfile.gauge_style, leer = nach Baujahr):
 ##   retro           runde Analoguhren, schwarz, orange beleuchtete Ziffern, orange Zeiger (BMW E30)
 ##   analog          schwarze Rundinstrumente, weiße Ziffern, rot-orange Zeiger, orange Anzeige in der Mitte,
 ##                   Vorwarn-Felder vor dem roten Bereich (BMW M der 2000er/2010er: M3 GTS, M2)
@@ -44,41 +44,6 @@ static func style_for(profile: CarProfile) -> String:
 	if year < 2020:
 		return "analog_display"
 	return "digital"
-
-
-# ---------------------------------------------------------------------------
-# HUD (300 × 300, Mitte bei 150/150)
-# ---------------------------------------------------------------------------
-
-static func draw_hud(c: CanvasItem, style: String, d: Dictionary) -> void:
-	var center := Vector2(150.0, 150.0)
-	match style:
-		"retro":
-			_dial(c, center, 104.0, d["speed"], d["max_speed"], _minor(d), _major(d), 1.0, 0.0, _palette("retro"))
-			_rpm_dial(c, Vector2(150.0, 202.0), 33.0, d, _palette("retro_small"))
-			_text(c, d["gear"], Vector2(150.0, 116.0), 15, "semibold", ORANGE)
-			_text(c, d["unit"], Vector2(150.0, 133.0), 10, "medium", Color(ORANGE, 0.7))
-		"analog", "analog_display":
-			var p := _palette(style)
-			_rpm_dial(c, center, 104.0, d, p)
-			_warning_fields(c, center, 104.0 + 9.0, d)
-			if style == "analog":
-				_lcd(c, Rect2(108.0, 186.0, 84.0, 42.0), d, LCD_ORANGE)
-			else:
-				_tft(c, Rect2(104.0, 184.0, 92.0, 48.0), d)
-		"digital":
-			_angular_bar(c, center, 110.0, d["rpm"] / d["max_rpm"], d["red_rpm"] / d["max_rpm"], 12.0, true, d)
-			_text(c, str(roundi(d["speed"])), center + Vector2(0.0, 26.0), 80, "extrabold", Color.WHITE)
-			_text(c, d["unit"], center + Vector2(0.0, 52.0), 14, "medium", Color(1, 1, 1, 0.6))
-			_hex_box(c, Vector2(150.0, 250.0), d["gear"], M_BLUE)
-		"amg_2009", "amg_2013":
-			var p := _palette(style)
-			_dial(c, center, 104.0, d["speed"], d["max_speed"], _minor(d), _major(d) * 2.0, 1.0, 0.0, p)
-			_text(c, "AMG", Vector2(150.0, 118.0), 12, "extrabold", AMG_RED if style == "amg_2013" else Color(1, 1, 1, 0.55))
-			if style == "amg_2013":
-				_tft(c, Rect2(108.0, 182.0, 84.0, 44.0), d)
-			else:
-				_rpm_dial(c, Vector2(150.0, 202.0), 31.0, d, _palette("amg_small"))
 
 
 # ---------------------------------------------------------------------------

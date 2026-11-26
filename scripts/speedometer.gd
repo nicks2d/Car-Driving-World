@@ -1,6 +1,6 @@
 extends Control
-## Tacho unten rechts. Standard: im Stil des Autos (Gauges, z. B. runde Uhren im E30, digital im M4 CSL); in den
-## Einstellungen umschaltbar auf den Entwurf „Glas“: Drehzahl als 270°-Bogen mit Zahlen pro 1.000/min
+## Tacho unten rechts (Entwurf „Glas“, für alle Autos gleich; das Kombiinstrument im Cockpit zeigt den Stil des
+## Autos, siehe Gauges): Drehzahl als 270°-Bogen mit Zahlen pro 1.000/min
 ## und rotem Bereich (je Auto bis zu dessen Begrenzer), in der Mitte das Tempo groß,
 ## darunter der Gang im Kästchen und die Drehzahl in Tausend. Oben in der Mitte die
 ## Verkehrszeichenerkennung (SpeedLimits): das geltende Limit als rundes Schild, „unbegrenzt“
@@ -14,8 +14,6 @@ extends Control
 @export var needle_speed: float = 12.0
 ## Tempo in Meilen pro Stunde statt km/h (Einstellungen > Spiel)
 @export var use_mph: bool = false
-## Tacho im Stil des Autos (Gauges) statt „Glas“ (Einstellungen > Spiel > Tacho)
-@export var car_style: bool = true
 @export var limits: SpeedLimits
 @export var cruise: CruiseControl
 
@@ -58,10 +56,7 @@ func _angle(rpm: float) -> float:
 func _draw() -> void:
 	if car == null:
 		return
-	if car_style and car.profile:
-		Gauges.draw_hud(self, Gauges.style_for(car.profile), Gauges.data_for(car, _rpm, use_mph))
-	else:
-		_draw_glass()
+	_draw_glass()
 	# Blinker: grüne Pfeile oben links und rechts im Takt, Warnblinker: rotes Dreieck
 	if car.signal_lit:
 		if car.hazard or car.turn_signal == 1:

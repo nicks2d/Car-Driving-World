@@ -109,7 +109,6 @@ extends Node
 ## --carfx=W,S,F  Wetter am Auto fürs Foto fest setzen: nass, Schnee, Eis (je 0–1, -1 = berechnen),
 ##                z. B. --carfx=1,-1,-1 für Tropfen ohne Regen oder --carfx=-1,1,-1 für Schnee auf dem Auto
 ## --wiper=P    Scheibenwischer fürs Foto fest an dieser Stelle des Wischgangs (0–1, 0,25 = halb oben)
-## --tacho=glas Tacho im HUD wie bisher (Glas) statt im Stil des Autos (GameSettings)
 ## --burnout=S   fürs Foto: Gas und Bremse zugleich (Burnout), nach S Sekunden die Bremse los (0 = festhalten)
 ## --reactions    jede Reaktion der KI auf den Spieler ausgeben (REAKTION …) und am Ende zählen (mit --bench)
 ## --reactiontest=A  Testszene für eine Reaktion der KI (bremse, lichthupe, rechts, hupe, kreuzung; mit --highway

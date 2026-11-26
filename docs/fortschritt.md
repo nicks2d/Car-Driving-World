@@ -121,3 +121,6 @@ erledigten Aufgaben in der Reihenfolge, in der sie gebaut wurden.
   Einschnitte als Fels (ohne Gras)
 - [x] Teil 6 (26.11.): Changelog 1.1.0 (Deutsch und Englisch) um Teil 1–5 ergänzt, fehlende Überschrift 1.0.0
   wiederhergestellt, beide Apps gebaut (voll 345 MB in /Applications, Download-ZIP 129 MB), Testlauf mit beiden OK
+- [x] Teil 1 (26.11., Version 1.2): HUD wieder mit dem Glas-Tacho für alle Autos, Kombiinstrument bleibt im Stil des
+  Autos; Schalter „Tacho“ weg (einstellungen.cfg Version 3 löscht ihn); Kassettenklang hängt am Auto
+  (`CarProfile.cassette_radio`, E30)

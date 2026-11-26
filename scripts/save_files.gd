@@ -17,7 +17,7 @@ extends RefCounted
 ## eigenen Ordner, dort wird ganz normal gelesen und geschrieben (zum Prüfen von Spielstand und Umwandlung).
 
 ## Aktuelle Version jeder Datei bzw. jedes Ordners (erhöhen, wenn sich ihr Aufbau ändert, und _migrate ergänzen)
-const VERSIONS := {"einstellungen.cfg": 2, "orte.cfg": 2, "aussichtspunkte.cfg": 2, "spielstand.cfg": 1,
+const VERSIONS := {"einstellungen.cfg": 3, "orte.cfg": 2, "aussichtspunkte.cfg": 2, "spielstand.cfg": 1,
 	"karte": 2, "fotos": 2}
 
 ## Kaputte Dateien, die ersetzt wurden (Dateinamen; game.gd zeigt sie nach dem Laden als Toast)
@@ -132,6 +132,10 @@ static func _migrate(config: ConfigFile, file_name: String, from: int) -> void:
 		if config.has_section_key("spiel", "chill_zeit"):
 			config.set_value("spiel", "autopilot_zeit", config.get_value("spiel", "chill_zeit"))
 			config.erase_section_key("spiel", "chill_zeit")
+	if file_name == "einstellungen.cfg" and from < 3:
+		# 1.2: Der Schalter „Tacho“ (Stil des Autos / Glas) ist weg, das HUD zeigt immer den Glas-Tacho
+		if config.has_section_key("spiel", "tacho_stil"):
+			config.erase_section_key("spiel", "tacho_stil")
 	# orte.cfg, aussichtspunkte.cfg 1 → 2: Aufbau gleich, nur die Versionsnummer kommt dazu
 
 

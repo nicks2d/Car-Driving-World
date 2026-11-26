@@ -350,15 +350,15 @@
   `wipe_regrow` (Regenstärke × 1,1 pro Sekunde, beim Fahren schneller) wieder. Nur von innen.
 - Wischer-Teile im Modell (Name mit „wiper“/„wischer“, `CarModel.wiper_meshes`) drehen sich mit, auch von außen;
   dann keine eigenen Arme. Keines der Modelle hat solche Teile (alle GLB durchsucht), deshalb noch ungetestet.
-- Tacho im Stil des Autos (`gauges.gd`, `Gauges`): ein Skript zeichnet den HUD-Tacho (Speedometer) und das
-  Kombiinstrument (Cockpit). `CarProfile.gauge_style`: E30 `retro` (rund, orange Ziffern und Zeiger, kleiner
+- Kombiinstrument im Stil des Autos (`gauges.gd`, `Gauges`, nur Cockpit- und Ego-Sicht; das HUD zeigt seit 1.2
+  wieder für alle Autos den Glas-Tacho, `speedometer.gd`). `CarProfile.gauge_style`: E30 `retro` (rund, orange Ziffern und Zeiger, kleiner
   Drehzahlmesser im Tacho, Kilometerzähler), E92 und M2 `analog` (schwarze Uhren, rot-orange Zeiger, orange
   Anzeige, gelb-orange Vorwarnfelder vor dem roten Bereich), F90 `analog_display` (Farbdisplay mit drei
   Farbstreifen), G90 und M4 CSL `digital` (achteckige Balken Blau–Violett–Rot, Gang im Sechseck), SL 65 `amg_2009`
   (Chromring, rote Zeiger, AMG), C 63 `amg_2013` (mit rotem Zierring und Display). Leer = nach Baujahr (< 1995
   retro, < 2016 analog, < 2020 analog_display, sonst digital; eigene Autos: Jahr aus dem Dateinamen, sonst
-  analog_display). Einstellungen > Spiel > Tacho: „Stil des Autos“ oder „Glas“ (wie bisher; Test `--tacho=glas`).
-- Kassettenradio (`sound_mix.gd`): Bei Tacho-Stil `retro` bekommt der Bus „Musik“ Hochpass 140 Hz, Tiefpass
+  analog_display). Der Schalter „Tacho“ (24.–26.11.) ist wieder weg; `einstellungen.cfg` Version 3 löscht ihn.
+- Kassettenradio (`sound_mix.gd`): Bei `CarProfile.cassette_radio` (E30) bekommt der Bus „Musik“ Hochpass 140 Hz, Tiefpass
   4,2 kHz, Leiern (Chorus mit einer Stimme, 0,55 Hz, 2,2 ms) und leichte Bandsättigung. Es gibt noch keine Musik
   (Nick am 23.11.: ohne Musik), der Klang ist vorbereitet.
 

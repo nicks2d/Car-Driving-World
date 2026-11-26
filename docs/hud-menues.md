@@ -219,8 +219,9 @@
   `keyboard_get_label_from_physical`, Doppelbelegung wird rot angezeigt, Esc bleibt frei).
 - Audio-Busse (`default_bus_layout.tres`): Master, Motor (alle Auto-Geräusche, über den
   Tunnel-Bus mit Hall), Umgebung (Regen, Wind, Donner), Musik (vorbereitet, noch keine Musik).
-  Spiel: HUD-Farbe, Sportauspuff, km/h oder mph (Tacho), Tacho im Stil des Autos oder Glas (24.11., Gauges,
-  `docs/autos.md`), automatisches Wetter, Tageslänge, Tastenhilfe.
+  Spiel: HUD-Farbe, Sportauspuff, km/h oder mph (Tacho), automatisches Wetter, Tageslänge, Tastenhilfe. (Der
+  Schalter „Tacho im Stil des Autos / Glas“ vom 24.11. ist seit 1.2 weg: HUD immer Glas, Kombiinstrument im Stil
+  des Autos.)
 
 ## Sprache: Deutsch und Englisch (Teil 4, 18.11.)
 

@@ -180,9 +180,11 @@ extends Resource
 @export var cluster_position: Vector3 = Vector3.ZERO
 @export var cluster_size: Vector2 = Vector2(0.3, 0.11)
 @export var cluster_tilt: float = 20.0
-## Tacho-Stil (HUD und Kombiinstrument, siehe Gauges): retro, analog, analog_display, digital, amg_2009, amg_2013;
-## leer bzw. „nach Baujahr“ = nach Baujahr
+## Stil des Kombiinstruments (Cockpit, siehe Gauges): retro, analog, analog_display, digital, amg_2009, amg_2013;
+## leer bzw. „nach Baujahr“ = nach Baujahr (das HUD zeigt immer den Glas-Tacho)
 @export_enum("nach Baujahr", "retro", "analog", "analog_display", "digital", "amg_2009", "amg_2013") var gauge_style: String = ""
+## Kassettenradio: Musik klingt wie vom Band (SoundMix; z. B. E30)
+@export var cassette_radio: bool = false
 ## Spiegel (Bild von der Rückkamera): Mitte des Innenspiegels und des linken Außenspiegels (der rechte
 ## ist gespiegelt), Größe Breite × Höhe. Position (0, 0, 0) = keiner.
 @export var mirror_inner_position: Vector3 = Vector3.ZERO

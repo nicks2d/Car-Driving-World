@@ -7,7 +7,7 @@ extends Node
 ##  - Hall in der Umgebung: Alle 0,2 s schätzen Strahlen in 8 Richtungen und nach oben, wie eng es um das
 ##    Auto ist (Felswand, Brücke, Unterführung, Häuser). Daraus steuert der Bus „Hall“ (zwischen den
 ##    Geräuschen des Autos und dem Tunnel-Hall) Motor, Pops und Reifen, schwächer als im Tunnel.
-##  - Kassettenradio: In alten Autos (Tacho-Stil „retro“, z. B. E30) klingt der Bus „Musik“ wie vom Band:
+##  - Kassettenradio: In Autos mit Kassettenradio (CarProfile.cassette_radio, z. B. E30) klingt der Bus „Musik“ wie vom Band:
 ##    dumpfer (Tief- und Hochpass), leicht leiernd (langsam schwankende Tonhöhe) und etwas Bandsättigung.
 ##    Es gibt noch keine Musik im Spiel; der Klang liegt bereit, sobald welche dazukommt.
 
@@ -109,9 +109,9 @@ func _setup_ducking() -> void:
 		_duck_amplifiers.append(amplify)
 
 
-## Kassettenklang auf dem Bus „Musik“ an, solange ein altes Auto (Tacho-Stil „retro“) gefahren wird
+## Kassettenklang auf dem Bus „Musik“ an, solange ein Auto mit Kassettenradio gefahren wird
 func _update_cassette() -> void:
-	var wanted := car != null and car.profile != null and Gauges.style_for(car.profile) == "retro"
+	var wanted := car != null and car.profile != null and car.profile.cassette_radio
 	var active := not _cassette_effects.is_empty()
 	if wanted == active:
 		return

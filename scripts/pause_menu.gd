@@ -590,8 +590,6 @@ func _fill_game() -> void:
 	exhaust.toggled.connect(func(on: bool) -> void: garage.set_sport_exhaust(on))
 	exhaust_row.add_child(exhaust)
 	_choice_row("Tempo-Anzeige", "", "spiel", "einheit", ["km/h", "mph"], ["kmh", "mph"])
-	_choice_row("Tacho", "Im Stil des Autos (rund, analog, digital) oder Glas wie bisher", "spiel", "tacho_stil",
-		["Stil des Autos", "Glas"], ["auto", "glas"])
 	var weather_row := _row("Automatisches Wetter", "Wechselt alle paar Minuten; aus = aktuelles Wetter bleibt (F5)")
 	var auto := Garage.Toggle.new()
 	auto.focus_mode = Control.FOCUS_ALL
