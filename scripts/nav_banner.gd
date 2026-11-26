@@ -51,6 +51,10 @@ func _process(_delta: float) -> void:
 		# Bei Ausfahrten steht der Ortsname davor: „Tannbach · Danach …“
 		if turn["detail"] != "":
 			_after_text = "%s · %s" % [turn["detail"], _after_text]
+	# Tour (Routenvorschlag): bis zur nächsten Abbiegung ist es weit, dann steht die nächste Station unten
+	if navigation.tour_active() and (turn.is_empty() or float(turn["distance"]) > 120.0):
+		_after_text = Lang.t("Noch %s bis %s") % [Navigation.format_distance(navigation.remaining_distance()),
+			navigation.next_stop_name()]
 	# Ankunft: Spieluhr plus geschätzte Fahrzeit
 	var hour := day_night.time_of_day if day_night else 12.0
 	var minutes := roundi(hour * 60.0 + navigation.remaining_minutes()) % (24 * 60)

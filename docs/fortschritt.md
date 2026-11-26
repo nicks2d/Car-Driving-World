@@ -129,3 +129,5 @@ erledigten Aufgaben in der Reihenfolge, in der sie gebaut wurden.
   Kombiinstrumente `porsche`/`e46`, Skelett-Modelle gebacken, Blinker geschätzt, doppelte eigene Autos ausgeblendet
 - [x] Teil 3 (26.11.): Heißluftballone an klaren Morgen über größeren Tälern (Brenner leuchtet und faucht),
   Segelflieger an sonnigen Nachmittagen über Kämmen, Schleppflugzeug mit Seil und Brummen; alles aus Seed und Uhrzeit
+- [x] Teil 4 (27.11.): Routenvorschläge in der Karte (Panorama-, Seen-, Dörfer-, Tunneltour, Autobahn-Etappe, abends zum
+  Sonnenuntergang) mit Vorschau, Navi mit Stationen, Anzeige der nächsten Station und Zusammenfassung am Ende

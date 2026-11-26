@@ -37,6 +37,7 @@
 [ext_resource type="Script" path="res://scripts/soft_top.gd" id="112_softtop"]
 [ext_resource type="Script" path="res://scripts/hot_air_balloons.gd" id="113_balloons"]
 [ext_resource type="Script" path="res://scripts/gliders.gd" id="114_gliders"]
+[ext_resource type="Script" path="res://scripts/route_planner.gd" id="115_planner"]
 [ext_resource type="Resource" path="res://cars/gt3.tres" id="107_gt3"]
 [ext_resource type="Resource" path="res://cars/turbos.tres" id="108_turbos"]
 [ext_resource type="Resource" path="res://cars/boxster.tres" id="109_boxster"]
@@ -544,8 +545,17 @@ script = ExtResource("61_nav")
 roads = NodePath("../Roads")
 car = NodePath("../Car")
 
-[node name="BigMap" type="CanvasLayer" parent="." node_paths=PackedStringArray("car", "roads", "navigation", "tiles", "viewpoints", "exploration")]
+[node name="RoutePlanner" type="Node" parent="." node_paths=PackedStringArray("roads", "navigation", "day_night", "car")]
+script = ExtResource("115_planner")
+roads = NodePath("../Roads")
+world_gen = SubResource("WorldGen_main")
+navigation = NodePath("../Navigation")
+day_night = NodePath("../DayNight")
+car = NodePath("../Car")
+
+[node name="BigMap" type="CanvasLayer" parent="." node_paths=PackedStringArray("car", "roads", "navigation", "tiles", "viewpoints", "exploration", "planner")]
 script = ExtResource("64_bigmap")
+planner = NodePath("../RoutePlanner")
 exploration = NodePath("../Exploration")
 car = NodePath("../Car")
 roads = NodePath("../Roads")

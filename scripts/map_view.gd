@@ -46,6 +46,8 @@ var _view_rect := Rect2()
 ## [[Linie, true = Tunnel], ...]
 var _road_lines: Dictionary = {}  # RoadSegment -> Array
 var _route_line := PackedVector2Array()
+## Vorschau eines Routenvorschlags (Weltpunkte, BigMap), leer = keine
+var preview := PackedVector3Array()
 var _route_known := PackedByteArray()
 
 
@@ -91,6 +93,7 @@ func _draw() -> void:
 		_draw_fog(view_rect)
 	_draw_route()
 	draw_set_transform_matrix(Transform2D.IDENTITY)
+	_draw_preview()
 	_draw_markers()
 	if show_crosshair:
 		var mid := size * 0.5
@@ -228,6 +231,18 @@ func _draw_places(view_rect: Rect2) -> void:
 				var other: Vector3 = roads.node_at(roads.edge_end_cell(key))
 				draw_dashed_line(p, Vector2(other.x, other.z), UNKNOWN_COLOR, 2.0 * meters_per_pixel, dash)
 			draw_circle(p, 4.0 * meters_per_pixel, Color(1, 1, 1, 0.8))
+
+
+## Vorschau eines Routenvorschlags: helle gestrichelte Linie mit Punkten an den Orten
+func _draw_preview() -> void:
+	if preview.size() < 2:
+		return
+	var line := PackedVector2Array()
+	for p in preview:
+		line.append(world_to_screen(Vector2(p.x, p.z)))
+	_draw_dashed_polyline(line, Color(1, 1, 1, 0.9), 4.0, 14.0)
+	for i in line.size():
+		draw_circle(line[i], 5.0 if i > 0 else 8.0, UiStyle.accent if i == 0 else Color.WHITE)
 
 
 func _draw_route() -> void:

@@ -267,7 +267,6 @@ Stabilitätshilfe an,Stability assist on
 Stabilitätshilfe aus,Stability assist off
 "Starkregen, Blitze, wenig Grip","Heavy rain, lightning, little grip"
 Steuerung,Controls
-Stick verschiebt  ·  LT/RT zoomen  ·  A Ziel setzen  ·  X Ziel löschen  ·  B schließen,Stick moves  ·  LT/RT zoom  ·  A set destination  ·  X clear it  ·  B close
 Stick-Empfindlichkeit,Stick sensitivity
 Stick-Totzone,Stick dead zone
 Sticks: bewegen und schwenken   ·   LB/RB: runter/rauf   ·   LT/RT: Zoom   ·   X: Filter   ·   Y: Schärfe   ·   A: Foto   ·   B: zurück,Sticks: move and look   ·   LB/RB: down/up   ·   LT/RT: zoom   ·   X: filter   ·   Y: focus   ·   A: photo   ·   B: back
@@ -395,3 +394,44 @@ Kein Stoffverdeck,No soft top
 Nur Cabrios wie der Boxster haben eins,Only convertibles like the Boxster have one
 Verdeck nur langsam,Soft top only at low speed
 Unter %d km/h öffnen oder schließen,Open or close below %d km/h
+ROUTENVORSCHLÄGE,ROUTE SUGGESTIONS
+Werden berechnet …,Calculating …
+Hier gibt es gerade keine passenden Routen.,No suitable routes around here right now.
+Ab deiner Position · Maus darüber zeigt die Strecke,From your position · hover to see the route
+Rundkurs,Loop
+Strecke,One way
+ca. %d min,approx. %d min
+ca. %d %s,approx. %d %s
+Panoramarunde,Panorama loop
+Seenrunde,Lakes loop
+Dörfertour,Village tour
+Tunneltour,Tunnel tour
+Autobahn-Etappe,Motorway stage
+Zum Sonnenuntergang,To the sunset
+Pass,pass
+Pässe,passes
+Talsperre,dam
+Talsperren,dams
+See,lake
+Seen,lakes
+Tunnel,tunnel
+Dorf,village
+Dörfer,villages
+Autobahn bis %s,motorway to %s
+höchster Punkt ca. %d m,highest point approx. %d m
+Talsperre bei %s,Dam near %s
+Aussichtspunkt bei %s,Viewpoint near %s
+Pass bei %s,Pass near %s
+See bei %s,Lake near %s
+Tunnel bei %s,Tunnel near %s
+Zurück zum Start,Back to the start
+Ausfahrt %s,Exit %s
+Route: %s,Route: %s
+Erste Station: %s,First stop: %s
+Station erreicht: %s,Stop reached: %s
+Weiter zu: %s,Next: %s
+Station erreicht. Weiter zu: %s,Stop reached. Next: %s
+Route geschafft: %s,Route completed: %s
+Route geschafft,Route completed
+Noch %s bis %s,%s to %s
+Stick verschiebt  ·  LT/RT zoomen  ·  A Ziel setzen  ·  X Ziel löschen  ·  Y Routen  ·  B schließen,Stick moves  ·  LT/RT zoom  ·  A set destination  ·  X clear destination  ·  Y routes  ·  B close

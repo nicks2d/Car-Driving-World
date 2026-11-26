@@ -26,6 +26,7 @@ var _voice_cache: Dictionary = {}
 func _ready() -> void:
 	if navigation:
 		navigation.arrived.connect(func() -> void: say("Ziel erreicht"))
+		navigation.tour_message.connect(say)
 
 
 func _process(delta: float) -> void:

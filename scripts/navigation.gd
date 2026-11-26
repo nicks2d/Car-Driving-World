@@ -16,6 +16,8 @@ extends Node
 
 ## Wird gesendet, wenn sich die Route geändert hat (neu geplant oder verfeinert)
 signal route_changed
+## Tour (Routenvorschlag): Station erreicht oder Tour geschafft (Text für die Sprachansage)
+signal tour_message(text: String)
 ## Wird gesendet, wenn das Ziel erreicht ist
 signal arrived
 
@@ -67,12 +69,75 @@ var _off_route_timer: float = 0.0
 var _refresh_timer: float = 0.0
 var _known_steps: int = 0
 
+## Tour (Routenvorschlag, RoutePlanner): Stationen nacheinander, gezählt wird die ganze Fahrt
+var tour: Dictionary = {}
+var tour_stop: int = 0
+var _tour_distance: float = 0.0
+var _tour_seconds: float = 0.0
+var _tour_setting: bool = false
+
 const GOAL := Vector2i(2147483647, 2147483647)
 const NO_REST := Vector4i(-2147483648, 0, 0, 0)
 
 
+## Tour starten: zur ersten Station, nach jeder Station automatisch zur nächsten (Ansage, Meldung), am Ende eine
+## Zusammenfassung (km, Zeit, Schnitt)
+func start_tour(new_tour: Dictionary) -> void:
+	tour = new_tour
+	tour_stop = 0
+	_tour_distance = 0.0
+	_tour_seconds = 0.0
+	var title: String = new_tour["title"]
+	var first := RoutePlanner.stop_name(new_tour["stops"][0])
+	_go_to_stop()
+	# Keine Route zur ersten Station (Meldung kam schon): dann gibt es auch keine Tour
+	if tour_active():
+		Toasts.post(get_tree(), "pin", Lang.t("Route: %s") % Lang.t(title), Lang.t("Erste Station: %s") % first)
+
+
+func tour_active() -> bool:
+	return not tour.is_empty()
+
+
+## Name der nächsten Station (leer ohne Tour)
+func next_stop_name() -> String:
+	if tour.is_empty():
+		return ""
+	return RoutePlanner.stop_name(tour["stops"][tour_stop])
+
+
+func _go_to_stop() -> void:
+	_tour_setting = true
+	set_target(tour["stops"][tour_stop]["position"])
+	_tour_setting = false
+
+
+## Station erreicht: zur nächsten oder (letzte) Tour geschafft. Gibt true zurück, wenn es weitergeht.
+func _next_stop() -> bool:
+	_tour_distance += _trip_distance
+	_tour_seconds += _trip_seconds
+	var reached := RoutePlanner.stop_name(tour["stops"][tour_stop])
+	tour_stop += 1
+	if tour_stop < (tour["stops"] as Array).size():
+		var next := RoutePlanner.stop_name(tour["stops"][tour_stop])
+		Toasts.post(get_tree(), "check", Lang.t("Station erreicht: %s") % reached, Lang.t("Weiter zu: %s") % next)
+		tour_message.emit(Lang.t("Station erreicht. Weiter zu: %s") % next)
+		_go_to_stop()
+		return true
+	var average := _tour_distance / maxf(_tour_seconds, 1.0) * 3.6
+	Toasts.post(get_tree(), "check", Lang.t("Route geschafft: %s") % Lang.t(tour["title"]),
+		Lang.t("%s in %d:%02d min · Ø %d km/h") % [format_distance(_tour_distance), floori(_tour_seconds / 60.0),
+		int(_tour_seconds) % 60, roundi(average)])
+	tour_message.emit(Lang.t("Route geschafft"))
+	tour = {}
+	return false
+
+
 ## Ziel setzen (Weltposition, z. B. Klick auf der Karte) und Route planen
 func set_target(world_position: Vector3) -> void:
+	# Ein eigenes Ziel beendet eine Tour
+	if not _tour_setting:
+		tour = {}
 	_target_rest = _rest_near(world_position)
 	if _target_rest != NO_REST:
 		target = roads.highways.rest_area_at(_target_rest.x, _target_rest.y, _target_rest.z, _target_rest.w)["center"]
@@ -86,6 +151,7 @@ func set_target(world_position: Vector3) -> void:
 
 func clear_target() -> void:
 	has_target = false
+	tour = {}
 	route_points = PackedVector3Array()
 	route_known = PackedByteArray()
 	_route_distance = PackedFloat32Array()
@@ -155,6 +221,12 @@ func _timed_process(delta: float) -> void:
 	_trip_seconds += delta
 	_trip_distance += car.linear_velocity.length() * delta
 	if remaining_distance() < arrive_distance:
+		if not tour.is_empty():
+			if _next_stop():
+				return
+			clear_target()
+			arrived.emit()
+			return
 		message = "Ziel erreicht"
 		message_timer = 4.0
 		var average := _trip_distance / maxf(_trip_seconds, 1.0) * 3.6

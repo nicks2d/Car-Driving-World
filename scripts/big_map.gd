@@ -3,6 +3,8 @@ extends CanvasLayer
 ## Große Karte (Taste M). Das Spiel pausiert, solange sie offen ist.
 ## Mausrad = zoomen (um den Mauszeiger), linke Maustaste ziehen = verschieben,
 ## Linksklick = Ziel setzen, Rechtsklick = Ziel löschen, M oder Esc = schließen.
+## Rechts: Routenvorschläge (RoutePlanner) ab der Position des Autos; Maus darüber bzw. Controller-Fokus zeigt die
+## Strecke als Linie, Klick (A) startet die Tour im Navi. Controller: Y springt in die Liste.
 
 @export var car: Car
 @export var roads: RoadNetwork
@@ -10,6 +12,7 @@ extends CanvasLayer
 @export var tiles: MapTiles
 @export var viewpoints: Viewpoints
 @export var exploration: Exploration
+@export var planner: RoutePlanner
 ## Start-Maßstab und Grenzen (Meter pro Pixel)
 @export var start_meters_per_pixel: float = 6.0
 @export var min_meters_per_pixel: float = 1.0
@@ -20,6 +23,10 @@ var _map: MapView
 var _info: Label
 var _dragging: bool = false
 var _drag_distance: float = 0.0
+var _routes_box: VBoxContainer
+var _routes_status: Label
+var _route_buttons: Array[Button] = []
+var _planned_at := Vector3(INF, 0.0, INF)
 
 
 func _ready() -> void:
@@ -46,6 +53,7 @@ func _ready() -> void:
 	bar.size = Vector2(1100.0, 76.0)
 	bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_KEEP_SIZE, 40)
 	add_child(bar)
+	_build_routes_panel()
 	_info = UiStyle.label("", 15, "medium", UiStyle.TEXT)
 	_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -60,6 +68,12 @@ func open() -> void:
 	get_tree().paused = true
 	_map.center = Vector2(car.global_position.x, car.global_position.z)
 	_map.meters_per_pixel = start_meters_per_pixel
+	_map.preview = PackedVector3Array()
+	# Vorschläge neu, wenn das Auto ein Stück weiter ist
+	if planner and Vector2(car.global_position.x - _planned_at.x, car.global_position.z - _planned_at.z).length() > 600.0:
+		_planned_at = car.global_position
+		planner.request()
+		_show_routes()
 
 
 func close() -> void:
@@ -88,6 +102,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			JOY_BUTTON_X:
 				navigation.clear_target()
 				get_viewport().set_input_as_handled()
+			JOY_BUTTON_Y:
+				if not _route_buttons.is_empty():
+					_route_buttons[0].grab_focus()
+				get_viewport().set_input_as_handled()
 
 
 func _process(delta: float) -> void:
@@ -108,7 +126,7 @@ func _process(delta: float) -> void:
 	_map.show_crosshair = Controller.using_pad
 	var text := Lang.t("Linksklick Ziel setzen  ·  Rechtsklick Ziel löschen  ·  Mausrad zoomen  ·  Ziehen verschiebt  ·  M schließen")
 	if Controller.using_pad:
-		text = Lang.t("Stick verschiebt  ·  LT/RT zoomen  ·  A Ziel setzen  ·  X Ziel löschen  ·  B schließen")
+		text = Lang.t("Stick verschiebt  ·  LT/RT zoomen  ·  A Ziel setzen  ·  X Ziel löschen  ·  Y Routen  ·  B schließen")
 	if navigation.has_target and not navigation.route_points.is_empty():
 		text = Lang.t("Ziel: %s · ca. %d min      ") % [Navigation.format_distance(navigation.remaining_distance()),
 			maxi(roundi(navigation.remaining_minutes()), 1)] + text
@@ -140,6 +158,92 @@ func _on_map_input(event: InputEvent) -> void:
 	if motion and _dragging:
 		_drag_distance += motion.relative.length()
 		_map.center -= motion.relative * _map.meters_per_pixel
+
+
+# ---------------------------------------------------------------------------
+# Routenvorschläge
+# ---------------------------------------------------------------------------
+
+func _build_routes_panel() -> void:
+	var panel := GlassPanel.new()
+	panel.radius = 20.0
+	panel.size = Vector2(400.0, 560.0)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_KEEP_SIZE, 30)
+	add_child(panel)
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for side: String in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 18)
+	panel.add_child(margin)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 10)
+	margin.add_child(column)
+	column.add_child(UiStyle.label("ROUTENVORSCHLÄGE", 13, "semibold", UiStyle.TEXT_DIM))
+	_routes_status = UiStyle.label("", 14, "regular", UiStyle.TEXT_DIM)
+	_routes_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(_routes_status)
+	_routes_box = VBoxContainer.new()
+	_routes_box.add_theme_constant_override("separation", 8)
+	column.add_child(_routes_box)
+	if planner:
+		planner.finished.connect(_show_routes)
+
+
+func _show_routes() -> void:
+	for button in _route_buttons:
+		button.queue_free()
+	_route_buttons.clear()
+	if planner == null:
+		return
+	if planner.busy:
+		_routes_status.text = Lang.t("Werden berechnet …")
+		return
+	if planner.suggestions.is_empty():
+		_routes_status.text = Lang.t("Hier gibt es gerade keine passenden Routen.")
+		return
+	_routes_status.text = Lang.t("Ab deiner Position · Maus darüber zeigt die Strecke")
+	for tour: Dictionary in planner.suggestions:
+		var button := Button.new()
+		button.focus_mode = Control.FOCUS_ALL
+		button.theme = UiStyle.menu_theme()
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		button.custom_minimum_size = Vector2(364.0, 0.0)
+		button.add_theme_stylebox_override("normal", UiStyle.box(Color(1, 1, 1, 0.07), 14))
+		button.add_theme_stylebox_override("hover", UiStyle.box(Color(1, 1, 1, 0.16), 14))
+		button.add_theme_stylebox_override("pressed", UiStyle.box(Color(1, 1, 1, 0.22), 14))
+		button.add_theme_stylebox_override("focus", UiStyle.box(Color(1, 1, 1, 0.16), 14, Color(1, 1, 1, 0.9), 2))
+		button.add_theme_font_override("font", UiStyle.font("medium"))
+		button.add_theme_font_size_override("font_size", 14)
+		var kind := Lang.t("Rundkurs") if tour["loop"] else Lang.t("Strecke")
+		button.text = "%s\n%s · %s · %s\n%s" % [Lang.t(tour["title"]), kind,
+			Navigation.format_distance(tour["length"]), Lang.t("ca. %d min") % maxi(roundi(tour["minutes"]), 1),
+			RoutePlanner.summary(tour)]
+		button.mouse_entered.connect(func() -> void: _map.preview = tour["points"])
+		button.focus_entered.connect(func() -> void:
+			_map.preview = tour["points"]
+			var middle := (tour["points"] as PackedVector3Array)[0]
+			_map.center = Vector2(middle.x, middle.z))
+		button.pressed.connect(func() -> void:
+			navigation.start_tour(tour)
+			_map.preview = PackedVector3Array()
+			close())
+		_routes_box.add_child(button)
+		_route_buttons.append(button)
+
+
+## Für Fotos (--tour=N --map): Vorschau eines Vorschlags zeigen und seinen Knopf hervorheben
+func preview_tour(tour: Dictionary) -> void:
+	_show_routes()
+	_map.preview = tour["points"]
+	var index := planner.suggestions.find(tour)
+	if index >= 0 and index < _route_buttons.size():
+		_route_buttons[index].grab_focus()
+	var box := AABB(tour["points"][0], Vector3.ZERO)
+	for p: Vector3 in tour["points"]:
+		box = box.expand(p)
+	_map.center = Vector2(box.get_center().x, box.get_center().z)
+	_map.meters_per_pixel = clampf(maxf(box.size.x, box.size.z) / 560.0, min_meters_per_pixel, max_meters_per_pixel)
 
 
 ## Zoomen, ohne dass sich der Punkt unter der Maus bewegt

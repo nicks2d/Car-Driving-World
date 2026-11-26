@@ -48,6 +48,9 @@ extends Node
 ## --splash       Pfützen-Fontäne an den Vorderrädern kurz vor dem Foto
 ## --windows=S    Fenster öffnen: beim Foto sofort, beim Benchmark nach S Sekunden
 ## --roof         Stoffverdeck offen (nur Cabrios, z. B. --car=boxster)
+## --seed=N       in der Welt mit diesem Seed starten (Standard 1337; liest SaveFiles, Testläufe speichern nichts)
+## --tour=N       Routenvorschlag N (0 = erster) im Navi starten; mit --map stattdessen in der Karte zeigen (Vorschau)
+## --tourfinish   mit --tour: alle Stationen sofort „erreichen“ (Foto der Zusammenfassung)
 ## --balloons     Heißluftballone und Segelflieger unabhängig vom Wetter zeigen und ihre Lage ausgeben (Uhrzeit
 ##                trotzdem passend wählen: Ballone morgens, Segelflieger nachmittags)
 ## --record=PFAD  mit --bench oder --dyno: den ganzen Ton (Master) als WAV speichern (z. B. zum Vergleich
@@ -235,6 +238,9 @@ var _flash: bool = false
 var _windows_at: float = -1.0
 var _roof_open: bool = false
 var _sky_traffic: bool = false
+var _tour_index: int = -1
+var _tour_finish: bool = false
+var _tour_done: bool = false
 ## Pfützen-Fontäne fürs Foto auslösen (--splash)
 var _splash: bool = false
 ## Mondphase fürs Foto (0 = Neumond, 0,5 = Vollmond; -1 = wie gespeichert) und Sternschnuppen
@@ -519,6 +525,12 @@ func _ready() -> void:
 				_roof_open = true
 			"balloons":
 				_sky_traffic = true
+			"seed":
+				pass
+			"tour":
+				_tour_index = int(value)
+			"tourfinish":
+				_tour_finish = true
 			"windows":
 				_windows_at = float(value) if value != "" else 0.0
 			"record":
@@ -657,6 +669,8 @@ func on_world_ready(game: Node3D) -> void:
 	if _roof_open:
 		(game.get_node("SoftTop") as SoftTop).open = true
 		game.car.roof_open = 1.0
+	if _tour_index >= 0:
+		_start_test_tour.call_deferred()
 	if _sky_traffic:
 		var balloons := game.get_node("HotAirBalloons") as HotAirBalloons
 		balloons.force = true
@@ -768,6 +782,9 @@ func _process(delta: float) -> void:
 				_prepare_shot()
 		"wait_extra":
 			_timer -= delta
+			# --tour: Foto erst gut eine Sekunde nach dem Start der Tour (Meldungen sind dann eingeblendet)
+			if _tour_index >= 0 and not _tour_done:
+				_timer = maxf(_timer, 1.3)
 			# Blinker fürs Foto im leuchtenden Takt halten
 			if _signal != "":
 				_game.car.turn_signal = 1 if _signal == "left" else (-1 if _signal == "right" else 0)
@@ -2009,3 +2026,40 @@ func _setup_reaction_test(traffic: Traffic, car: Car) -> void:
 	car.linear_velocity = forward * _test_kmh / 3.6
 	print("Reaktionstest %s: Test-Auto %s bei %.0f m (Stück %.0f–%.0f m), Spieler %.0f m davor/dahinter" % [
 		_reaction_test, _test_car.type, _test_car.s, _test_car.leg.from, _test_car.leg.to, side])
+
+
+## --tour=N: Routenvorschläge berechnen, dann Vorschlag N in der Karte zeigen (--map) oder als Tour starten
+func _start_test_tour() -> void:
+	var planner := _game.get_node("RoutePlanner") as RoutePlanner
+	var map := _game.get_node("BigMap") as BigMap
+	# Mit --map: warten, bis die Karte offen ist (sie startet die Berechnung selbst)
+	if _open_map:
+		while not map.is_open:
+			await get_tree().process_frame
+	planner.request()
+	await get_tree().process_frame
+	while planner.busy or planner.suggestions.is_empty():
+		await get_tree().process_frame
+		if not planner.busy and planner.suggestions.is_empty():
+			print("TOUR: keine Vorschläge")
+			_tour_done = true
+			return
+	for i in planner.suggestions.size():
+		var tour: Dictionary = planner.suggestions[i]
+		print("TOUR %d: %s, %.1f km, %s" % [i, tour["title"], tour["length"] / 1000.0, RoutePlanner.summary(tour)])
+	var chosen: Dictionary = planner.suggestions[mini(_tour_index, planner.suggestions.size() - 1)]
+	_tour_done = true
+	if _open_map:
+		map.preview_tour(chosen)
+		return
+	var navigation := _game.get_node("Navigation") as Navigation
+	navigation.start_tour(chosen)
+	print("TOUR gestartet: aktiv %s, Ziel %s, Route %d Punkte, Meldung „%s“, Station %s" % [navigation.tour_active(),
+		navigation.target, navigation.route_points.size(), navigation.message, chosen["stops"][0]["position"]])
+	if _tour_finish:
+		# Gleich zur letzten Station (sonst stehen erst alle Stations-Meldungen an)
+		navigation.tour_stop = (chosen["stops"] as Array).size() - 1
+		navigation._trip_distance = 45800.0
+		navigation._trip_seconds = 2470.0
+		navigation._next_stop()
+		navigation.clear_target()

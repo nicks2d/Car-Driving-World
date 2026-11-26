@@ -123,6 +123,29 @@
   weggefallen → neu planen, neu berechnet → Linie verfeinern; > 40 m daneben für 3 s → neu.
   14 km Route: ~25 ms. Geschätzte Teile der Route gestrichelt.
 
+## Routenvorschläge (27.11.)
+
+- Karte (M), rechts „Routenvorschläge“ (`route_planner.gd`, `RoutePlanner`): beim Öffnen (wenn das Auto 600 m weiter
+  ist) neu berechnet. Hauptthread sammelt die Orte im Umkreis von 12 Ortszellen (14 km, 90 je Bild; Verbindungen wie
+  das Navi: ohne schon weggefallene), dann rechnet ein Auftrag im WorkerThreadPool: Merkmale je Verbindung aus der
+  Welt-Formel (Aussichtspunkt `Viewpoints.has_spot`, Staumauer, Seen im Umkreis von 500 m (je See einmal gezählt),
+  Pass = Luftlinie steigt 120–300 m über beide Orte, Tunnel geschätzt ab 300 m), Rundkurse Start → A → B → Start
+  (Dijkstra, Gewicht Länge / (1 + 0,6 × Bonus), Wiederholungen ×4), 18–70 km, Ziel 40 km. Themen Panoramarunde,
+  Seenrunde, Dörfertour (jeder Ort ist ein Dorf; größere als Stationen), Tunneltour, dazu Autobahn-Etappe (nächste
+  Anschlussstelle bis 6 km, Ausfahrt 18–40 km weiter auf derselben Autobahn) und abends „Zum Sonnenuntergang“
+  (Aussichtspunkt mit tieferem Gelände 2 km westlich, vor Sonnenuntergang erreichbar: Restzeit × 25 s je Spielstunde
+  × 65 km/h – bei 10-Minuten-Tagen nur ein paar Hundert Meter, deshalb selten). Alles aus Seed und Startzelle.
+- Liste: Titel, Rundkurs/Strecke, Länge, ca. Minuten (65 bzw. 125 km/h), Merkmale („2 Pässe · 1 Talsperre ·
+  ca. 2 Tunnel · höchster Punkt ca. 590 m“). Maus darüber bzw. Controller-Fokus (Y springt in die Liste) zeigt die
+  Strecke gestrichelt (`MapView.preview`); Klick/A startet `Navigation.start_tour`.
+- Navi: Stationen nacheinander (Etappen plant das Navi wie bisher über echte Straßen, bei weggefallenen Abschnitten
+  neu), Meldung und Ansage „Station erreicht. Weiter zu …“, im Banner „Noch 3,9 km bis Aussichtspunkt bei …“ (wenn
+  die nächste Abbiegung über 120 m entfernt ist), am Ende „Route geschafft: … · 45,8 km in 41:10 min · Ø 67 km/h“.
+  Ein eigenes Ziel (Klick) beendet die Tour.
+- Tests: `--map --tour=N` (Vorschau N in der Karte), `--tour=N` (Tour starten), `--tour=N --tourfinish`
+  (Zusammenfassung); das Foto wartet, bis die Tour steht. Stolperfalle: Der Planer muss dieselben Verbindungen nehmen
+  wie das Navi (`RoadNetwork._missing` auslassen), sonst „Keine Route gefunden“.
+
 ## Entdecker-Karte und Sammlungen
 
 - Entdecker-Karte (`exploration.gd`, `Exploration`, Knoten „Exploration“): Gesehenes in Kacheln à
