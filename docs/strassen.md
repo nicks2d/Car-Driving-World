@@ -59,6 +59,14 @@
 
 - Leitplanken: außen in Kurven unter 45 m Radius und wo das Gelände 14 m daneben über 4 m
   tiefer liegt (eigenes Material `rail_material`, mit Kollision). Brücken haben Brüstungen.
+- Steinschlagschutznetze (`rockfall_nets.gd`, `rockfall_net.gdshader`, 26.11.): an Landstraßen, wo die Böschung
+  tief in den Berg schneidet (natürliches Gelände hinter der Netzkante noch 2 m höher, der Hang steigt dahinter
+  weiter mit mindestens 0,45 an), nicht an Orten, Tunneln, Brücken, Staumauern, Aussichtspunkten. Netz 6–9 m
+  hoch auf der Böschung (Höhe wie `RoadQuery.carve`, 15 cm darüber), 4–30 Punkte lang, dann 6 Punkte Lücke,
+  60 % der passenden Stellen. Geflecht als Rautenmuster im Shader (durchsichtig, geglättet: in der Ferne ein
+  Schleier statt Flimmern), Seile längs und quer, Ankerplatten und Tragseil als Mesh mit dem Leitplanken-Metall.
+  Bis 700 m sichtbar. Foto: `--pos=-8955,-9108 --heading=40` (von oben: `--fly=25 --pitch=-25
+  --lookat=-8900,-9060`).
 
 ## Dörfer
 

@@ -83,6 +83,27 @@
 - Kollision von Stämmen/Felsen direkt über den PhysicsServer, ein Körper pro 64 × 64 m.
   Ein Körper mit 1000 Formen kostete 33 ms (Ruckler), so sind es ~3,5 ms pro Kachel.
 
+## Gras weiter, Wiesenblumen, Fels an Einschnitten (26.11.)
+
+- Gras (`grass_manager.gd`, `grass.gdshader`): Radius 110 m auf „Hoch“ (vorher 56), dichter (3,5 Büschel/m²),
+  Felder 32 m (statt 16: viel weniger Draw-Calls, das hat die längere Sichtweite bezahlt). Ausdünnen weich: Jedes
+  Büschel hat einen Rang (Zufall 0–1 im Instanz-Wert), der Shader zeigt je Entfernung nur die vorderen Ränge
+  (bis `full_distance` 12 m alle, bis 55 % des Radius auf 10 %), dazu wird jedes Feld nur mit dem Anteil gebaut,
+  den es noch braucht (Stufen 100/70/50/35/25/16/12/10 %), und dichter neu gebaut, wenn man näher kommt. Ferne
+  Felder (ab 28 m) bekommen ein leichteres Büschel (5 statt 7 Halme). Gras-Stufen (`GRASS_LEVELS`): Wenig 70 m/2,5
+  (Niedrig), Normal 110/3,5 (Mittel, Hoch), Viel 150/4,5 (Ultra). Messung (Akku, gleicher Mac, Bild auf 60
+  begrenzt): Gras allein alt 60,1/59,8 FPS, neu 60,5/60,0; ganzer Teil 5 im Herbst (`--bench=30 --quality=hoch
+  --season=autumn`) alt 59,8/59,6, neu 59,9/59,9.
+- Wiesenblumen (`flowers.gdshader`, `VegetationMeshes.flower`): Löwenzahn, Mohn, Margerite als eigenes MultiMesh
+  je Feld bis 65 m. Gruppen (0–3 je 32-m-Feld, eine Art, 70–150 Blumen auf 2–4,5 m) und einzeln am Wegrand
+  (1–3,5 m neben der Fahrbahn). Blüten 0,5–0,85 m hoch (über dem Gras), Köpfe aus der UV-Form geschnitten.
+  Welcher Anteil blüht, entscheidet der Shader nach Jahreszeit (Frühling viel Löwenzahn, Sommer Mohn und
+  Margeriten, Herbst 12 %, Winter unter Schnee keine). Foto: `--season=summer --pos=-592,466 --heading=240
+  --cam=-590,470,1.8 --lookat=-680,420` (Gras hängt am Auto: für Fotos `--pos` nahe an `--cam`).
+- Fels an tiefen Straßeneinschnitten: `TerrainChunkJob` schreibt in Alpha der Punktfarbe, wie tief die Böschung
+  ins natürliche Gelände schneidet (ab 3 m, voll ab 8 m); `terrain.gdshaderinc` zeigt dort Fels. Gras und
+  Blumen wachsen dort nicht (`GrassJob._find_rock`, 4-m-Raster, gleiche Grenze 4,5 m).
+
 ## Felswände und Straßenrand (17.11.)
 
 - Fels (`terrain.gdshaderinc`): weiter triplanar (drei Projektionen nach der Normalen gewichtet), dazu gegen

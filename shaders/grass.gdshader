@@ -1,6 +1,8 @@
 // Gras-Shader (MultiMesh mit vielen Grasbüscheln).
 // UV.y geht von 0 (Wurzel) bis 1 (Spitze): unten dunkel, oben hell, oben bewegt der Wind am meisten.
-// Am Rand des Grasbereichs schrumpfen die Büschel, damit das Gras nicht hart aufhört.
+// Am Rand des Grasbereichs schrumpfen die Büschel, damit das Gras nicht hart aufhört. Nach außen dünnt es aus: Jeder
+// Büschel hat einen Rang (INSTANCE_CUSTOM.b, 0–1); gezeigt werden je Entfernung nur die vorderen keep(d), weitere
+// wachsen beim Näherkommen weich hinein (GrassManager.keep rechnet genauso).
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 
@@ -9,8 +11,12 @@ uniform vec3 tip_color : source_color = vec3(0.38, 0.55, 0.16);
 uniform vec3 dry_color : source_color = vec3(0.55, 0.52, 0.25);
 uniform float wind_strength = 1.0;
 // Ab hier wird das Gras kleiner, bei fade_end ist es verschwunden (Meter zur Kamera)
-uniform float fade_start = 36.0;
-uniform float fade_end = 54.0;
+uniform float fade_start = 90.0;
+uniform float fade_end = 110.0;
+// Ausdünnen: bis full_distance volle Dichte, bis thin_end auf min_keep
+uniform float full_distance = 12.0;
+uniform float thin_end = 55.0;
+uniform float min_keep = 0.1;
 // Jahreszeit-Farben: Frühling frischer, Herbst bräunlicher
 uniform vec3 spring_tip_color : source_color = vec3(0.42, 0.66, 0.16);
 uniform vec3 autumn_tip_color : source_color = vec3(0.55, 0.47, 0.2);
@@ -34,6 +40,8 @@ void vertex() {
 	float distance = length(origin - CAMERA_POSITION_WORLD);
 	// Unter Schnee verschwindet das Gras
 	float shrink = (1.0 - smoothstep(fade_start, fade_end, distance)) * (1.0 - smoothstep(0.3, 0.7, snow_cover));
+	float keep = mix(1.0, min_keep, smoothstep(full_distance, thin_end, distance));
+	shrink *= 1.0 - smoothstep(keep - 0.05, keep, INSTANCE_CUSTOM.b);
 	VERTEX *= shrink;
 	// Wind: Böen laufen als Welle über die Wiese
 	float gust = sin(TIME * 1.8 + origin.x * 0.25 + origin.z * 0.18) * 0.5 + 0.5;

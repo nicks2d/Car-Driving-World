@@ -46,6 +46,8 @@ var houses: Array = []
 var pads := PackedVector4Array()
 ## Lampenköpfe der Straßenlaternen (Welt), für echte Lichter in der Nähe des Autos
 var lanterns := PackedVector3Array()
+## Kaminöffnungen (Welt), für den Rauch im Winter (ChimneySmoke)
+var chimneys := PackedVector3Array()
 ## Ortsschilder: [Fuß (Welt), Fahrtrichtung in den Ort hinein]
 var signs: Array = []
 ## Mesh-Flächen relativ zur Ortsmitte: Material-Schlüssel -> Arrays
@@ -193,6 +195,8 @@ func _build_house(house: Dictionary, rng: RandomNumberGenerator) -> void:
 	var along_axis := b.x if ridge_along else b.z
 	var across_axis := b.z if ridge_along else -b.x
 	_gable_roof(eave, along_axis, across_axis, length, span, rise, roof_color, wall_color)
+	if not barn:
+		_chimney(base, eave, along_axis, across_axis, length, span, rise)
 	# Kollision: vom Fuß des Sockels (1,4 m im Boden, falls das Gelände an einer Ecke abfällt)
 	# bis zur Traufe plus halbes Dach
 	var top := 0.2 + h + rise * 0.5
@@ -227,6 +231,29 @@ func _build_house(house: Dictionary, rng: RandomNumberGenerator) -> void:
 	# Garten mit Zaun (nicht immer)
 	if rng.randf() < 0.7:
 		_fence(house)
+
+
+## Kamin auf dem Dach (die meisten Häuser): gemauert, über den First hinaus, mit Abdeckplatte. Eigener Zufall aus der
+## Lage des Hauses, damit der Rest des Dorfs genauso aussieht wie vorher.
+func _chimney(base: Vector3, eave: Vector3, along: Vector3, across: Vector3, length: float, span: float,
+		rise: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(Vector3i(roundi(base.x * 10.0), roundi(base.y * 10.0), roundi(base.z * 10.0)))
+	if rng.randf() < 0.15:
+		return
+	# Auf einer Dachseite, etwa in der halben Höhe zwischen Traufe und First
+	var side := 1.0 if rng.randf() < 0.5 else -1.0
+	var out := 0.45
+	var spot := eave + along * length * rng.randf_range(-0.28, 0.28) + across * span * 0.5 * out * side
+	var roof_y := eave.y + rise * (1.0 - out)
+	var top_y := eave.y + rise + rng.randf_range(0.45, 0.8)
+	var bottom_y := roof_y - 0.4
+	var color := Color("#7B4B3A") if rng.randf() < 0.6 else Color("#9A948C")
+	var b := Basis(along, Vector3.UP, along.cross(Vector3.UP))
+	var foot := Vector3(spot.x, (bottom_y + top_y) * 0.5, spot.z)
+	_box("wall", foot, b, Vector3(0.55, top_y - bottom_y, 0.55), color)
+	_box("wall", Vector3(spot.x, top_y + 0.05, spot.z), b, Vector3(0.72, 0.1, 0.72), Color("#4A4A4C"))
+	chimneys.append(Vector3(spot.x, top_y + 0.15, spot.z))
 
 
 ## Satteldach: zwei schräge Flächen, dazu die dreieckigen Giebel in Wandfarbe

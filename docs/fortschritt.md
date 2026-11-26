@@ -115,3 +115,7 @@ erledigten Aufgaben in der Reihenfolge, in der sie gebaut wurden.
   Drängeln, Lichthupe von hinten, Platz machen auf der Autobahn; Fahrertypen gelassen/normal/eilig, selten
 - [x] Teil 4 (25.11.): Lichtflecken unter Straßenlaternen (Decals) in Dörfern, an Raststätten, auf Staumauern und
   Brücken (dort neue Laternen), bei Nässe heller; Fernsicht mit dichterem Fernnebel und Tal-Dunst (Luftperspektive)
+- [x] Teil 5 (26.11.): Gras bis 110 m (Ultra 150) mit 32-m-Feldern und weichem Ausdünnen je Büschel, Wiesenblumen je
+  Jahreszeit (Gruppen und Wegrand), Laub fällt im Herbst aus den Kronen, Blütenblätter und Pollen im Frühling,
+  Kaminrauch im Winter (Kamine auf den Häusern), Steinschlagnetze an tiefen Einschnitten der Passstraßen, tiefe
+  Einschnitte als Fels (ohne Gras)

@@ -60,6 +60,9 @@ func run() -> void:
 	hs.resize(side * side)
 	var road_near := PackedFloat32Array()
 	road_near.resize(side * side)
+	# Tiefe Einschnitte für Straßen (natürliches Gelände weit über der Böschung): dort Fels statt Wiese
+	var road_cut := PackedFloat32Array()
+	road_cut.resize(side * side)
 	# Löcher für Tunnelportale (1 = hier ist kein Gelände)
 	var holes := PackedByteArray()
 	holes.resize(side * side)
@@ -73,6 +76,7 @@ func run() -> void:
 			var h := world_gen.terrain_height(wx, wz, lakes)
 			if has_roads:
 				var carved := roads.carve(wx, wz, h)
+				road_cut[i] = clampf((h - carved.x - 3.0) / 5.0, 0.0, 1.0)
 				h = carved.x
 				road_near[i] = carved.y
 			# Tunnel: erst mit der fertigen Höhe entscheiden (Straßen, Böschungen, Kreuzungen und
@@ -122,8 +126,9 @@ func run() -> void:
 			var forest := world_gen.forest_density(wx, wz, h, 1.0 - normal.y) * (1.0 - near_road) * (1.0 - wet)
 			verts[v] = Vector3(gx * spacing, h, gz * spacing)
 			normals[v] = normal
-			# Farbe: Rot = Wald, Grün = Nähe zur Straße, Blau = nass (Ufer, Grund von Flüssen und Seen)
-			colors[v] = Color(forest, near_road, wet, 1.0)
+			# Farbe: Rot = Wald, Grün = Nähe zur Straße, Blau = nass (Ufer, Grund von Flüssen und Seen),
+			# Alpha = 1 − tiefer Einschnitt (Fels an der Böschung)
+			colors[v] = Color(forest, near_road, wet, 1.0 - road_cut[c])
 			heights[v] = h
 			grid_holes[v] = holes[c]
 			v += 1

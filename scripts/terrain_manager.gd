@@ -125,6 +125,8 @@ class Chunk:
 	## Stämme und große Felsen (x, y, z, Radius) und ihre Kollisionskörper
 	var colliders: PackedFloat32Array
 	var veg_bodies: Array[RID] = []
+	## Laubbäume der Kachel (Puffer wie im MultiMesh, 16 Zahlen je Baum), für fallendes Laub (SeasonDrift)
+	var broadleafs: PackedFloat32Array
 
 
 ## Wird vom Spiel aufgerufen, sobald die Welt-Formel bereit ist
@@ -376,6 +378,7 @@ func _apply_vegetation(chunk: Chunk, job: TerrainChunkJob) -> void:
 			else:
 				node.queue_free()
 	chunk.veg_instances.clear()
+	chunk.broadleafs = job.vegetation.get("broadleaf", PackedFloat32Array())
 	for kind: String in job.vegetation:
 		var buffer: PackedFloat32Array = job.vegetation[kind]
 		if buffer.is_empty():
@@ -757,3 +760,17 @@ func fine_heights(coord: Vector2i) -> Dictionary:
 
 func chunk_count() -> int:
 	return _chunks.size()
+
+
+## Laubbäume rund um center (für SeasonDrift): je Kachel [Ecke der Kachel, Puffer]. Das Durchsuchen selbst macht
+## der Aufrufer im Hintergrund (Puffer werden nicht kopiert, solange niemand sie ändert)
+func broadleaf_buffers_near(center: Vector3, radius: float) -> Array:
+	var found: Array = []
+	var first := Vector2i(floori((center.x - radius) / chunk_size), floori((center.z - radius) / chunk_size))
+	var last := Vector2i(floori((center.x + radius) / chunk_size), floori((center.z + radius) / chunk_size))
+	for cx in range(first.x, last.x + 1):
+		for cz in range(first.y, last.y + 1):
+			var chunk: Chunk = _chunks.get(Vector2i(cx, cz))
+			if chunk != null and not chunk.removed and not chunk.broadleafs.is_empty():
+				found.append([Vector3(cx * chunk_size, 0.0, cz * chunk_size), chunk.broadleafs])
+	return found

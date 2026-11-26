@@ -32,6 +32,8 @@
 [ext_resource type="Script" path="res://scripts/custom_cars.gd" id="102_customcars"]
 [ext_resource type="Script" path="res://scripts/traffic_reactions.gd" id="103_reactions"]
 [ext_resource type="Script" path="res://scripts/lamp_pools.gd" id="104_lamppools"]
+[ext_resource type="Script" path="res://scripts/season_drift.gd" id="105_drift"]
+[ext_resource type="Script" path="res://scripts/chimney_smoke.gd" id="106_chimney"]
 [ext_resource type="Texture2D" path="res://assets/textures/leafy_grass/leafy_grass_diff_1k.jpg" id="11_grass_a"]
 [ext_resource type="Texture2D" path="res://assets/textures/leafy_grass/leafy_grass_nor_gl_1k.jpg" id="12_grass_n"]
 [ext_resource type="Texture2D" path="res://assets/textures/forrest_ground_01/forrest_ground_01_diff_1k.jpg" id="13_dirt_a"]
@@ -594,6 +596,17 @@ debug_tools = NodePath("../DebugTools")
 
 [node name="LampPools" type="Node" parent="."]
 script = ExtResource("104_lamppools")
+
+[node name="SeasonDrift" type="Node3D" parent="." node_paths=PackedStringArray("terrain", "weather", "day_night")]
+script = ExtResource("105_drift")
+terrain = NodePath("../Terrain")
+weather = NodePath("../Weather")
+day_night = NodePath("../DayNight")
+
+[node name="ChimneySmoke" type="Node3D" parent="." node_paths=PackedStringArray("roads", "weather")]
+script = ExtResource("106_chimney")
+roads = NodePath("../Roads")
+weather = NodePath("../Weather")
 
 [node name="TrafficReactions" type="Node3D" parent="." node_paths=PackedStringArray("traffic", "car", "roads")]
 script = ExtResource("103_reactions")

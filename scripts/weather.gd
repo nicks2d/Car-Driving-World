@@ -173,6 +173,21 @@ var _season_weights: PackedFloat32Array = PackedFloat32Array([0.0, 1.0, 0.0, 0.0
 ## Wie sehr gerade Herbst ist (0–1, weich übergeblendet; z. B. für das Laub hinter dem Auto)
 func autumn_weight() -> float:
 	return _season_weights[Season.AUTUMN]
+
+
+## Wie sehr gerade Winter ist (0–1, weich übergeblendet)
+func winter_weight() -> float:
+	return _season_weights[Season.WINTER]
+
+
+## Wie sehr gerade Frühling ist (0–1, weich übergeblendet)
+func spring_weight() -> float:
+	return _season_weights[Season.SPRING]
+
+
+## Wind (Richtung wie beim Regen, Stärke wie für Bäume und Gras: ruhig 0,4, Sturm 3)
+func wind_vector() -> Vector3:
+	return Vector3(1.6, 0.0, 0.9).normalized() * float(_current["wind"])
 var _lightning_timer: float = 3.0
 var _flash_time: float = 10.0
 var _flash_strength: float = 0.0

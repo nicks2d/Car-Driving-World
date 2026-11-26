@@ -152,6 +152,7 @@ var _wanted: Dictionary = {}  # Vector3i -> int
 var _edge_cache: Dictionary = {}  # Vector3i -> bool (gibt es diese Verbindung?)
 var _junctions: Dictionary = {}  # Vector2i -> RoadJunction
 var _villages: Dictionary = {}  # Vector2i -> Village
+var _net_material: ShaderMaterial
 var _lantern_lights: Array[OmniLight3D] = []
 var _departures: Dictionary = {}  # Vector2i -> Dictionary (Nachbarzelle -> Richtung)
 ## Abschnitte, die es sicher nicht gibt (zu steil, überlappt): bleibt gemerkt, auch wenn
@@ -1940,6 +1941,17 @@ func _update_visuals() -> void:
 					rails.visibility_range_end = rail_distance
 					rails.visibility_range_end_margin = 50.0
 					entry.mesh_instance.add_child(rails)
+				# Steinschlagschutznetze an tiefen Einschnitten (durchsichtig, ohne Schatten)
+				if not segment.net_arrays.is_empty():
+					var net_mesh := ArrayMesh.new()
+					net_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, segment.net_arrays)
+					var nets := MeshInstance3D.new()
+					nets.mesh = net_mesh
+					nets.material_override = net_material()
+					nets.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					nets.visibility_range_end = rail_distance
+					nets.visibility_range_end_margin = 50.0
+					entry.mesh_instance.add_child(nets)
 				# Leitpfosten und Schilder (Autobahn)
 				if not segment.posts.is_empty():
 					entry.mesh_instance.add_child(_make_posts(segment))
@@ -3014,6 +3026,28 @@ func _update_villages(p: Vector2) -> void:
 		elif distance > collision_distance + 100.0 and village.body:
 			village.body.queue_free()
 			village.body = null
+
+
+## Material der Steinschlagschutznetze (auch für die Shader-Vorbereitung beim Laden)
+func net_material() -> ShaderMaterial:
+	if _net_material == null:
+		_net_material = ShaderMaterial.new()
+		_net_material.shader = preload("res://shaders/rockfall_net.gdshader")
+	return _net_material
+
+
+## Kaminöffnungen der fertigen Dörfer im Umkreis (für ChimneySmoke)
+func chimneys_near(p: Vector3, radius: float) -> PackedVector3Array:
+	var found := PackedVector3Array()
+	for village: Village in _villages.values():
+		if village.task_id != -1 or village.chimneys.is_empty():
+			continue
+		if Vector2(village.center.x - p.x, village.center.z - p.z).length() > radius + Village.REACH:
+			continue
+		for top in village.chimneys:
+			if Vector2(top.x - p.x, top.z - p.z).length() < radius:
+				found.append(top)
+	return found
 
 
 ## Mesh eines Dorfs (eine Fläche pro Material) und die Ortsschilder

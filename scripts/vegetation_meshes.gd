@@ -198,6 +198,60 @@ static func grass_clump() -> ArrayMesh:
 	return b._finish()
 
 
+## Leichter Grasbüschel für die Ferne: 5 breitere Halme (25 statt 70 Punkte), gleiche Größe und Farbe
+static func grass_clump_light() -> ArrayMesh:
+	var b := VegetationMeshes.new()
+	b._rng.seed = 6
+	for i in 5:
+		var angle := b._rng.randf() * TAU + i * 1.26
+		var offset := Vector3(cos(angle), 0.0, sin(angle)) * b._rng.randf_range(0.0, 0.16)
+		var height := b._rng.randf_range(0.6, 1.0)
+		var lean := Vector3(cos(angle + 1.0), 0.0, sin(angle + 1.0)) * b._rng.randf_range(0.08, 0.28)
+		var side := Vector3(-sin(angle), 0.0, cos(angle)) * 0.05
+		var base := b._verts.size()
+		var mid := offset + lean * 0.4 + Vector3(0.0, height * 0.55, 0.0)
+		var tip := offset + lean + Vector3(0.0, height, 0.0)
+		b._verts.append_array([offset - side, offset + side, mid - side * 0.6, mid + side * 0.6, tip])
+		for k in 5:
+			b._normals.append(Vector3.UP)
+			b._colors.append(Color.WHITE)
+		b._uvs.append_array([Vector2(0, 0), Vector2(1, 0), Vector2(0, 0.55), Vector2(1, 0.55), Vector2(0.5, 1.0)])
+		b._indices.append_array([base, base + 2, base + 1, base + 1, base + 2, base + 3, base + 2, base + 4, base + 3])
+	return b._finish()
+
+
+## Wiesenblume (Höhe 1, wird je Blume skaliert): Stängel (Farbe r = 0) aus zwei gekreuzten schmalen Streifen, oben
+## ein Blütenkopf (r = 1) aus zwei gekreuzten, schräg nach oben gekippten Flächen mit UV 0–1 (der Shader schneidet
+## die Blütenform heraus)
+static func flower() -> ArrayMesh:
+	var b := VegetationMeshes.new()
+	for k in 2:
+		var side := Vector3(1.0, 0.0, 0.0) if k == 0 else Vector3(0.0, 0.0, 1.0)
+		var base := b._verts.size()
+		var w := side * 0.012
+		b._verts.append_array([-w, w, -w + Vector3.UP * 0.92, w + Vector3.UP * 0.92])
+		for v in 4:
+			b._normals.append(Vector3.UP)
+			b._colors.append(Color(0, 0, 0))
+		b._uvs.append_array([Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)])
+		b._indices.append_array([base, base + 2, base + 1, base + 1, base + 2, base + 3])
+	# Blütenkopf: zwei Flächen, um 35° aus der Waagerechten gekippt, über Kreuz
+	for k in 2:
+		var across := Vector3(1.0, 0.0, 0.0) if k == 0 else Vector3(0.0, 0.0, 1.0)
+		var along := Vector3(0.0, 0.0, 1.0) if k == 0 else Vector3(-1.0, 0.0, 0.0)
+		var tilt := (along * cos(deg_to_rad(35.0)) + Vector3.UP * sin(deg_to_rad(35.0))) * 0.13
+		var center := Vector3.UP * 0.95
+		var a := across * 0.13
+		var base := b._verts.size()
+		b._verts.append_array([center - a - tilt, center + a - tilt, center - a + tilt, center + a + tilt])
+		for v in 4:
+			b._normals.append(Vector3.UP)
+			b._colors.append(Color(1, 0, 0))
+		b._uvs.append_array([Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)])
+		b._indices.append_array([base, base + 2, base + 1, base + 1, base + 2, base + 3])
+	return b._finish()
+
+
 # ---------------------------------------------------------------------------
 # Bausteine
 # ---------------------------------------------------------------------------

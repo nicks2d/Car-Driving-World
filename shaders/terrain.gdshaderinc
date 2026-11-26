@@ -157,6 +157,8 @@ void fragment() {
 	// --- Gewichte der Schichten ---
 	float forest = COLOR.r;
 	float rock_w = smoothstep(rock_slope_start, rock_slope_end, slope + (mid_noise - 0.5) * 0.1);
+	// Tiefe Straßeneinschnitte (Alpha < 1, siehe TerrainChunkJob): Fels an der Böschung
+	rock_w = max(rock_w, smoothstep(0.15, 0.85, 1.0 - COLOR.a + (mid_noise - 0.5) * 0.4));
 	float line = snow_line + (big_noise - 0.5) * 300.0;
 	float snow_w = smoothstep(line - snow_blend, line + snow_blend * 0.3, world_pos.y);
 	// Schneedecke im Tal (Winter, Schneefall): fleckig, unter Bäumen und am Wasser weniger

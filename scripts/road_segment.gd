@@ -145,6 +145,8 @@ var mesh_arrays: Array = []
 var bridge_arrays: Array = []
 ## Mesh-Daten für Leitplanken (Metall). Leer = keine Leitplanke.
 var rail_arrays: Array = []
+## Mesh-Daten der Steinschlagschutznetze (RockfallNets). Leer = keins.
+var net_arrays: Array = []
 ## 1 = an diesem Punkt liegt die Straße in einem Tunnel
 var tunnel: PackedByteArray
 ## Tunnel als (erster Punkt, letzter Punkt); dort sind die Portale
@@ -1565,6 +1567,8 @@ func build_mesh(first: int, last: int) -> void:
 	if kind == Kind.HIGHWAY:
 		_build_median_rail(first, last, lefts)
 		_place_posts(first, last, lefts)
+	# Steinschlagnetze: Fläche für sich, Anker und Seile zu den Leitplanken (gleiches Metall)
+	net_arrays = RockfallNets.build(self, first, last, lefts)
 	rail_arrays = _take_quads()
 	tunnel_lights = PackedVector3Array()
 	tunnel_details = null

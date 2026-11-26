@@ -87,6 +87,20 @@
   und taumeln zu Boden. Blattform als Ellipse, näher als 1,5–4 m an der Kamera ausgeblendet (sonst
   große Flächen im Bild).
 
+- Laub und Blüten aus den Bäumen (`season_drift.gd`, 26.11.): Im Herbst fällt Laub aus den Kronen der Laubbäume
+  rund um die Kamera, im Frühling weiße und rosa Blütenblätter (leichter, treiben weiter mit dem Wind, bei Regen
+  weniger). Die Bäume sucht ein Hintergrund-Auftrag aus den Kacheln (`TerrainManager.broadleaf_buffers_near`,
+  die nächsten 90 im Umkreis von 55 m, neu nach 15 m Fahrt), je Krone 4 Startpunkte (Emissionspunkte als
+  Textur). Bis 700 Blätter, Wirbel (Turbulenz), am Ende schrumpfen sie (dann sind sie meist am Boden). Pollen:
+  im Frühling (Sommer ein Viertel) bei Tag und trocken winzige helle Pünktchen rund um die Kamera.
+  Fotos: `--season=autumn` bzw. `spring --pos=-592,466 --heading=240 --cam=-600,468,1.6 --lookat=-622,452,7
+  --wait=12`.
+- Kaminrauch (`chimney_smoke.gd`, 26.11.): Die meisten Dorfhäuser haben einen Kamin (`Village._chimney`, eigener
+  Zufall aus der Lage, der Rest des Dorfs bleibt gleich). Im Winter (Spätherbst etwas) raucht es aus den 10
+  nächsten Kaminen bis 380 m: 50 weiche Wolken je Kamin, 9 s, werden breiter und heller, ziehen mit dem Wind
+  (`Weather.wind_vector`), Gegenlicht scheint durch. Foto: `--season=winter --time=15 --pos=-592,466
+  --heading=240 --cam=-600,470,3 --lookat=-627,459,10 --wait=12`.
+
 ## Wolkenschatten
 
 - Wolkenschatten (`cloud_shadow.gdshaderinc`, in Gelände, Straßen, Bäumen und Gras): Rauschmuster

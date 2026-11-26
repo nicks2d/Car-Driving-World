@@ -57,7 +57,8 @@ const HEAVY: Array[String] = ["sichtweite", "vegetation", "gras"]
 const SHADOW_DISTANCE: Array[float] = [0.0, 150.0, 300.0, 500.0]
 const SHADOW_SIZE: Array[int] = [0, 2048, 4096, 4096]
 ## Gras: Umkreis (m) und Büschel pro m² je Stufe (Umkreis < 0 = kein Gras)
-const GRASS_LEVELS: Array[Vector2] = [Vector2(-1.0, 3.0), Vector2(40.0, 2.0), Vector2(56.0, 3.0), Vector2(72.0, 4.0)]
+## Gras: [Umkreis (m), Büschel pro m² in der Nähe] für Aus, Wenig, Normal, Viel (nach außen dünnt es aus, GrassManager)
+const GRASS_LEVELS: Array[Vector2] = [Vector2(-1.0, 3.0), Vector2(70.0, 2.5), Vector2(110.0, 3.5), Vector2(150.0, 4.5)]
 const AUDIO_BUSES := {"gesamt": "Master", "motor": "Motor", "umgebung": "Umgebung", "musik": "Musik"}
 ## Belegbare Tasten: [Aktion, Name im Menü]
 const ACTIONS: Array = [["accelerate", "Gas"], ["brake", "Bremse / rückwärts"], ["steer_left", "Links lenken"],

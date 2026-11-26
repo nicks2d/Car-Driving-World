@@ -138,7 +138,7 @@ func _ready() -> void:
 				terrain.rock_material, terrain.bare_tree_material, roads.road_material, roads.highway_material,
 				roads.ramp_material, roads.parking_material, roads.bridge_material, roads.rail_material,
 				roads.post_material, roads.reflector_material, roads.tunnel_material, roads.lamp_material,
-				grass.grass_material, water.water_material]:
+				grass.grass_material, grass.flower_material(), water.water_material, roads.net_material()]:
 			if material and not extra.has(material):
 				extra.append(material)
 		_warmup.start(get_viewport().get_camera_3d(), extra)
