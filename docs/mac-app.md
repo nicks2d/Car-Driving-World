@@ -87,12 +87,17 @@
 
 - Versionsnummer an zwei Stellen gleich halten: `project.godot` → `application/config/version` (Pausemenü,
   „Was ist neu“, `WhatsNew.version()`) und `export_presets.cfg` → `application/short_version` und
-  `application/version` (Finder > Informationen, „Über Car Driving World“). Stand: 1.1.0 (19.11.2026, noch ohne Tag und Release).
+  `application/version` (Finder > Informationen, „Über Car Driving World“). Stand: 1.1.0 (26.11.2026, noch ohne Tag und Release).
 - `CHANGELOG.md` im Projektordner: neueste Version oben, Abschnitte `## 1.0.0 – Datum` mit `### Neu` /
   `### Verbessert` und Punkten (`- **Fett** Text`, Fortsetzung eingerückt). Kommt per `include_filter` mit in
   die App (ist keine Godot-Ressource). Neue Version: Nummer an beiden Stellen erhöhen, Abschnitt oben
   anlegen, Git-Tag `vX.Y.Z`.
 - Git-Tag `v1.0.0` (17.11.2026, Release siehe unten).
+- Changelog-Stolperfalle: Jede Version braucht ihre `## X.Y.Z – Datum`-Zeile; fehlt sie (wie bis 26.11. bei 1.0.0),
+  zeigt „Was ist neu“ die Punkte der älteren Version mit an. Prüfen: `--whatsnew --shot=NAME`.
+- Build 1.1.0 (26.11.): volle App 345 MB, Download-App 245 MB, ZIP `build/Car-Driving-World-1.1.0-macOS.zip`
+  129 MB (Modelle nur M3 GTS, M4 CSL, M5 F90, E30, Raststätte, Verkehr). Testlauf mit beiden Apps OK; erster
+  Start einer neuen App 19–20 s (macOS übersetzt die Grafik), danach 3,2–3,6 s (`tools/start_check.sh 3 --app`).
 
 ## Release auf GitHub (Teil 4, 17.11.)
 

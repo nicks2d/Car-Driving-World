@@ -119,3 +119,5 @@ erledigten Aufgaben in der Reihenfolge, in der sie gebaut wurden.
   Jahreszeit (Gruppen und Wegrand), Laub fällt im Herbst aus den Kronen, Blütenblätter und Pollen im Frühling,
   Kaminrauch im Winter (Kamine auf den Häusern), Steinschlagnetze an tiefen Einschnitten der Passstraßen, tiefe
   Einschnitte als Fels (ohne Gras)
+- [x] Teil 6 (26.11.): Changelog 1.1.0 (Deutsch und Englisch) um Teil 1–5 ergänzt, fehlende Überschrift 1.0.0
+  wiederhergestellt, beide Apps gebaut (voll 345 MB in /Applications, Download-ZIP 129 MB), Testlauf mit beiden OK

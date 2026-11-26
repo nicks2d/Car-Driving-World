@@ -3,7 +3,7 @@
 All notable changes to **Car Driving World** (project "Endlose Welt"). The German version is
 [CHANGELOG.md](CHANGELOG.md); the versions before 1.0 are a rough summary of the Git history.
 
-## 1.1.0 – 2026-11-19
+## 1.1.0 – 2026-11-26
 
 ### New
 - **Custom cars**: put GLB files into the "Eigene Autos" folder (Pause menu > Custom cars opens it). The game
@@ -15,6 +15,20 @@ All notable changes to **Car Driving World** (project "Endlose Welt"). The Germa
 - **English version** with a language switch (follows the system language on first start) and navigation voice.
 - **Save game**: when you quit and every 3 minutes the game saves where you are (place, car, paint, time,
   weather, season). New in the pause menu: "Restart at the starting point".
+- **Wipers with rain sensor** in the cockpit and first-person view: interval, stage 1 and 2, also in snow. The wipers
+  of the car models move from the outside too.
+- **Speedometer in the style of the car** (HUD and instrument cluster): E30 round with orange light, M2 and M3
+  analog, M5 analog with a display, M4 CSL digital, the Mercedes in the AMG style of their time. Can be changed under
+  Settings > Game.
+- **Burnout**: brake and throttle at a standstill, the rear wheels spin, with smoke, squeal and a rubber mark that
+  stays (rear-wheel drive, M5 in 2WD mode).
+- **Traffic reacts to you**: honking when you cut someone off, a brake tap when you tailgate, flashing lights when
+  you dawdle in the left lane, moving over on the motorway, honking when you wait too long at a junction. Rare and
+  depending on the type of driver.
+- **Pools of light under street lamps** in villages, at rest areas, dams and bridges, brighter when wet.
+- **Nature**: meadow flowers depending on the season (dandelions, poppies, daisies), in groups and along the road.
+  Leaves fall from the trees in autumn, petals and pollen fly in spring, chimneys smoke in winter. Rockfall nets on
+  the rock walls of mountain pass roads.
 
 ### Improved
 - No more hang while loading (the bar sometimes stopped at 40 %); starting usually takes 3–6 seconds, and the
@@ -25,7 +39,13 @@ All notable changes to **Car Driving World** (project "Endlose Welt"). The Germa
 - All save files have a version number; files from 1.0 are carried over, damaged ones are backed up and replaced
   without crashing.
 - No more grass strip inside tunnels, new loading screen pictures.
+- **Sound inside and outside**: in the cockpit the engine sounds muffled, with tyre roll and gearbox whine; with an
+  open window the sound is in between. Fixed: with an open window the engine echoed everywhere as if in a tunnel.
+- **Distant view** with haze in layers: every mountain range further back gets lighter and bluer.
+- **Grass** reaches further (110 m, 150 m on Ultra), is denser up close and thins out smoothly.
+- Deep road cuts in the mountains are now rock instead of meadow.
 
+## 1.0.0 – 2026-11-17
 
 ### New
 - **Loading screen** with changing pictures from the game, the real loading progress (roads, terrain, distant

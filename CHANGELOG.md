@@ -3,7 +3,7 @@
 Alle wichtigen Änderungen an **Car Driving World** (Projekt „Endlose Welt“). Die Versionen vor 1.0 sind grob
 aus der Git-Geschichte zusammengefasst.
 
-## 1.1.0 – 19.11.2026
+## 1.1.0 – 26.11.2026
 
 ### Neu
 - **Eigene Autos**: GLB-Dateien in den Ordner „Eigene Autos“ legen (Pausemenü > Eigene Autos öffnet ihn). Das
@@ -15,6 +15,19 @@ aus der Git-Geschichte zusammengefasst.
 - **Englische Version** mit Sprachschalter (beim ersten Start nach der Systemsprache) und Navi-Sprachansagen.
 - **Spielstand**: Beim Beenden und alle 3 Minuten wird gespeichert, wo du bist (Ort, Auto, Lack, Uhrzeit, Wetter,
   Jahreszeit). Neu im Pausemenü: „Am Startpunkt neu beginnen“.
+- **Scheibenwischer mit Regensensor** in Cockpit- und Ego-Sicht: Intervall, Stufe 1 und 2, auch bei Schnee. Die
+  Wischer der Automodelle bewegen sich auch von außen.
+- **Tacho im Stil des Autos** (HUD und Kombiinstrument): E30 rund mit orangem Licht, M2 und M3 analog, M5 analog mit
+  Display, M4 CSL digital, die Mercedes im AMG-Stil ihrer Zeit. Umstellbar unter Einstellungen > Spiel.
+- **Burnout**: Im Stand Bremse und Gas, die Hinterräder drehen durch, mit Rauch, Quietschen und einem Gummifleck,
+  der liegen bleibt (Heckantrieb, M5 im 2WD-Modus).
+- **Der Verkehr reagiert auf dich**: Hupen, wenn du jemanden schneidest, kurzes Bremsen, wenn du drängelst,
+  Lichthupe, wenn du links bummelst, Platz machen auf der Autobahn, Hupen, wenn du an der Kreuzung trödelst. Selten
+  und je nach Fahrertyp.
+- **Lichtflecken unter den Straßenlaternen** in Dörfern, an Raststätten, Staumauern und Brücken, bei Nässe heller.
+- **Natur**: Wiesenblumen je nach Jahreszeit (Löwenzahn, Mohn, Margeriten), in Gruppen und am Straßenrand. Im Herbst
+  fällt Laub aus den Bäumen, im Frühling fliegen Blütenblätter und Pollen, im Winter raucht es aus den Kaminen.
+  Steinschlagnetze an den Felswänden der Passstraßen.
 
 ### Verbessert
 - Kein Hänger mehr beim Laden (Balken blieb manchmal bei 40 % stehen); der Start dauert meist 3–6 Sekunden, die
@@ -24,7 +37,13 @@ aus der Git-Geschichte zusammengefasst.
 - Alle Speicherdateien haben eine Versionsnummer; Dateien aus 1.0 werden übernommen, beschädigte gesichert und
   ersetzt, ohne Absturz.
 - Kein Grasrand mehr im Tunnel, neue Bilder im Ladebildschirm.
+- **Klang innen und außen**: Im Cockpit klingt der Motor gedämpft, dazu Abrollgeräusch und Getriebe; mit offenem
+  Fenster liegt der Klang dazwischen. Behoben: Mit offenem Fenster hallte der Motor überall wie im Tunnel.
+- **Fernsicht** mit Dunst in Schichten: Jede Bergkette dahinter wird heller und bläulicher.
+- **Gras** reicht weiter (110 m, auf Ultra 150 m), ist in der Nähe dichter und dünnt weich aus.
+- Tiefe Straßeneinschnitte in den Bergen sind jetzt Fels statt Wiese.
 
+## 1.0.0 – 17.11.2026
 
 ### Neu
 - **Ladebildschirm** mit wechselnden Bildern aus dem Spiel, echtem Ladestand (Straßen, Gelände, Fernsicht,
