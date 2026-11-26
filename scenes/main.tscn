@@ -35,6 +35,8 @@
 [ext_resource type="Script" path="res://scripts/season_drift.gd" id="105_drift"]
 [ext_resource type="Script" path="res://scripts/chimney_smoke.gd" id="106_chimney"]
 [ext_resource type="Script" path="res://scripts/soft_top.gd" id="112_softtop"]
+[ext_resource type="Script" path="res://scripts/hot_air_balloons.gd" id="113_balloons"]
+[ext_resource type="Script" path="res://scripts/gliders.gd" id="114_gliders"]
 [ext_resource type="Resource" path="res://cars/gt3.tres" id="107_gt3"]
 [ext_resource type="Resource" path="res://cars/turbos.tres" id="108_turbos"]
 [ext_resource type="Resource" path="res://cars/boxster.tres" id="109_boxster"]
@@ -606,6 +608,18 @@ script = ExtResource("104_lamppools")
 [node name="SeasonDrift" type="Node3D" parent="." node_paths=PackedStringArray("terrain", "weather", "day_night")]
 script = ExtResource("105_drift")
 terrain = NodePath("../Terrain")
+weather = NodePath("../Weather")
+day_night = NodePath("../DayNight")
+
+[node name="HotAirBalloons" type="Node3D" parent="." node_paths=PackedStringArray("weather", "day_night")]
+script = ExtResource("113_balloons")
+world_gen = SubResource("WorldGen_main")
+weather = NodePath("../Weather")
+day_night = NodePath("../DayNight")
+
+[node name="Gliders" type="Node3D" parent="." node_paths=PackedStringArray("weather", "day_night")]
+script = ExtResource("114_gliders")
+world_gen = SubResource("WorldGen_main")
 weather = NodePath("../Weather")
 day_night = NodePath("../DayNight")
 

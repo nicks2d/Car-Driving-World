@@ -48,6 +48,8 @@ extends Node
 ## --splash       Pfützen-Fontäne an den Vorderrädern kurz vor dem Foto
 ## --windows=S    Fenster öffnen: beim Foto sofort, beim Benchmark nach S Sekunden
 ## --roof         Stoffverdeck offen (nur Cabrios, z. B. --car=boxster)
+## --balloons     Heißluftballone und Segelflieger unabhängig vom Wetter zeigen und ihre Lage ausgeben (Uhrzeit
+##                trotzdem passend wählen: Ballone morgens, Segelflieger nachmittags)
 ## --record=PFAD  mit --bench oder --dyno: den ganzen Ton (Master) als WAV speichern (z. B. zum Vergleich
 ##                Fenster zu/offen, Ausgabe der Lautstärke pro Sekunde mit einem Python-Skript)
 ## --recordbus=B  mit --record: nur diesen Audio-Bus aufnehmen (z. B. Motor = alle Geräusche des Autos)
@@ -232,6 +234,7 @@ var _flash: bool = false
 ## des ganzen Benchmarks (--record=DATEI.wav)
 var _windows_at: float = -1.0
 var _roof_open: bool = false
+var _sky_traffic: bool = false
 ## Pfützen-Fontäne fürs Foto auslösen (--splash)
 var _splash: bool = false
 ## Mondphase fürs Foto (0 = Neumond, 0,5 = Vollmond; -1 = wie gespeichert) und Sternschnuppen
@@ -514,6 +517,8 @@ func _ready() -> void:
 				_open_garage = true
 			"roof":
 				_roof_open = true
+			"balloons":
+				_sky_traffic = true
 			"windows":
 				_windows_at = float(value) if value != "" else 0.0
 			"record":
@@ -652,6 +657,16 @@ func on_world_ready(game: Node3D) -> void:
 	if _roof_open:
 		(game.get_node("SoftTop") as SoftTop).open = true
 		game.car.roof_open = 1.0
+	if _sky_traffic:
+		var balloons := game.get_node("HotAirBalloons") as HotAirBalloons
+		balloons.force = true
+		for state: Dictionary in balloons.debug_list(game.car.global_position):
+			print("BALLON bei %s (Boden %.0f), Brenner %s" % [state["position"], state["ground"], state["burn"]])
+		var gliders := game.get_node("Gliders") as Gliders
+		gliders.force = true
+		for state: Dictionary in gliders.debug_list(game.car.global_position):
+			print("SEGELFLIEGER bei %s (Boden %.0f) %s" % [state["position"], state["ground"],
+				"(im Schlepp)" if state.get("towed", false) else ("Schlepp um %.2f Uhr" % state["tow_hour"] if state.has("tow_hour") else "")])
 	if _cruise_kmh > 0.0 and _cruise_leader.x > 0.0:
 		var leader := (game.get_node("Traffic") as Traffic).spawn_leader(_cruise_leader.x, _cruise_leader.y)
 		print("Tempomat-Test: Lkw %s, %d m voraus, %d km/h" % ["da" if leader else "keiner", _cruise_leader.x, _cruise_leader.y])

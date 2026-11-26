@@ -127,3 +127,5 @@ erledigten Aufgaben in der Reihenfolge, in der sie gebaut wurden.
 - [x] Teil 2 (26.11.): Fünf neue Autos (911 GT3, 911 Turbo S, 718 Boxster GTS mit Stoffverdeck, M2 G87 ADRO, M3 E46),
   Marke „Porsche“, Prüfwerkzeug `tools/new_car.gd` und Ablauf „Neues Auto einbauen“, Boxer-Klang, Heckmotor innen,
   Kombiinstrumente `porsche`/`e46`, Skelett-Modelle gebacken, Blinker geschätzt, doppelte eigene Autos ausgeblendet
+- [x] Teil 3 (26.11.): Heißluftballone an klaren Morgen über größeren Tälern (Brenner leuchtet und faucht),
+  Segelflieger an sonnigen Nachmittagen über Kämmen, Schleppflugzeug mit Seil und Brummen; alles aus Seed und Uhrzeit

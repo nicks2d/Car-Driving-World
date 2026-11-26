@@ -101,6 +101,31 @@
   (`Weather.wind_vector`), Gegenlicht scheint durch. Foto: `--season=winter --time=15 --pos=-592,466
   --heading=240 --cam=-600,470,3 --lookat=-627,459,10 --wait=12`.
 
+## Heißluftballone und Segelflieger (26.11.)
+
+- Zeitmaß: Ein Spieltag dauert 10 Minuten, eine Spielstunde also 25 s. Bewegungen laufen deshalb in „echten“ Sekunden
+  (Spielstunden × 25 s), Ort und Zeitfenster hängen an der Uhrzeit. Alles aus Welt-Seed, Spieltag (`floor(moon_age)`)
+  und Uhrzeit (`WorldGen.hash_cell`): dieselbe Uhrzeit zeigt dasselbe, auch nach Zeitraffer.
+- Ballone (`hot_air_balloons.gd`, `balloon.gdshader`): klare, ruhige Morgen (Wetter klar, Wind < 1,25, kein Regen,
+  nicht Winter) von Sonnenaufgang bis 10 Uhr. Je 4-km-Feld (5 × 5 um die Kamera) mit 45 % ein Tal: tiefster von 16
+  Punkten, ringsum (1,5 km) im Mittel 90 m höher, kein See; 1–3 Ballone starten zwischen 6:06 und 6:54, steigen in
+  40 s auf 180–600 m, fahren auf und ab (±45 m), treiben 1,8–3,5 m/s mit dem Wind und landen bis 10 Uhr. Höchstens 5
+  gleichzeitig (die nächsten), sichtbar bis 10 km, ab 1,5 km einfache Hülle (8 statt 16 Bahnen). Hülle mit 8 Farb-
+  paletten und 4 Mustern; Brenner alle 18–40 s für 3,5 s (beim Steigen doppelt so oft): Hülle leuchtet unten von innen,
+  Licht flackert, Fauchen als 3D-Ton bis 700 m.
+- Segelflieger (`gliders.gd`): sonnige Nachmittage 12:30–18 Uhr (klar, kein Regen, nicht Winter). Je 3-km-Feld mit
+  50 % ein Kamm (höchster von 16 Punkten, mindestens 250 m über dem Tal): Aufwind 180–320 m über dem Kamm, 1–3
+  Segelflieger kreisen 40–70 s (24 m/s, Halbmesser 80–140 m, 2 m/s Steigen, 28° Schräglage) und gleiten zum zweiten
+  Aufwind im Feld und zurück. Höchstens 8, sichtbar bis 8 km. Schlepp (50 % der Felder, zwischen 12:42 und 15 Uhr):
+  rot-weißes Motorflugzeug vom Talboden steigend zum Kamm (35 m/s), Seil 45 m, Brummen (80 Hz mit Obertönen) bis 2,5 km,
+  nach dem Ausklinken fliegt es 25 s sinkend zurück. Wolken: Die Quellwolken sind nur im Himmels-Shader gemalt, deshalb
+  hängen die Aufwinde an den Kämmen.
+- Kosten: im Vergleich mit/ohne (warmer Mac) nicht messbar; Shader werden beim Laden vorbereitet (vorher 138 ms Ruckler
+  beim ersten Ballon). Test `--balloons` (Bedingungen egal, Lage und Schlepps ausgeben), Fotos:
+  `--balloons --time=7.5 --pos=2480,4950 --cam=2480,4950,25 --lookat=2560,5580,230` (Tal),
+  `--cam=-4175,3355,305 --lookat=-4219,3321,318` (Brenner), Segelflieger `--time=14.5 --cam=-525,2005,985
+  --lookat=-584,2037,1000`, Schlepp `--time=15.2 --cam=2640,5150,110 --lookat=2560,5080,150`.
+
 ## Wolkenschatten
 
 - Wolkenschatten (`cloud_shadow.gdshaderinc`, in Gelände, Straßen, Bäumen und Gras): Rauschmuster
