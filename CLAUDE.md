@@ -146,3 +146,7 @@ Alle Argumente im Kopf von `scripts/debug_tools.gd`, mehr in `docs/testen.md`.
   Englische Version (Sprachschalter, Navi-Sprachansagen, Welt bleibt deutsch) · Controller (Belegung änderbar,
   Vibration, alle Menüs, Symbole in der Tastenhilfe) · Eigene Autos (GLB-Dateien im Ordner „Eigene Autos“,
   Erkennung von Maßstab, Richtung, Rädern, Lack, Fahrwerte in der Garage änderbar)
+- [x] Scheibenwischer mit Regensensor · Tacho im Stil des Autos · Klang innen/außen · Burnout mit Gummifleck ·
+  KI reagiert auf den Spieler (Hupe, Bremstipper, Lichthupe, Platz machen) · Lichtflecken unter Laternen · Fernsicht
+  mit Dunst · Gras bis 110 m, Wiesenblumen, Laub/Blüten aus den Bäumen, Kaminrauch, Steinschlagnetze, Fels an
+  Einschnitten · Changelog 1.1.0, beide Apps gebaut (noch ohne Push und Release)
