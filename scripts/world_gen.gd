@@ -156,6 +156,30 @@ class Lake:
 		return p.distance_to(dam_a + along * t)
 
 
+## Zufallszahl an die Welt binden: In der Standard-Welt 1337 bleibt der Wert, wie er war (sie sieht genauso aus wie
+## vor den anderen Welten), in jeder anderen Welt ist er anders
+static func world_mix(value: int, seed_value: int) -> int:
+	return value + (seed_value - 1337) * 2654435761
+
+
+func mix_seed(value: int) -> int:
+	return world_mix(value, world_seed)
+
+
+## Seed wechseln (Neue Welt): Rauschen neu, alle Zwischenspeicher leeren. Die Ressource lebt über ein Neuladen der
+## Szene hinaus, deshalb vor setup() immer aufrufen.
+func use_seed(seed_value: int) -> void:
+	if seed_value == world_seed and _is_setup:
+		return
+	world_seed = seed_value
+	_is_setup = false
+	_lake_mutex.lock()
+	_lake_cache.clear()
+	_reservoir_cache.clear()
+	_waterfall_cache.clear()
+	_lake_mutex.unlock()
+
+
 func setup() -> void:
 	if _is_setup:
 		return

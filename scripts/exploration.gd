@@ -76,8 +76,9 @@ func _ready() -> void:
 
 
 ## Testlauf ohne eigenen Speicher-Ordner? Dann weder laden noch speichern (mit --savedir ganz normal)
+## Testläufe (auch der Welt-Prüfer) schreiben keine Kartenbilder in die echten Spieldaten
 func _testing() -> bool:
-	return debug_tools != null and debug_tools.is_active() and not SaveFiles.is_test_folder()
+	return not SaveFiles.can_save()
 
 
 func _process(delta: float) -> void:
@@ -140,7 +141,7 @@ func reveal_view(center: Vector3, look: Vector2) -> void:
 ## Wolkenmuster: nahtloses Rauschen (FastNoiseLite, fester Seed) als Helligkeit, Deckkraft 255
 func _make_template() -> void:
 	var noise := FastNoiseLite.new()
-	noise.seed = 4711
+	noise.seed = WorldGen.world_mix(4711, SaveFiles.current_world())
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	noise.frequency = 0.012
 	noise.fractal_octaves = 4

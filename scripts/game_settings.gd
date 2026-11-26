@@ -50,6 +50,8 @@ const DEFAULTS := {
 		"stick_empfindlichkeit": 1.0, "vibration": true},
 	"audio": {"gesamt": 1.0, "motor": 1.0, "umgebung": 1.0, "musik": 0.8, "navi_stimme": true},
 	"spiel": {"einheit": "kmh", "tageslaenge": 10.0, "entdecker": true, "autopilot_zeit": 1, "tastenhilfe": true},
+	## Seed der zuletzt gespielten Welt (Pausemenü > Neue Welt)
+	"welt": {"seed": 1337},
 }
 ## Einstellungen, die etwas neu bauen (verzögert anwenden)
 const HEAVY: Array[String] = ["sichtweite", "vegetation", "gras"]

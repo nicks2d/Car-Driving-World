@@ -83,6 +83,26 @@
   (geprüft mit `--savedir`: erstes Erkennen und Laden aus dem Zwischenspeicher).
   Nach `tools/test.sh` waren die echten Dateien unverändert (Prüfsummen).
 
+## Welten (Neue Welt, 27.11.)
+
+- Pausemenü > „Neue Welt“: Seed würfeln oder eingeben (`seed_picker.gd`, zehn Ziffern; Tastatur, Maus, Controller:
+  ←/→ Stelle, ↑/↓ ändern), „Diese Welt laden“, „Zurück zur Standard-Welt“. Unter „Spiel angehalten“ steht die
+  aktuelle Welt. Erlaubt 0 bis 2 147 483 647.
+- `Game.switch_world`: Spielstand der alten Welt sichern, Seed in `einstellungen.cfg` [welt] seed (Version 4),
+  `SaveFiles.set_world`, Szene neu laden (Ladebildschirm). Eine neue Welt startet am Startpunkt (0, 0), eine schon
+  besuchte bei ihrem Spielstand. Beim Programmstart bestimmt `SaveFiles._init_world` die Welt (vor allen Knoten,
+  die Dateien lesen): `--seed=N`, sonst die zuletzt gespielte, in Testläufen ohne `--savedir` 1337.
+- Fortschritt je Welt: Welt 1337 nutzt die Dateien wie bisher (nichts umgezogen), andere in `welten/SEED/`
+  (`SaveFiles.WORLD_FILES`: spielstand.cfg, orte.cfg, aussichtspunkte.cfg, karte/). Einstellungen, Fotos,
+  Kennzeichen, Prüfstand-Läufe und Rennen in den gemeinsamen Dateien.
+- `WorldGen.use_seed`: Die WorldGen-Ressource überlebt das Neuladen der Szene, deshalb Seed setzen, Rauschen neu
+  und Zwischenspeicher (Seen, Stauseen, Wasserfälle) leeren. Zufall, der nicht über `hash_cell` lief (Verkehr,
+  Kamine, Raststätten-Ausstattung, Steinschlagnetze, Blütenblätter, Kartennebel), geht jetzt über
+  `WorldGen.world_mix(wert, seed)` = wert + (seed − 1337) × 2654435761: in der Welt 1337 bleibt alles wie vorher.
+  Nur Laufzeit-Zufall bleibt frei (Wetterwechsel, KI-Reaktionen, Sternschnuppen, Ladetipps, Autopilot-Wahl).
+- Tests: `--seed=N` (Fotos, Testlauf, Welt-Prüfer), `--pause=7` (Fenster), `--switchworld=N --savedir=…` (Wechsel
+  im laufenden Spiel; danach neu geladen in 5 s, nur eine Warnung über 5 übrig gebliebene Objekte beim Beenden).
+
 ## Version und Changelog
 
 - Versionsnummer an zwei Stellen gleich halten: `project.godot` → `application/config/version` (Pausemenü,

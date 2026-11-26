@@ -39,7 +39,7 @@ static func build(segment: RoadSegment, first: int, last: int, lefts: PackedVect
 		"uv2s": PackedVector2Array(), "indices": PackedInt32Array()}
 	for side: float in [1.0, -1.0]:
 		var rng := RandomNumberGenerator.new()
-		rng.seed = hash(Vector3i(roundi(segment.start.x), roundi(segment.start.z), int(side)))
+		rng.seed = segment.world_gen.mix_seed(hash(Vector3i(roundi(segment.start.x), roundi(segment.start.z), int(side))))
 		var height := rng.randf_range(MIN_HEIGHT, MAX_HEIGHT)
 		var top_over := (height + 0.3) / RoadSegment.BANK_SLOPE
 		var run_start := -1

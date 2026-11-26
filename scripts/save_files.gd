@@ -16,8 +16,15 @@ extends RefCounted
 ## Testläufe (Argumente) lesen und schreiben die echten Dateien nicht; mit --savedir=ORDNER nehmen sie einen
 ## eigenen Ordner, dort wird ganz normal gelesen und geschrieben (zum Prüfen von Spielstand und Umwandlung).
 
+## Welten (Pausemenü > Neue Welt): Die Standard-Welt 1337 nutzt die Dateien wie bisher; jede andere Welt hat ihren
+## eigenen Fortschritt in welten/SEED/ (Spielstand, Entdecker-Karte, Orte, Aussichtspunkte). Einstellungen, Fotos,
+## Kennzeichen, Prüfstand und Rennen gelten für alle Welten.
+const STANDARD_SEED: int = 1337
+const WORLD_FILES: Array[String] = ["spielstand.cfg", "orte.cfg", "aussichtspunkte.cfg", "karte"]
+static var world_seed: int = STANDARD_SEED
+
 ## Aktuelle Version jeder Datei bzw. jedes Ordners (erhöhen, wenn sich ihr Aufbau ändert, und _migrate ergänzen)
-const VERSIONS := {"einstellungen.cfg": 3, "orte.cfg": 2, "aussichtspunkte.cfg": 2, "spielstand.cfg": 1,
+const VERSIONS := {"einstellungen.cfg": 4, "orte.cfg": 2, "aussichtspunkte.cfg": 2, "spielstand.cfg": 1,
 	"karte": 2, "fotos": 2}
 
 ## Kaputte Dateien, die ersetzt wurden (Dateinamen; game.gd zeigt sie nach dem Laden als Toast)
@@ -38,7 +45,44 @@ static func base() -> String:
 
 
 static func path(file_name: String) -> String:
+	_init_world()
+	if world_seed != STANDARD_SEED and file_name.get_slice("/", 0) in WORLD_FILES:
+		return base().path_join("welten").path_join(str(world_seed)).path_join(file_name)
 	return base().path_join(file_name)
+
+
+static var _world_known: bool = false
+
+
+## Welt beim ersten Zugriff bestimmen (vor allen Knoten, die Dateien lesen): --seed=N, sonst die zuletzt gespielte
+## Welt aus einstellungen.cfg (Testläufe ohne --savedir: Standard-Welt)
+static func _init_world() -> void:
+	if _world_known:
+		return
+	_world_known = true
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--seed="):
+			world_seed = clampi(int(arg.trim_prefix("--seed=")), 0, 2147483647)
+			return
+	if not can_save():
+		return
+	var config := ConfigFile.new()
+	if config.load(base().path_join("einstellungen.cfg")) == OK:
+		world_seed = clampi(int(config.get_value("welt", "seed", STANDARD_SEED)), 0, 2147483647)
+
+
+## Aktuelle Welt (Seed)
+static func current_world() -> int:
+	_init_world()
+	return world_seed
+
+
+## Welt wechseln: ab jetzt die Dateien dieser Welt (und sie beim nächsten Lesen neu prüfen)
+static func set_world(seed_value: int) -> void:
+	_world_known = true
+	world_seed = seed_value
+	for file_name in WORLD_FILES:
+		_checked.erase(file_name)
 
 
 ## Eigener Prüf-Ordner (--savedir) statt der echten Spieldaten?
@@ -132,6 +176,10 @@ static func _migrate(config: ConfigFile, file_name: String, from: int) -> void:
 		if config.has_section_key("spiel", "chill_zeit"):
 			config.set_value("spiel", "autopilot_zeit", config.get_value("spiel", "chill_zeit"))
 			config.erase_section_key("spiel", "chill_zeit")
+	if file_name == "einstellungen.cfg" and from < 4:
+		# 1.2: Abschnitt [welt] mit dem Seed der zuletzt gespielten Welt (fehlt er, gilt die Standard-Welt)
+		if not config.has_section_key("welt", "seed"):
+			config.set_value("welt", "seed", STANDARD_SEED)
 	if file_name == "einstellungen.cfg" and from < 3:
 		# 1.2: Der Schalter „Tacho“ (Stil des Autos / Glas) ist weg, das HUD zeigt immer den Glas-Tacho
 		if config.has_section_key("spiel", "tacho_stil"):
@@ -163,6 +211,7 @@ static func _set_aside(file_name: String, error: Error) -> void:
 static func _write(config: ConfigFile, file_name: String) -> void:
 	config.set_value("datei", "version", VERSIONS.get(file_name, 1))
 	var file := path(file_name)
+	DirAccess.make_dir_recursive_absolute(file.get_base_dir())
 	var temp := file + ".neu"
 	if config.save(temp) != OK:
 		push_warning("Speicher: %s ließ sich nicht schreiben" % file_name)

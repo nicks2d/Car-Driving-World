@@ -238,7 +238,7 @@ func _build_house(house: Dictionary, rng: RandomNumberGenerator) -> void:
 func _chimney(base: Vector3, eave: Vector3, along: Vector3, across: Vector3, length: float, span: float,
 		rise: float) -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(Vector3i(roundi(base.x * 10.0), roundi(base.y * 10.0), roundi(base.z * 10.0)))
+	rng.seed = world_gen.mix_seed(hash(Vector3i(roundi(base.x * 10.0), roundi(base.y * 10.0), roundi(base.z * 10.0))))
 	if rng.randf() < 0.15:
 		return
 	# Auf einer Dachseite, etwa in der halben Höhe zwischen Traufe und First

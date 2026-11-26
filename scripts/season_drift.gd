@@ -216,7 +216,7 @@ func _find_crowns(center: Vector3, buffers: Array) -> void:
 				< Vector2(b.x - center.x, b.z - center.z).length_squared())
 		crowns.resize(max_trees)
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(Vector2i(floori(center.x), floori(center.z)))
+	rng.seed = WorldGen.world_mix(hash(Vector2i(floori(center.x), floori(center.z))), SaveFiles.current_world())
 	var points := PackedVector3Array()
 	for crown in crowns:
 		var middle := Vector3(crown.x, crown.y + crown.w * 0.62, crown.z) - center

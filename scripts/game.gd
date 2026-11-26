@@ -64,6 +64,8 @@ func _ready() -> void:
 	_times["engine"] = Time.get_ticks_msec()
 	# Name der App (der Projektname „Endlose Welt“ bleibt, nach ihm heißt der Speicherordner user://)
 	get_window().title = APP_TITLE
+	# Welt: zuletzt gespielte bzw. --seed=N (SaveFiles hat sie beim ersten Lesen bestimmt)
+	world_gen.use_seed(SaveFiles.current_world())
 	world_gen.setup()
 	var start_point := Vector2.ZERO
 	var heading := 0.0
@@ -361,6 +363,20 @@ func jump_to(point: Vector2) -> void:
 
 
 ## Pausemenü „Am Startpunkt neu beginnen“: zurück an den Anfang der Welt (0, 0), Blick nach Norden
+## Neue Welt (Pausemenü): Spielstand dieser Welt sichern, Seed merken, Szene neu laden (Ladebildschirm). Die Welt
+## startet an ihrem Startpunkt oder, wenn man schon einmal dort war, an ihrem Spielstand.
+func switch_world(seed_value: int) -> void:
+	seed_value = clampi(seed_value, 0, 2147483647)
+	if save_game:
+		save_game.save_now()
+	var settings := get_node_or_null("Settings") as GameSettings
+	if settings:
+		settings.set_value("welt", "seed", seed_value)
+	SaveFiles.set_world(seed_value)
+	get_tree().paused = false
+	get_tree().reload_current_scene()
+
+
 func restart_at_origin() -> void:
 	if save_game:
 		save_game.reset_position()

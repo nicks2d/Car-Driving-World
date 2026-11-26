@@ -435,3 +435,13 @@ Route geschafft: %s,Route completed: %s
 Route geschafft,Route completed
 Noch %s bis %s,%s to %s
 Stick verschiebt  ·  LT/RT zoomen  ·  A Ziel setzen  ·  X Ziel löschen  ·  Y Routen  ·  B schließen,Stick moves  ·  LT/RT zoom  ·  A set destination  ·  X clear destination  ·  Y routes  ·  B close
+Neue Welt,New world
+Welt %s (Standard),World %s (default)
+Welt %s,World %s
+NEUE WELT,NEW WORLD
+Eine andere Welt erkunden,Explore another world
+"Jede Zahl ergibt eine eigene Welt mit eigenen Bergen, Straßen, Orten und eigenem Fortschritt (Spielstand, Entdecker-Karte, Orte). Einstellungen, Fotos, Kennzeichen und Prüfstand gelten für alle Welten. 1337 ist die Standard-Welt.","Every number makes its own world with its own mountains, roads, places and its own progress (save game, explorer map, places). Settings, photos, licence plates and dyno runs apply to all worlds. 1337 is the default world."
+"Ziffern tippen oder ←/→ Stelle, ↑/↓ ändern","Type digits or ←/→ choose digit, ↑/↓ change it"
+Würfeln,Roll the dice
+Zurück zur Standard-Welt,Back to the default world
+Diese Welt laden,Load this world

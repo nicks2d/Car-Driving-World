@@ -263,7 +263,8 @@ var _parked_timer: float = 0.0
 
 func _ready() -> void:
 	add_to_group("traffic")
-	_rng.seed = 4711
+	# Verkehr hängt an der Welt (Standard-Welt wie bisher)
+	_rng.seed = WorldGen.world_mix(4711, SaveFiles.current_world())
 	# Benchmark: der Testfahrer weicht nicht aus, deshalb ohne Kollision
 	_ghost = debug_tools != null and debug_tools.is_benchmark()
 	if debug_tools != null and debug_tools.traffic_density >= 0.0:

@@ -2434,7 +2434,7 @@ func _add_rest_props(segment: RoadSegment, key: Vector3i, parent: Node3D) -> voi
 	# Basis: x quer (weg von der Autobahn), y hoch, z gegen die Fahrtrichtung
 	var frame := Basis(r, Vector3.UP, -t)
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(key)
+	rng.seed = world_gen.mix_seed(hash(key))
 	var lot := LotMesh.new(o, t, r)
 	var body := StaticBody3D.new()
 	parent.add_child(body)

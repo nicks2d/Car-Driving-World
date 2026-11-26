@@ -49,6 +49,7 @@ extends Node
 ## --windows=S    Fenster öffnen: beim Foto sofort, beim Benchmark nach S Sekunden
 ## --roof         Stoffverdeck offen (nur Cabrios, z. B. --car=boxster)
 ## --seed=N       in der Welt mit diesem Seed starten (Standard 1337; liest SaveFiles, Testläufe speichern nichts)
+## --switchworld=N  nach dem Laden in die Welt N wechseln (wie Pausemenü > Neue Welt; nur mit --savedir sinnvoll)
 ## --tour=N       Routenvorschlag N (0 = erster) im Navi starten; mit --map stattdessen in der Karte zeigen (Vorschau)
 ## --tourfinish   mit --tour: alle Stationen sofort „erreichen“ (Foto der Zusammenfassung)
 ## --balloons     Heißluftballone und Segelflieger unabhängig vom Wetter zeigen und ihre Lage ausgeben (Uhrzeit
@@ -153,7 +154,7 @@ extends Node
 ## --loadshot=S   S Sekunden nach dem Start ein Foto des Ladebildschirms (laden.png), falls noch geladen wird;
 ##                danach geht es normal weiter (z. B. mit --shot)
 ## --pause=N      Foto mit Pausemenü: 0 = Hauptseite, 1–5 = Reiter Grafik, Anzeige, Steuerung,
-##                Audio, Spiel, 6 = Fenster „Eigene Autos“
+##                Audio, Spiel, 6 = Fenster „Eigene Autos“, 7 = Fenster „Neue Welt“
 ## --carstats     mit --garage: Fenster „Fahrwerte“ öffnen (nur bei eigenen Autos, z. B. --car=eigen_NAME)
 
 @export var camera: Camera3D
@@ -241,6 +242,7 @@ var _sky_traffic: bool = false
 var _tour_index: int = -1
 var _tour_finish: bool = false
 var _tour_done: bool = false
+var _switch_world: int = -1
 ## Pfützen-Fontäne fürs Foto auslösen (--splash)
 var _splash: bool = false
 ## Mondphase fürs Foto (0 = Neumond, 0,5 = Vollmond; -1 = wie gespeichert) und Sternschnuppen
@@ -527,6 +529,8 @@ func _ready() -> void:
 				_sky_traffic = true
 			"seed":
 				pass
+			"switchworld":
+				_switch_world = int(value)
 			"tour":
 				_tour_index = int(value)
 			"tourfinish":
@@ -671,6 +675,10 @@ func on_world_ready(game: Node3D) -> void:
 		game.car.roof_open = 1.0
 	if _tour_index >= 0:
 		_start_test_tour.call_deferred()
+	# Nur einmal wechseln (nach dem Neuladen steht die Welt schon)
+	if _switch_world >= 0 and SaveFiles.current_world() != _switch_world:
+		print("WELTWECHSEL nach %d" % _switch_world)
+		(game as Game).switch_world.call_deferred(_switch_world)
 	if _sky_traffic:
 		var balloons := game.get_node("HotAirBalloons") as HotAirBalloons
 		balloons.force = true
@@ -1664,6 +1672,8 @@ func _open_shot_menus() -> void:
 		menu.open()
 		if _pause_page == 6:
 			menu.call("_show_custom_cars")
+		elif _pause_page == 7:
+			menu.call("_show_world")
 		elif _pause_page > 0:
 			menu.show_settings_tab(_pause_page - 1)
 	if _open_map and _bench_seconds <= 0.0:

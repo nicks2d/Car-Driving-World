@@ -131,3 +131,5 @@ erledigten Aufgaben in der Reihenfolge, in der sie gebaut wurden.
   Segelflieger an sonnigen Nachmittagen über Kämmen, Schleppflugzeug mit Seil und Brummen; alles aus Seed und Uhrzeit
 - [x] Teil 4 (27.11.): Routenvorschläge in der Karte (Panorama-, Seen-, Dörfer-, Tunneltour, Autobahn-Etappe, abends zum
   Sonnenuntergang) mit Vorschau, Navi mit Stationen, Anzeige der nächsten Station und Zusammenfassung am Ende
+- [x] Teil 5 (27.11.): Neue Welt würfeln oder eingeben (Pausemenü), Fortschritt je Welt (1337 wie bisher), alle
+  Zufallsquellen am Welt-Seed, `--seed=N`, Welt-Prüfer mit 0, 1, 2147483647 und 4242

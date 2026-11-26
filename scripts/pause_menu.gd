@@ -19,7 +19,7 @@ extends CanvasLayer
 @export var save_game: SaveGame
 @export var game: Game
 
-const MAIN_SIZE := Vector2(440.0, 792.0)
+const MAIN_SIZE := Vector2(440.0, 870.0)
 const SETTINGS_SIZE := Vector2(1200.0, 800.0)
 const TABS: Array[String] = ["Grafik", "Anzeige", "Steuerung", "Audio", "Spiel"]
 const SECTIONS: Array[String] = ["grafik", "anzeige", "steuerung", "audio", "spiel"]
@@ -42,6 +42,9 @@ var _restart_armed: bool = false
 var _waiting_pad: String = ""
 ## Fenster „Eigene Autos“ und seine Liste der Dateien
 var _custom_panel: Control
+var _world_panel: Control
+var _world_picker: SeedPicker
+var _world_label: Label
 var _custom_list: VBoxContainer
 var _version_button: Button
 ## Sprache beim letzten Aufbau (Wechsel: Texte mit Zahlen neu)
@@ -117,7 +120,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 	if not (open_pressed or event.is_action_pressed("ui_cancel")):
 		return
-	if _settings_panel.visible or (_custom_panel and _custom_panel.visible):
+	if _settings_panel.visible or (_custom_panel and _custom_panel.visible) or (_world_panel and _world_panel.visible):
 		_show_main()
 		_focus_first(_main)
 	else:
@@ -200,6 +203,8 @@ func _show_main() -> void:
 	_settings_panel.visible = false
 	if _custom_panel:
 		_custom_panel.visible = false
+	if _world_panel:
+		_world_panel.visible = false
 
 
 ## Für Tests (--pause=N): Einstellungen mit diesem Reiter zeigen
@@ -236,6 +241,7 @@ func _build() -> void:
 	_build_main()
 	_build_settings()
 	_build_custom_cars()
+	_build_world()
 
 
 func _build_main() -> void:
@@ -243,7 +249,11 @@ func _build_main() -> void:
 	var box := _window_box(_main, 36)
 	box.add_child(UiStyle.label("PAUSE", 13, "semibold", UiStyle.TEXT_DIM, 3))
 	box.add_child(UiStyle.label("Spiel angehalten", 30, "extrabold"))
-	_spacer(box, 14)
+	_world_label = UiStyle.label("", 14, "medium", UiStyle.TEXT_DIM)
+	_world_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	box.add_child(_world_label)
+	_update_world_label()
+	_spacer(box, 10)
 	box.add_child(_big_button("Weiterfahren", true, close))
 	box.add_child(_big_button("Garage", false, func() -> void:
 		close()
@@ -262,6 +272,7 @@ func _build_main() -> void:
 		if autopilot:
 			autopilot.start()))
 	box.add_child(_big_button("Eigene Autos", false, _show_custom_cars))
+	box.add_child(_big_button("Neue Welt", false, _show_world))
 	box.add_child(_big_button("Einstellungen", false, _show_settings))
 	_restart_button = _big_button("Am Startpunkt neu beginnen", false, func() -> void:
 		if _restart_armed:
@@ -309,6 +320,89 @@ func _build_main() -> void:
 		if whats_new:
 			whats_new.open())
 	footer.add_child(version_button)
+
+
+## „Welt 1337 (Standard)“ unter dem Titel
+func _update_world_label() -> void:
+	var current := SaveFiles.current_world()
+	_world_label.text = Lang.t("Welt %s (Standard)") % _grouped(current) if current == SaveFiles.STANDARD_SEED \
+		else Lang.t("Welt %s") % _grouped(current)
+
+
+## Zahl mit Tausenderpunkten (1.234.567)
+static func _grouped(number: int) -> String:
+	var text := str(number)
+	var result := ""
+	while text.length() > 3:
+		result = "." + text.right(3) + result
+		text = text.left(text.length() - 3)
+	return text + result
+
+
+## Fenster „Neue Welt“: Seed würfeln oder eingeben, Welt laden, zurück zur Standard-Welt
+func _build_world() -> void:
+	_world_panel = _glass_window(Vector2(720.0, 560.0))
+	var box := _window_box(_world_panel, 32)
+	box.add_theme_constant_override("separation", 14)
+	box.add_child(UiStyle.label("NEUE WELT", 13, "semibold", UiStyle.TEXT_DIM, 3))
+	box.add_child(UiStyle.label("Eine andere Welt erkunden", 28, "extrabold"))
+	var info := UiStyle.label("Jede Zahl ergibt eine eigene Welt mit eigenen Bergen, Straßen, Orten und eigenem Fortschritt (Spielstand, Entdecker-Karte, Orte). Einstellungen, Fotos, Kennzeichen und Prüfstand gelten für alle Welten. 1337 ist die Standard-Welt.", 15, "regular", UiStyle.TEXT_DIM)
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.custom_minimum_size = Vector2(640.0, 0.0)
+	box.add_child(info)
+	_world_picker = SeedPicker.new()
+	_world_picker.value = SaveFiles.current_world()
+	box.add_child(_world_picker)
+	box.add_child(UiStyle.label("Ziffern tippen oder ←/→ Stelle, ↑/↓ ändern", 13, "medium", UiStyle.TEXT_FAINT))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	box.add_child(row)
+	row.add_child(_outline_button("Würfeln", func() -> void:
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		_world_picker.value = rng.randi_range(0, SeedPicker.MAX_VALUE)))
+	row.add_child(_outline_button("Zurück zur Standard-Welt", func() -> void:
+		_load_world(SaveFiles.STANDARD_SEED)))
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_child(spacer)
+	var footer := HBoxContainer.new()
+	footer.add_theme_constant_override("separation", 12)
+	box.add_child(footer)
+	var back := _big_button("Zurück", false, func() -> void:
+		_show_main()
+		_focus_first(_main))
+	back.custom_minimum_size = Vector2(180.0, 46.0)
+	footer.add_child(back)
+	var space := Control.new()
+	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	footer.add_child(space)
+	var load_button := _big_button("Diese Welt laden", true, func() -> void:
+		_load_world(_world_picker.value))
+	load_button.custom_minimum_size = Vector2(240.0, 46.0)
+	footer.add_child(load_button)
+	_world_panel.visible = false
+
+
+func _show_world() -> void:
+	_main.visible = false
+	_world_picker.value = SaveFiles.current_world()
+	UiFade.swap_in(_world_panel)
+	_world_panel.visible = true
+	_focus_first(_world_panel)
+
+
+func _load_world(seed_value: int) -> void:
+	if game == null:
+		return
+	close()
+	game.switch_world(seed_value)
+
+
+## Für Tests (--newworld): Fenster „Neue Welt“ zeigen
+func show_world_panel() -> void:
+	open()
+	_show_world()
 
 
 ## Fenster „Eigene Autos“: was man tun muss, Ordner öffnen, neu laden, welche Dateien gefunden wurden
