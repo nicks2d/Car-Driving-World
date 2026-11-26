@@ -44,6 +44,11 @@ seinem Profil in `cars/`.
 | BMW M4 CSL (G82, 2023) | `bmw_m4_csl_2023/` (GLB) | https://sketchfab.com/3d-models/bmw-m4-csl-2023-26d05968e63b4fc28205cbb9abb0ea41 | CC BY 4.0 |
 | Mercedes-Benz SL 65 AMG Black Series (R230, 2009) | `2009_mercedes-benz_sl65_amg_black_series/` (GLB) | https://sketchfab.com/3d-models/2009-mercedes-benz-sl65-amg-black-series-768964f11377497eb1b3832972eb23e1 | CC BY-NC-SA 4.0 |
 | Mercedes-Benz C 63 AMG Coupé Black Series (C204, 2013) | `2013_mercedes-benz_c63_amg_coupe_black_series/` (GLB) | https://sketchfab.com/3d-models/2013-mercedes-benz-c63-amg-coupe-black-series-1e043f59cf2545c88ba6c72fff1701ac | CC BY-NC-SA 4.0 |
+| Porsche 911 GT3 (992, 2022) | `2022_porsche_911_gt3_992/` (GLB) | https://sketchfab.com/3d-models/2022-porsche-911-gt3-992-ba01afbaf32846e598db315be3507db3 | CC BY-NC-SA 4.0 |
+| Porsche 911 Turbo S (992, 2021) | `2021_porsche_911_turbo_s_992/` (GLB) | https://sketchfab.com/3d-models/2021-porsche-911-turbo-s-992-b6756fc06654405a839bf14e931e4c83 | CC BY-NC-SA 4.0 |
+| Porsche 718 Boxster GTS (982) | `2015_porsche_boxster_gts_718/` (GLB) | https://sketchfab.com/3d-models/2015-porsche-boxster-gts-718-706606b037ff458ea229042ea52cd1bd | CC BY-NC-SA 4.0 |
+| BMW M2 G87 ADRO Carbon Aero Kit (2023) | `2023_bmw_m2_g87_adro_carbon_fiber_aero_body_kit/` (GLB) | https://sketchfab.com/3d-models/2023-bmw-m2-g87-adro-carbon-fiber-aero-body-kit-8cfd37cb5dd14596b88037f88293a96d | CC BY 4.0 |
+| BMW M3 (E46) | `bmw_m3_e46/` (GLB) | https://sketchfab.com/3d-models/bmw-m3-e46-a067132c75f5456daa4f60c4001337d7 | CC BY-NC 4.0 |
 
 ## Verkehr und Raststätte
 
@@ -70,6 +75,11 @@ kommerzielle Nutzung. Bilder im README auf GitHub nur mit CC-BY-Modellen.
 - This work is based on "BMW m4 CSL 2023" (https://sketchfab.com/3d-models/bmw-m4-csl-2023-26d05968e63b4fc28205cbb9abb0ea41) by Black Snow (https://sketchfab.com/BlackSnow02) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 - This work is based on "2009 Mercedes-Benz SL65 AMG Black Series" (https://sketchfab.com/3d-models/2009-mercedes-benz-sl65-amg-black-series-768964f11377497eb1b3832972eb23e1) by Ddiaz Design (https://sketchfab.com/ddiaz-design) licensed under CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)
 - This work is based on "2013 Mercedes-Benz C63 AMG Coupe Black Series" (https://sketchfab.com/3d-models/2013-mercedes-benz-c63-amg-coupe-black-series-1e043f59cf2545c88ba6c72fff1701ac) by Ddiaz Design (https://sketchfab.com/ddiaz-design) licensed under CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)
+- This work is based on "2022 Porsche 911 GT3 (992)" (https://sketchfab.com/3d-models/2022-porsche-911-gt3-992-ba01afbaf32846e598db315be3507db3) by Ddiaz Design (https://sketchfab.com/ddiaz-design) licensed under CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)
+- This work is based on "2021 Porsche 911 Turbo S (992)" (https://sketchfab.com/3d-models/2021-porsche-911-turbo-s-992-b6756fc06654405a839bf14e931e4c83) by Ddiaz Design (https://sketchfab.com/ddiaz-design) licensed under CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)
+- This work is based on "2015 Porsche Boxster GTS (718)" (https://sketchfab.com/3d-models/2015-porsche-boxster-gts-718-706606b037ff458ea229042ea52cd1bd) by Ddiaz Design (https://sketchfab.com/ddiaz-design) licensed under CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)
+- This work is based on "2023 BMW M2 G87 ADRO Carbon Fiber Aero Body Kit" (https://sketchfab.com/3d-models/2023-bmw-m2-g87-adro-carbon-fiber-aero-body-kit-8cfd37cb5dd14596b88037f88293a96d) by Ddiaz Design (https://sketchfab.com/ddiaz-design) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+- This work is based on "BMW M3 E46" (https://sketchfab.com/3d-models/bmw-m3-e46-a067132c75f5456daa4f60c4001337d7) by Lexyc16 (https://sketchfab.com/Lexyc16) licensed under CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)
 - This work is based on "Kia Stinger" (https://sketchfab.com/3d-models/kia-stinger-b1493e68069f4b869743de7a4220a4f4) by Car2022 (https://sketchfab.com/Car2022) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 - This work is based on "2014 Audi S3 Limousine" (https://sketchfab.com/3d-models/2014-audi-s3-limousine-33056acd771241638ebe74109ba2777a) by tonielpro520 (https://sketchfab.com/tonielpro520) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 - This work is based on "2005 Pontiac Aztek" (https://sketchfab.com/3d-models/2005-pontiac-aztek-12b60d84bd044960881f72d079fabdc8) by OUTPISTON (https://sketchfab.com/outpiston) licensed under CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)

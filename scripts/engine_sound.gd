@@ -38,6 +38,12 @@ signal popped(strength: float)
 ## Überblenden beim Kamerawechsel (Sekunden); offene Fenster: so viel Innenklang bleibt (0 = wie außen)
 @export var inside_blend_seconds: float = 0.4
 @export var open_window_inside: float = 0.45
+## Offenes Verdeck (Cabrio): so viel Innenklang bleibt
+@export var open_roof_inside: float = 0.2
+## Mittel- und Heckmotor (CarProfile.engine_position): Der Motor sitzt direkt hinter den Sitzen, innen hört man ihn
+## heller (Tiefpass so viel höher) und lauter
+@export var rear_engine_cutoff_factor: float = 1.9
+@export var rear_engine_gain: float = 1.4
 ## Getriebeheulen (Hz pro m/s Tempo) und Abrollgeräusch: Anteile innen; außen nur dieser Teil davon
 @export var whine_hz_per_mps: float = 30.0
 @export_range(0.0, 1.0) var whine_volume: float = 0.05
@@ -127,9 +133,18 @@ func _make_table(profile: CarProfile, sharpness: float, decay: float) -> PackedF
 	rng.seed = 7919 * cylinders
 	var gains := PackedFloat32Array()
 	var starts := PackedFloat32Array()
+	var boxer := profile.engine_layout == "boxer"
 	for c in cylinders:
-		gains.append(1.0 + rng.randf_range(-1.0, 1.0) * (0.05 + 0.15 * profile.firing_unevenness))
-		starts.append((c + rng.randf_range(-0.5, 0.5) * profile.firing_unevenness * 0.6) / cylinders)
+		var gain := 1.0 + rng.randf_range(-1.0, 1.0) * (0.05 + 0.15 * profile.firing_unevenness)
+		var start := (c + rng.randf_range(-0.5, 0.5) * profile.firing_unevenness * 0.6) / cylinders
+		# Boxer: Die Zylinderbänke liegen sich gegenüber und haben eigene Krümmer. Jede zweite Zündung kommt von der
+		# anderen Seite, etwas leiser und eine Spur später: Das gibt das typische Pulsieren (beim Vierzylinder mit
+		# ungleich langen Krümmern stärker: Brabbeln)
+		if boxer and c % 2 == 1:
+			gain *= 1.0 - 0.15 - 0.3 * profile.firing_unevenness
+			start += (0.05 + 0.15 * profile.firing_unevenness) / cylinders
+		gains.append(gain)
+		starts.append(start)
 	var table := PackedFloat32Array()
 	table.resize(TABLE_SIZE)
 	for i in TABLE_SIZE:
@@ -141,6 +156,9 @@ func _make_table(profile: CarProfile, sharpness: float, decay: float) -> PackedF
 			var pulse := (1.0 - exp(-since * sharpness)) * exp(-since * decay)
 			# Etwas Nachschwingen im Auspuff
 			pulse += 0.25 * sin(since * TAU * 2.0) * exp(-since * 4.0)
+			# Boxer: metallisches Heulen (schnelleres Nachschwingen der kurzen Krümmer)
+			if boxer:
+				pulse += 0.3 * sin(since * TAU * 3.0) * exp(-since * 5.0)
 			value += pulse * gains[c]
 		# Tiefer Anteil einmal pro Kurbelwellen-Umdrehung (V8-Bass)
 		value += profile.sound_rumble * 2.0 * sin(x * TAU * 2.0)
@@ -223,7 +241,7 @@ func _fill(delta: float) -> void:
 		_model = _car.get_node_or_null("Model") as CarModel
 	var wanted_inside := 0.0
 	if _model and _model.cockpit_view_active():
-		wanted_inside = lerpf(1.0, open_window_inside, _car.windows_open)
+		wanted_inside = 1.0 - maxf(_car.windows_open * (1.0 - open_window_inside), _car.roof_open * (1.0 - open_roof_inside))
 	inside = move_toward(inside, wanted_inside, delta / maxf(inside_blend_seconds, 0.01))
 	var frames := _playback.get_frames_available()
 	if frames <= 0:
@@ -253,7 +271,10 @@ func _fill(delta: float) -> void:
 	var start_inside := _inside_audio
 	var start_speed := _speed_audio
 	var target_speed := _car.linear_velocity.length()
-	var low_coefficient := 1.0 - exp(-TAU * inside_cutoff_hz / mix_rate)
+	var rear_engine := _car.profile.engine_position != "vorne"
+	var cutoff := inside_cutoff_hz * (rear_engine_cutoff_factor if rear_engine else 1.0)
+	var exhaust_gain := inside_exhaust_gain * (rear_engine_gain if rear_engine else 1.0)
+	var low_coefficient := 1.0 - exp(-TAU * cutoff / mix_rate)
 	var intake_coefficient := 1.0 - exp(-TAU * inside_intake_cutoff_hz / mix_rate)
 	for i in frames:
 		var t := float(i + 1) / frames
@@ -330,7 +351,7 @@ func _fill(delta: float) -> void:
 		outside = outside / (1.0 + absf(outside))
 		var sample := outside
 		if ins > 0.001:
-			var cabin := _exhaust_low2 * inside_exhaust_gain + _intake_low * inside_intake_gain * intake_volume + others \
+			var cabin := _exhaust_low2 * exhaust_gain + _intake_low * inside_intake_gain * intake_volume + others \
 				+ tire * squeal_volume * 0.75
 			cabin = cabin / (1.0 + absf(cabin))
 			sample = lerpf(outside, cabin, ins)

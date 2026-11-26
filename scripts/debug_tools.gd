@@ -47,6 +47,7 @@ extends Node
 ## --lookmoon     freie Kamera (--cam) blickt genau zum Mond
 ## --splash       Pfützen-Fontäne an den Vorderrädern kurz vor dem Foto
 ## --windows=S    Fenster öffnen: beim Foto sofort, beim Benchmark nach S Sekunden
+## --roof         Stoffverdeck offen (nur Cabrios, z. B. --car=boxster)
 ## --record=PFAD  mit --bench oder --dyno: den ganzen Ton (Master) als WAV speichern (z. B. zum Vergleich
 ##                Fenster zu/offen, Ausgabe der Lautstärke pro Sekunde mit einem Python-Skript)
 ## --recordbus=B  mit --record: nur diesen Audio-Bus aufnehmen (z. B. Motor = alle Geräusche des Autos)
@@ -230,6 +231,7 @@ var _flash: bool = false
 ## Fenster nach so vielen Sekunden Benchmark öffnen (--windows=S, -1 = nie) und Tonaufnahme
 ## des ganzen Benchmarks (--record=DATEI.wav)
 var _windows_at: float = -1.0
+var _roof_open: bool = false
 ## Pfützen-Fontäne fürs Foto auslösen (--splash)
 var _splash: bool = false
 ## Mondphase fürs Foto (0 = Neumond, 0,5 = Vollmond; -1 = wie gespeichert) und Sternschnuppen
@@ -510,6 +512,8 @@ func _ready() -> void:
 				for id in value.split(","):
 					_dyno_cars.append(id)
 				_open_garage = true
+			"roof":
+				_roof_open = true
 			"windows":
 				_windows_at = float(value) if value != "" else 0.0
 			"record":
@@ -645,6 +649,9 @@ func on_world_ready(game: Node3D) -> void:
 	if _windows_at >= 0.0 and _bench_seconds <= 0.0:
 		(game.get_node("OpenWindows") as OpenWindows).open = true
 		game.car.windows_open = 1.0
+	if _roof_open:
+		(game.get_node("SoftTop") as SoftTop).open = true
+		game.car.roof_open = 1.0
 	if _cruise_kmh > 0.0 and _cruise_leader.x > 0.0:
 		var leader := (game.get_node("Traffic") as Traffic).spawn_leader(_cruise_leader.x, _cruise_leader.y)
 		print("Tempomat-Test: Lkw %s, %d m voraus, %d km/h" % ["da" if leader else "keiner", _cruise_leader.x, _cruise_leader.y])

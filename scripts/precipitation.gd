@@ -21,6 +21,8 @@ var rain: float = 0.0
 var snow: float = 0.0
 var wind: Vector3 = Vector3.ZERO
 var brightness: float = 1.0
+## Offenes Verdeck, Kamera im Auto (SoftTop): Tropfen und Flocken auch dicht an der Kamera zeigen (fallen ins Auto)
+var open_roof: float = 0.0
 
 var _rain: GPUParticles3D
 var _snow: GPUParticles3D
@@ -69,10 +71,14 @@ func _timed_process(delta: float) -> void:
 		_rain_look.set_shader_parameter("streak_direction", relative.normalized())
 		_rain_look.set_shader_parameter("streak_length", clampf(relative.length() * streak_time, 0.3, 2.5))
 		_rain_look.set_shader_parameter("brightness", brightness)
+		_rain_look.set_shader_parameter("near_start", lerpf(0.6, 0.12, open_roof))
+		_rain_look.set_shader_parameter("near_end", lerpf(2.0, 0.35, open_roof))
 	if _snow.visible:
 		_snow_motion.set_shader_parameter("fall_velocity", Vector3(wind.x, -snow_speed, wind.z) * 0.6)
 		_snow_look.set_shader_parameter("intensity", snow)
 		_snow_look.set_shader_parameter("brightness", brightness)
+		_snow_look.set_shader_parameter("near_start", lerpf(0.6, 0.12, open_roof))
+		_snow_look.set_shader_parameter("near_end", lerpf(2.0, 0.35, open_roof))
 
 
 func _motion_material() -> ShaderMaterial:

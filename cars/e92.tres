@@ -60,6 +60,7 @@ brake_strength = 72.0
 power_oversteer = 0.14
 drift_angle_limit = 15.0
 cylinders = 8
+engine_layout = "v"
 firing_unevenness = 0.35
 sound_sharpness = 24.0
 sound_rumble = 0.08

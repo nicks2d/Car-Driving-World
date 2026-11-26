@@ -69,7 +69,7 @@ const ACTIONS: Array = [["accelerate", "Gas"], ["brake", "Bremse / rückwärts"]
 	["time_warp", "Zeitraffer (halten)"], ["cycle_paint", "Lackfarbe"], ["toggle_stickers", "Aufkleber"],
 	["toggle_fps", "FPS-Anzeige"], ["cruise_toggle", "Tempomat an/aus"], ["cruise_faster", "Wunschtempo +"],
 	["cruise_slower", "Wunschtempo −"], ["cruise_distance", "Abstandsstufe"], ["flash_lights", "Lichthupe"],
-	["toggle_windows", "Fenster / Dach"], ["cycle_camera", "Kamera (Verfolger, Cockpit, Ego)"],
+	["toggle_windows", "Fenster"], ["toggle_roof", "Verdeck (Cabrio)"], ["cycle_camera", "Kamera (Verfolger, Cockpit, Ego)"],
 	["toggle_2wd", "2WD (nur M5, im Stand)"], ["rewind", "Zurückspulen (halten)"]]
 
 var _values: Dictionary = {}

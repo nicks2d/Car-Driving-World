@@ -97,7 +97,6 @@ Esc oder Enter schließt,Esc or Enter closes
 Esc öffnet das Pausemenü. Dort lassen sich alle Tasten neu belegen.,Esc opens the pause menu. All keys can be remapped there.
 fahren,drive
 Fenster,Window
-Fenster / Dach,Windows / roof
 Fenstergröße; im Vollbild gilt die des Bildschirms,Window size; full screen uses the screen's
 Fernsicht wird berechnet …,Calculating the distant view …
 Feststell,Caps Lock
@@ -391,3 +390,8 @@ Fehler,Error
 vereinfacht,simplified
 "Burnout: {accelerate} und {brake} zugleich im Stand (Heckantrieb, M5 im 2WD-Modus).","Burnout: {accelerate} and {brake} together while standing (rear-wheel drive, M5 in 2WD mode)."
 "Im Cockpit klingt der Motor gedämpfter, dafür hört man Getriebe und Reifen.","In the cockpit the engine sounds more muffled, but you hear the gearbox and tyres."
+Verdeck (Cabrio),Soft top (convertible)
+Kein Stoffverdeck,No soft top
+Nur Cabrios wie der Boxster haben eins,Only convertibles like the Boxster have one
+Verdeck nur langsam,Soft top only at low speed
+Unter %d km/h öffnen oder schließen,Open or close below %d km/h

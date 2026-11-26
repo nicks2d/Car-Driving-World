@@ -124,3 +124,6 @@ erledigten Aufgaben in der Reihenfolge, in der sie gebaut wurden.
 - [x] Teil 1 (26.11., Version 1.2): HUD wieder mit dem Glas-Tacho für alle Autos, Kombiinstrument bleibt im Stil des
   Autos; Schalter „Tacho“ weg (einstellungen.cfg Version 3 löscht ihn); Kassettenklang hängt am Auto
   (`CarProfile.cassette_radio`, E30)
+- [x] Teil 2 (26.11.): Fünf neue Autos (911 GT3, 911 Turbo S, 718 Boxster GTS mit Stoffverdeck, M2 G87 ADRO, M3 E46),
+  Marke „Porsche“, Prüfwerkzeug `tools/new_car.gd` und Ablauf „Neues Auto einbauen“, Boxer-Klang, Heckmotor innen,
+  Kombiinstrumente `porsche`/`e46`, Skelett-Modelle gebacken, Blinker geschätzt, doppelte eigene Autos ausgeblendet

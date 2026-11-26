@@ -75,11 +75,12 @@ func _process(delta: float) -> void:
 	if car.throttle_enabled and not get_tree().paused and Input.is_action_just_pressed("toggle_windows"):
 		open = not open
 	car.windows_open = move_toward(car.windows_open, 1.0 if open else 0.0, delta / fold_seconds)
-	var amount := car.windows_open
+	# Offenes Verdeck (SoftTop) wie offene Fenster, nur noch mehr Wind
+	var amount := maxf(car.windows_open, car.roof_open)
 	if _boosts.size() >= 1:
 		_boosts[0].volume_db = ambient_boost_db * amount
 	var kmh := car.linear_velocity.length() * 3.6
 	var loud := wind_volume_db + 20.0 * log(maxf(kmh, 5.0) / 100.0) / log(10.0)
 	_wind.volume_db = loud if amount > 0.01 else -80.0
-	_wind.volume_db += 20.0 * log(maxf(amount, 0.01)) / log(10.0)
+	_wind.volume_db += 20.0 * log(maxf(amount, 0.01)) / log(10.0) + 4.0 * car.roof_open
 	_wind.pitch_scale = clampf(0.7 + kmh / 250.0, 0.6, 1.8)

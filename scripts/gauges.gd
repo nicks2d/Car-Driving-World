@@ -9,12 +9,14 @@ extends RefCounted
 ##   digital         volldigital mit eckigen Balken, Farbverlauf Blau–Violett–Rot (BMW ab 2020: M5 G90, M4 CSL)
 ##   amg_2009        Chromringe, anthrazit, weiße Ziffern, rote Zeiger (Mercedes-AMG um 2009, SL 65)
 ##   amg_2013        wie amg_2009 mit rotem Zierring und Farbdisplay (Mercedes-AMG um 2013, C 63)
+##   porsche         großer Drehzahlmesser in der Mitte, links und rechts ein Display (Tempo, Gang) (911, Boxster)
+##   e46             zwei schwarze Rundinstrumente mit rot-orangem Licht, Vorwarnfelder (BMW M3 E46)
 ## Daten als Dictionary: speed (in der Anzeige-Einheit), unit, max_speed, rpm, max_rpm, red_rpm, gear (Text),
 ## night (Nacht: Beleuchtung an).
 
 const START: float = PI * 0.75
 const SWEEP: float = PI * 1.5
-const STYLES: Array[String] = ["retro", "analog", "analog_display", "digital", "amg_2009", "amg_2013"]
+const STYLES: Array[String] = ["retro", "analog", "analog_display", "digital", "amg_2009", "amg_2013", "porsche", "e46"]
 
 const ORANGE := Color("#FFA23C")
 const LCD_ORANGE := Color("#FF7A2E")
@@ -56,6 +58,8 @@ static func draw_cluster(c: CanvasItem, area: Vector2, style: String, d: Diction
 		background = Color(0.02, 0.02, 0.02)
 	elif style.begins_with("amg"):
 		background = Color(0.035, 0.036, 0.04)
+	elif style == "porsche" or style == "e46":
+		background = Color(0.008, 0.008, 0.01)
 	c.draw_rect(Rect2(Vector2.ZERO, area), background)
 	var radius := area.y * 0.4
 	var left := Vector2(area.x * 0.2, area.y * 0.54)
@@ -110,6 +114,32 @@ static func draw_cluster(c: CanvasItem, area: Vector2, style: String, d: Diction
 				_text(c, "%d %s" % [roundi(d["speed"]), d["unit"]], Vector2(middle, box.end.y - 8.0), 13, "medium",
 					Color(1, 1, 1, 0.7))
 			_text(c, "AMG", Vector2(middle, area.y * 0.18), 14, "extrabold", AMG_RED if style == "amg_2013" else Color(1, 1, 1, 0.5))
+		"porsche":
+			# Großer Drehzahlmesser in der Mitte (Zahlen in Tausend), darin Tempo digital; links Tempo-Display,
+			# rechts Gang
+			var p := _palette("porsche")
+			var big := area.y * 0.44
+			_rpm_dial(c, Vector2(middle, area.y * 0.52), big, d, p)
+			_text(c, str(roundi(d["speed"])), Vector2(middle, area.y * 0.52 + big * 0.55), 22, "semibold", Color.WHITE)
+			for side: float in [-1.0, 1.0]:
+				var box := Rect2(middle + side * (big + 26.0) - (0.0 if side > 0.0 else area.x * 0.27), area.y * 0.2,
+					area.x * 0.27, area.y * 0.62)
+				UiStyle.draw_box(c, box, Color("#0B0C0E"), 6, Color(1, 1, 1, 0.08), 1)
+				if side < 0.0:
+					_text(c, str(roundi(d["speed"])), box.get_center() + Vector2(0.0, 10.0), 34, "extrabold", Color.WHITE)
+					_text(c, d["unit"], box.get_center() + Vector2(0.0, 30.0), 11, "medium", Color(1, 1, 1, 0.55))
+				else:
+					_text(c, d["gear"], box.get_center() + Vector2(0.0, 14.0), 40, "extrabold", Color.WHITE)
+					_text(c, d.get("gearbox", ""), box.get_center() + Vector2(0.0, 32.0), 10, "medium",
+						Color(1, 1, 1, 0.45))
+		"e46":
+			var p := _palette("e46")
+			p["label_size"] = 11
+			p["label_offset"] = 22.0
+			_dial(c, left, radius, d["speed"], d["max_speed"], _minor(d), _major(d) * 2.0, 1.0, 0.0, p)
+			_rpm_dial(c, right, radius, d, p)
+			_warning_fields(c, right, radius + 8.0, d)
+			_lcd(c, Rect2(middle - 44.0, area.y * 0.34, 88.0, area.y * 0.36), d, Color("#FF6A2A"))
 
 
 # ---------------------------------------------------------------------------
@@ -147,6 +177,16 @@ static func _palette(style: String) -> Dictionary:
 			if style == "amg_2013":
 				p["accent_ring"] = AMG_RED
 			return p
+		"porsche":
+			return {"face": Color("#0A0A0B"), "ring": Color("#2A2A2C"), "ring_width": 2.5, "tick": Color(1, 1, 1, 0.95),
+				"tick_minor": Color(1, 1, 1, 0.4), "number": Color.WHITE, "needle": Color("#E5281C"),
+				"needle_width": 3.5, "hub": Color("#111111"), "red": Color("#D9261C"), "label_size": 14,
+				"label_offset": 26.0, "weight": "semibold"}
+		"e46":
+			return {"face": Color("#060606"), "ring": Color("#232323"), "ring_width": 2.5, "tick": Color("#FF6B2E"),
+				"tick_minor": Color(1.0, 0.42, 0.18, 0.45), "number": Color("#FF6B2E"), "needle": Color("#FF4A1C"),
+				"needle_width": 3.0, "hub": Color("#101010"), "red": Color("#E0301E"), "label_size": 12,
+				"label_offset": 24.0, "weight": "medium"}
 		"amg_small":
 			return {"face": Color("#18181B"), "ring": CHROME, "ring_width": 2.0, "tick": Color(1, 1, 1, 0.9),
 				"tick_minor": Color(1, 1, 1, 0.3), "number": Color.WHITE, "needle": Color("#E21B1B"),
@@ -308,7 +348,10 @@ static func data_for(car: Car, rpm: float, use_mph: bool) -> Dictionary:
 	var kmh := car.linear_velocity.length() * 3.6
 	var factor := 0.621371 if use_mph else 1.0
 	var top := ceilf((profile.top_speed_kmh * factor + 20.0) / 20.0) * 20.0
-	var gear := "R" if car.gear < 0 else ("N" if car.gear == 0 else "D%d" % car.gear)
+	# Schaltgetriebe: nur die Gangzahl, Automatik/PDK: D und Gang
+	var manual := profile.gearbox_text.contains("Schalt")
+	var gear := "R" if car.gear < 0 else ("N" if car.gear == 0 else ("%d" if manual else "D%d") % car.gear)
 	return {"speed": kmh * factor, "unit": "mph" if use_mph else "km/h", "max_speed": top, "rpm": rpm,
 		"max_rpm": ceilf((profile.redline_rpm + 300.0) / 1000.0) * 1000.0,
-		"red_rpm": floorf((profile.redline_rpm - 400.0) / 500.0) * 500.0, "gear": gear}
+		"red_rpm": floorf((profile.redline_rpm - 400.0) / 500.0) * 500.0, "gear": gear,
+		"gearbox": "PDK" if profile.gearbox_text.contains("PDK") else ""}

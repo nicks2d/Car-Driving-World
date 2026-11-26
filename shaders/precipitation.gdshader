@@ -18,6 +18,9 @@ uniform float opacity = 0.3;
 uniform float brightness = 1.0;
 // Am Rand des Kastens ausblenden (halbe Kastenbreite)
 uniform float fade_radius = 18.0;
+// Nah an der Kamera ausblenden (ab near_end voll sichtbar); bei offenem Verdeck viel näher (fallen ins Auto)
+uniform float near_start = 0.6;
+uniform float near_end = 2.0;
 
 varying float fade;
 
@@ -38,7 +41,7 @@ void vertex() {
 	VERTEX = center + offset * visible;
 	// Nicht direkt vor der Linse und nicht hart am Kastenrand
 	float edge = max(abs(to_camera.x), abs(to_camera.z));
-	fade = (1.0 - smoothstep(fade_radius * 0.7, fade_radius, edge)) * smoothstep(0.6, 2.0, d)
+	fade = (1.0 - smoothstep(fade_radius * 0.7, fade_radius, edge)) * smoothstep(near_start, near_end, d)
 		/ (1.0 + d * 0.04);
 }
 

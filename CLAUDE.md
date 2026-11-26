@@ -91,7 +91,7 @@ bis dahin Platzhalter. Automodelle liegen wegen ihrer Lizenzen nie im Repo
 
 WASD fahren, Leertaste Handbremse, R Reset, Esc Pausemenü (Einstellungen), G Garage, M Karte,
 P Fotomodus, L Licht, F Lichthupe, Q/E Blinker, X Warnblinker, H Hupe, N Tempomat (+/−, B Abstand),
-V Fenster, Tab Kamera (Verfolger/Cockpit/Ego), U 2WD (M5), Rücktaste halten = zurückspulen,
+V Fenster, C Verdeck (Boxster), Tab Kamera (Verfolger/Cockpit/Ego), U 2WD (M5), Rücktaste halten = zurückspulen,
 F5 Wetter, J Jahreszeit, T Zeitraffer, F3 FPS. Controller (Xbox/PS/Switch): siehe `docs/hud-menues.md`.
 Alle Tasten: `docs/hud-menues.md`.
 
@@ -110,6 +110,8 @@ $G --headless --path . -s res://tools/world_check.gd -- --size=12  # Welt-Prüfe
 ```
 
 Alle Argumente im Kopf von `scripts/debug_tools.gd`, mehr in `docs/testen.md`.
+„Neues Auto in Dokumente: name.glb“: Ablauf in `docs/autos.md` („Neues Auto einbauen“), Prüfwerkzeug
+`tools/new_car.gd -- --file=$HOME/Documents/name.glb`; in Dokumente nur die .glb lesen und kopieren.
 
 ## Fortschritt
 

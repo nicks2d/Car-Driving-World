@@ -19,6 +19,11 @@ Jedes Asset, das ins Projekt kommt, wird hier eingetragen.
 | models/bmw_m4_csl_2023/ (nicht im Repo) | https://sketchfab.com/3d-models/bmw-m4-csl-2023-26d05968e63b4fc28205cbb9abb0ea41 | Black Snow | CC BY 4.0 |
 | models/2009_mercedes-benz_sl65_amg_black_series/ (nicht im Repo) | https://sketchfab.com/3d-models/2009-mercedes-benz-sl65-amg-black-series-768964f11377497eb1b3832972eb23e1 | Ddiaz Design | CC BY-NC-SA 4.0 |
 | models/2013_mercedes-benz_c63_amg_coupe_black_series/ (nicht im Repo) | https://sketchfab.com/3d-models/2013-mercedes-benz-c63-amg-coupe-black-series-1e043f59cf2545c88ba6c72fff1701ac | Ddiaz Design | CC BY-NC-SA 4.0 |
+| models/2022_porsche_911_gt3_992/ (nicht im Repo) | https://sketchfab.com/3d-models/2022-porsche-911-gt3-992-ba01afbaf32846e598db315be3507db3 | Ddiaz Design | CC BY-NC-SA 4.0 |
+| models/2021_porsche_911_turbo_s_992/ (nicht im Repo) | https://sketchfab.com/3d-models/2021-porsche-911-turbo-s-992-b6756fc06654405a839bf14e931e4c83 | Ddiaz Design | CC BY-NC-SA 4.0 |
+| models/2015_porsche_boxster_gts_718/ (nicht im Repo) | https://sketchfab.com/3d-models/2015-porsche-boxster-gts-718-706606b037ff458ea229042ea52cd1bd | Ddiaz Design | CC BY-NC-SA 4.0 |
+| models/2023_bmw_m2_g87_adro_carbon_fiber_aero_body_kit/ (nicht im Repo) | https://sketchfab.com/3d-models/2023-bmw-m2-g87-adro-carbon-fiber-aero-body-kit-8cfd37cb5dd14596b88037f88293a96d | Ddiaz Design | CC BY 4.0 |
+| models/bmw_m3_e46/ (nicht im Repo) | https://sketchfab.com/3d-models/bmw-m3-e46-a067132c75f5456daa4f60c4001337d7 | Lexyc16 | CC BY-NC 4.0 |
 | models/verkehr/kia_stinger/ (nicht im Repo) | https://sketchfab.com/3d-models/kia-stinger-b1493e68069f4b869743de7a4220a4f4 | Car2022 | CC BY 4.0 |
 | models/verkehr/2014_audi_s3_limousine/ (nicht im Repo) | https://sketchfab.com/3d-models/2014-audi-s3-limousine-33056acd771241638ebe74109ba2777a | tonielpro520 | CC BY 4.0 |
 | models/verkehr/2005_pontiac_aztek/ (nicht im Repo) | https://sketchfab.com/3d-models/2005-pontiac-aztek-12b60d84bd044960881f72d079fabdc8 | OUTPISTON | CC BY-NC-SA 4.0 |

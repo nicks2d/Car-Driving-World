@@ -1,4 +1,4 @@
-Car Driving World 1.0.0 – Credits and licenses
+Car Driving World – Credits and licenses
 ==============================================
 
 Game: © 2026 Nick Aldinger. All rights reserved (see LICENSE.txt).
@@ -20,6 +20,9 @@ This work is based on "Bmw M5 F90" (https://sketchfab.com/3d-models/bmw-m5-f90-5
 
 BMW M4 CSL (G82, 2023)
 This work is based on "BMW m4 CSL 2023" (https://sketchfab.com/3d-models/bmw-m4-csl-2023-26d05968e63b4fc28205cbb9abb0ea41) by Black Snow (https://sketchfab.com/BlackSnow02) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+BMW M2 G87 ADRO Carbon Aero Kit (2023)
+This work is based on "2023 BMW M2 G87 ADRO Carbon Fiber Aero Body Kit" (https://sketchfab.com/3d-models/2023-bmw-m2-g87-adro-carbon-fiber-aero-body-kit-8cfd37cb5dd14596b88037f88293a96d) by Ddiaz Design (https://sketchfab.com/ddiaz-design) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 
 Audi S3 Limousine (2014), traffic
 This work is based on "2014 Audi S3 Limousine" (https://sketchfab.com/3d-models/2014-audi-s3-limousine-33056acd771241638ebe74109ba2777a) by tonielpro520 (https://sketchfab.com/tonielpro520) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

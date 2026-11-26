@@ -68,6 +68,7 @@ power_oversteer = 0.05
 drift_angle_limit = 10.0
 max_steer_angle = 32.0
 cylinders = 8
+engine_layout = "v"
 firing_unevenness = 0.4
 sound_sharpness = 11.0
 sound_rumble = 0.12

@@ -26,7 +26,8 @@ done
 NAME="Car Driving World"
 VERSION=$(sed -n 's/^config\/version="\(.*\)"$/\1/p' project.godot)
 # Ordner der Modelle mit NC/ND-Lizenz: dürfen nie in der Download-Version stecken
-NC_FOLDERS=(bmw_m2 2025_bmw_m5_sedan 2009_mercedes-benz_sl65_amg_black_series
+NC_FOLDERS=(bmw_m2 2025_bmw_m5_sedan 2009_mercedes-benz_sl65_amg_black_series 2022_porsche_911_gt3_992
+  2021_porsche_911_turbo_s_992 2015_porsche_boxster_gts_718 bmw_m3_e46
   2013_mercedes-benz_c63_amg_coupe_black_series verkehr/2005_pontiac_aztek verkehr/2021_honda_accord
   verkehr/2023_volkswagen_id_buzz_gtx verkehr/2017_lexus_lc_500 verkehr/kia_stinger)
 

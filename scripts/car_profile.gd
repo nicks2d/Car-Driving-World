@@ -65,6 +65,8 @@ extends Resource
 @export var merge_static_parts: bool = false
 ## Die Vorderräder sind im Modell eingeschlagen: beim Laden gerade stellen
 @export var straighten_front_wheels: bool = false
+## Stoffverdeck (Cabrio): Teile des Modells, die beim Öffnen (Taste C, SoftTop) nach hinten wegklappen. Leer = festes Dach
+@export var soft_top_parts: PackedStringArray = PackedStringArray()
 ## Wie undurchsichtig die Scheiben sind (0 = klar, 1 = schwarz)
 @export_range(0.0, 1.0) var glass_opacity: float = 0.55
 ## Glänzt ein Originalmaterial stärker (Rauheit darunter), bekommt es eine Kopie mit dieser
@@ -147,6 +149,10 @@ extends Resource
 @export_group("Sound")
 ## Zylinderzahl und Bauart: bestimmt, wie viele Zündungen pro Umdrehung zu hören sind
 @export var cylinders: int = 6
+## Bauart: Reihe, V oder Boxer (Boxer: zwei Zylinderbänke gegeneinander, eigener Klang, siehe EngineSound)
+@export_enum("reihe", "v", "boxer") var engine_layout: String = "reihe"
+## Lage des Motors: vorne, Mitte (hinter den Sitzen) oder Heck; Mitte und Heck hört man im Cockpit näher und lauter
+@export_enum("vorne", "mitte", "heck") var engine_position: String = "vorne"
 ## Ungleichmäßigkeit zwischen den Zylindern (V8 mit Kreuzwelle: viel, Reihenmotor: wenig)
 @export_range(0.0, 1.0) var firing_unevenness: float = 0.1
 ## Wie hart die Druckstöße klingen (größer = heller, rauer)
@@ -180,9 +186,10 @@ extends Resource
 @export var cluster_position: Vector3 = Vector3.ZERO
 @export var cluster_size: Vector2 = Vector2(0.3, 0.11)
 @export var cluster_tilt: float = 20.0
-## Stil des Kombiinstruments (Cockpit, siehe Gauges): retro, analog, analog_display, digital, amg_2009, amg_2013;
+## Stil des Kombiinstruments (Cockpit, siehe Gauges): retro, analog, analog_display, digital, amg_2009, amg_2013,
+## porsche, e46;
 ## leer bzw. „nach Baujahr“ = nach Baujahr (das HUD zeigt immer den Glas-Tacho)
-@export_enum("nach Baujahr", "retro", "analog", "analog_display", "digital", "amg_2009", "amg_2013") var gauge_style: String = ""
+@export_enum("nach Baujahr", "retro", "analog", "analog_display", "digital", "amg_2009", "amg_2013", "porsche", "e46") var gauge_style: String = ""
 ## Kassettenradio: Musik klingt wie vom Band (SoundMix; z. B. E30)
 @export var cassette_radio: bool = false
 ## Spiegel (Bild von der Rückkamera): Mitte des Innenspiegels und des linken Außenspiegels (der rechte

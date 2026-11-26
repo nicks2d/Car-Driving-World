@@ -34,6 +34,12 @@
 [ext_resource type="Script" path="res://scripts/lamp_pools.gd" id="104_lamppools"]
 [ext_resource type="Script" path="res://scripts/season_drift.gd" id="105_drift"]
 [ext_resource type="Script" path="res://scripts/chimney_smoke.gd" id="106_chimney"]
+[ext_resource type="Script" path="res://scripts/soft_top.gd" id="112_softtop"]
+[ext_resource type="Resource" path="res://cars/gt3.tres" id="107_gt3"]
+[ext_resource type="Resource" path="res://cars/turbos.tres" id="108_turbos"]
+[ext_resource type="Resource" path="res://cars/boxster.tres" id="109_boxster"]
+[ext_resource type="Resource" path="res://cars/m2g87.tres" id="110_m2g87"]
+[ext_resource type="Resource" path="res://cars/e46.tres" id="111_e46"]
 [ext_resource type="Texture2D" path="res://assets/textures/leafy_grass/leafy_grass_diff_1k.jpg" id="11_grass_a"]
 [ext_resource type="Texture2D" path="res://assets/textures/leafy_grass/leafy_grass_nor_gl_1k.jpg" id="12_grass_n"]
 [ext_resource type="Texture2D" path="res://assets/textures/forrest_ground_01/forrest_ground_01_diff_1k.jpg" id="13_dirt_a"]
@@ -525,7 +531,7 @@ hud = NodePath("../HUD")
 day_night = NodePath("../DayNight")
 weather = NodePath("../Weather")
 viewpoints = NodePath("../Viewpoints")
-cars = Array[ExtResource("57_profile")]([ExtResource("52_m2"), ExtResource("53_e30"), ExtResource("54_e92"), ExtResource("55_f90"), ExtResource("56_g90"), ExtResource("79_m4csl"), ExtResource("80_sl65"), ExtResource("81_c63")])
+cars = Array[ExtResource("57_profile")]([ExtResource("52_m2"), ExtResource("53_e30"), ExtResource("54_e92"), ExtResource("55_f90"), ExtResource("56_g90"), ExtResource("79_m4csl"), ExtResource("80_sl65"), ExtResource("81_c63"), ExtResource("110_m2g87"), ExtResource("111_e46"), ExtResource("107_gt3"), ExtResource("108_turbos"), ExtResource("109_boxster")])
 
 [node name="MapTiles" type="Node" parent="."]
 process_mode = 3
@@ -674,6 +680,10 @@ camera = NodePath("../Camera")
 script = ExtResource("87_windows")
 car = NodePath("../Car")
 
+[node name="SoftTop" type="Node" parent="." node_paths=PackedStringArray("car")]
+script = ExtResource("112_softtop")
+car = NodePath("../Car")
+
 [node name="Puddles" type="Node3D" parent="." node_paths=PackedStringArray("car", "limits")]
 script = ExtResource("88_puddles")
 car = NodePath("../Car")
@@ -688,7 +698,7 @@ world_gen = SubResource("WorldGen_main")
 [node name="Dyno" type="CanvasLayer" parent="." node_paths=PackedStringArray("car", "debug_tools")]
 script = ExtResource("90_dyno")
 car = NodePath("../Car")
-cars = Array[ExtResource("57_profile")]([ExtResource("52_m2"), ExtResource("53_e30"), ExtResource("54_e92"), ExtResource("55_f90"), ExtResource("56_g90"), ExtResource("79_m4csl"), ExtResource("80_sl65"), ExtResource("81_c63")])
+cars = Array[ExtResource("57_profile")]([ExtResource("52_m2"), ExtResource("53_e30"), ExtResource("54_e92"), ExtResource("55_f90"), ExtResource("56_g90"), ExtResource("79_m4csl"), ExtResource("80_sl65"), ExtResource("81_c63"), ExtResource("110_m2g87"), ExtResource("111_e46"), ExtResource("107_gt3"), ExtResource("108_turbos"), ExtResource("109_boxster")])
 debug_tools = NodePath("../DebugTools")
 
 [node name="Waterfalls" type="Node3D" parent="." node_paths=PackedStringArray("car")]

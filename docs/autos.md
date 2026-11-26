@@ -406,6 +406,62 @@
   Motor bei Autobahnfahrt −12,8 dB, Regen vorher −16,7 dB, Gewitter −11,8 dB (lauter als der Motor). Regen
   deshalb 2 dB leiser (`rain_volume_db` −10): Gewitter jetzt −13,2 dB. Master im Mittel −9 bis −12 dB.
 
+## Neues Auto einbauen (Ablauf, 26.11.)
+
+Auftrag „Neues Auto in Dokumente: name.glb“ heißt:
+1. Prüfen (nur lesen): `Godot --headless --path . -s res://tools/new_car.gd -- --file=$HOME/Documents/name.glb` →
+   Bericht `screenshots/neues_auto_name.md`: Titel, Autor, Lizenz, Link (asset.extras), Download-Version ja/nein (nur
+   reines CC BY), Dreiecke, Teile, Materialien, Skelett, Räder (einzeln / mehrere Ecken in einem Teil), Lichter,
+   Blinker, Kennzeichen-Platz, Verdeck, Profil-Entwurf und CREDITS-Zeile. In Dokumente nur die .glb lesen.
+2. Kopieren (nicht verschieben): `mkdir -p assets/models/name && cp ~/Documents/name.glb assets/models/name/`, dann
+   `--import`, `tools/setup_models.gd`, `--import` (Texturen auf 2048 px, Kompression).
+3. Profil `cars/ID.tres` aus dem Entwurf: Muster für Räder/Bremssättel/Innenraum/Lack/Glas/Leuchten (Godot-Namen:
+   „.“ wird zu „_“), echte Daten recherchieren (Leistung, Drehmoment, Gewicht, Getriebe mit Übersetzungen, Spur,
+   Radstand), Sound (Zylinder, `engine_layout`, `engine_position`, Schärfe, Turbo, Pops), `gauge_style`. In
+   `main.tscn` bei Garage und Prüfstand (`cars = [...]`) eintragen.
+4. Messen: `tools/plate_measure.gd -- --cars=ID` (Kennzeichen; Modell-Kennzeichen ohne passenden Namen in
+   `plate_hide`), `tools/cockpit_measure.gd -- --cars=ID --parts` (ohne `--always-on-top`, sonst hängt es):
+   Schnittbilder für Augen, Lenkrad, Kombiinstrument, Spiegel. Kombiinstrument so weit vor, bis es vor dem des Modells
+   liegt (Cockpit-Foto). Endrohre aus einem Heckfoto (`--carview=180 --carzoom=3.2`) im Verhältnis zum Kennzeichen.
+   Blinker ohne `indicator_points`: CarModel schätzt sie (außen im Leuchtenglas, am Spiegel).
+5. Fotos: Garage, Straße Tag/Nacht (`--time=22`), Cockpit, `--signal=hazard`, `--flames`, Prüfstand mit Aufnahme
+   (`--dyno=ID --record=… --recordbus=Motor`).
+6. Lizenz: `assets/CREDITS.md`, `assets/models/README.md`; NC/ND/SA-Ordner in `tools/build_mac_app.sh` (`NC_FOLDERS`)
+   und im `exclude_filter` der Vorlage „macOS Download“, CC BY zusätzlich in `tools/download/CREDITS.txt`.
+
+## Fünf neue Autos: 911 GT3, 911 Turbo S, 718 Boxster GTS, M2 G87 ADRO, M3 E46 (26.11.)
+
+- Daten (Hersteller/ADAC/auto-data): GT3 (992) 510 PS bei 8400, 470 Nm, 1435 kg, 7-Gang PDK, Drehzahl bis 9000;
+  Turbo S (992) 650 PS, 800 Nm ab 2500, 1640 kg, 8-Gang PDK, Allrad (30 % vorne), Hinterachse 2,79; Boxster GTS
+  (982, 2,5 l Vierzylinder-Boxer Turbo; das Modell heißt „2015“, den 718 GTS gibt es erst ab Ende 2017 → Baujahr
+  2018) 365 PS, 420 Nm, 1375 kg, 6-Gang; M2 G87 460 PS, 550 Nm, 1725 kg, 8-Gang Steptronic; E46 M3 343 PS bei 7900,
+  365 Nm, 1495 kg, 6-Gang, Achse 3,62. Prüfstand: 510 / 650 / 364 / 460 / 343 PS.
+- Skelett-Modelle (Turbo S: Räder sind Knochen): `CarModel._bake_skeletons` bringt das Skelett vor dem Messen in die
+  Ruhelage, zieht BoneAttachments nach und übernimmt verformte Meshes als feste (`bake_mesh_from_current_skeleton_pose`).
+  Vorher war der Turbo S 13 % zu klein (Räder nicht gefunden: die „Pivot“-Knoten werden zu Knochen, deshalb Räder über
+  Teilenamen `polySurface1241_*` … und `*_tire_0`).
+- E46: Reifen, Felgen und Scheiben stecken je in einem Teil für alle vier Räder, CarModel teilt sie nach Ecken. Eigenes
+  Kennzeichen „LEXYC3D“ ist `Material.029` (in `plate_hide`). Der Innenraum ist sehr einfach (ein Teil), deshalb dreht
+  sich das Lenkrad nicht (das Herausschneiden nahm Armaturenbrett mit).
+- Boxster: Stoffverdeck `SM_SoftTop*` (`soft_top_parts`), Taste C (`toggle_roof`, Einstellungen > Steuerung, ohne
+  Controller-Standard), `soft_top.gd`: bis 50 km/h, 2,5 s, klappt um die hintere Unterkante nach hinten, wird flacher
+  und kürzer und verschwindet (`CarModel.set_roof`). Offen: Innenklang nur noch 20 % (Fenster 45 %), Wind +4 dB,
+  Regen/Schnee bis 12–35 cm an die Kamera (`precipitation.gdshader` `near_start/near_end`). Test `--roof`.
+- Kombiinstrument: neue Stile `porsche` (großer Drehzahlmesser in der Mitte, links Tempo, rechts Gang und „PDK“) und
+  `e46` (zwei Rundinstrumente in Rot-Orange, Vorwarnfelder, LCD in der Mitte); M2 G87 `digital`. Schaltgetriebe zeigen
+  nur die Gangzahl.
+- Klang: `engine_layout = "boxer"`: jede zweite Zündung aus der anderen Bank etwas leiser und später (Pulsieren,
+  beim Vierzylinder stärker) und ein metallisches Nachschwingen (3-fach). `engine_position` Mitte/Heck: innen
+  Tiefpass ×1,9, Auspuff ×1,4. Aufnahme Prüfstand (Bus Motor): Helligkeit (Schwerpunkt) M4 CSL 376 Hz, M2 G87 371,
+  E46 520, GT3 550, Turbo S 368 (mehr Bass, Turbo über 4 kHz), Boxster 270; halbe Zündfrequenz gegenüber der
+  Zündfrequenz: GT3 −6,8 dB, Boxster −6,0 dB (Brabbeln), Turbo S −17,6, Reihensechser −13 bis −22. Innen: GT3 448 Hz
+  gegen M4 CSL 269 Hz (Heckmotor klingt im Cockpit näher).
+- Hecklichter: Leuchten-Materialien, die vorne und hinten vorkommen (GT3 `LightA`, M2 `LightB`), gehören auch zu
+  `taillight_materials`, sonst behalten sie hinten das weiße Original. Blinkerpunkte ohne Profil: geschätzt.
+- Doppelte Autos: Eigene Autos mit demselben Sketchfab-Link (asset.extras.source) wie ein Garagen-Auto zeigt die
+  Garage nicht (`CustomCars.source_url`, `Garage._is_built_in`). Die Porsche in „Eigene Autos“ bleiben liegen.
+- Lizenzen: GT3, Turbo S, Boxster CC BY-NC-SA, E46 CC BY-NC (nur Vollversion), M2 G87 CC BY (auch Download).
+
 ## Eigene Autos (GLB-Dateien, 19.11.)
 
 - Ablauf: GLB/glTF-Datei in den Ordner „Eigene Autos“ im Spieldaten-Ordner legen (Pausemenü > „Eigene Autos“ >

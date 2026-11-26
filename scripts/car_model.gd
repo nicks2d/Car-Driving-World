@@ -107,6 +107,13 @@ var _spin_base: Dictionary = {}
 var windshield: Dictionary = {}
 ## Wischer-Teile des Modells (Name „wiper“/„wischer“), bewegt von Wipers
 var wiper_meshes: Array[MeshInstance3D] = []
+## Stoffverdeck (CarProfile.soft_top_parts): Teile, Ruhelage im Modell, Kehrwert der Lage ihres Elternknotens,
+## Drehpunkt hinten unten am Verdeck (SoftTop bewegt es mit set_roof)
+var _soft_top: Array[MeshInstance3D] = []
+var _soft_top_rest: Array[Transform3D] = []
+var _soft_top_parent: Array[Transform3D] = []
+var _soft_top_hinge := Vector3.ZERO
+var _roof_shown: float = -1.0
 var _windshield_points := PackedVector3Array()
 var _paint_fx: ShaderMaterial
 var _contact_shadow: Decal
@@ -447,12 +454,16 @@ func _build(scene: PackedScene) -> void:
 	add_child(_pivot)
 	_model = scene.instantiate() as Node3D
 	_pivot.add_child(_model)
+	_bake_skeletons(_model)
 	var wheels: Array[MeshInstance3D] = []
 	var calipers: Array[MeshInstance3D] = []
 	var body: Array[MeshInstance3D] = []
+	var soft_top: Array[MeshInstance3D] = []
 	for mi in _meshes_under(_model):
 		if _matches(mi, _profile.hidden_parts):
 			mi.queue_free()
+		elif _matches(mi, _profile.soft_top_parts):
+			soft_top.append(mi)
 		elif _matches(mi, _profile.wheel_parts):
 			wheels.append(mi)
 		elif _matches(mi, _profile.caliper_parts):
@@ -515,8 +526,9 @@ func _build(scene: PackedScene) -> void:
 		for pair: Array in _calipers:
 			calipers.append_array(_merge_attached(pair[0]))
 	_measure_lamps(body)
-	for mi in body + wheels + calipers + steering_parts:
+	for mi in body + wheels + calipers + steering_parts + soft_top:
 		_setup_mesh(mi)
+	_init_soft_top(soft_top)
 	_finish_windshield()
 	for mi in body:
 		if is_instance_valid(mi) and (String(mi.name).to_lower().contains("wiper") or String(mi.name).to_lower().contains("wischer")):
@@ -700,6 +712,65 @@ func _meshes_under(node: Node) -> Array[MeshInstance3D]:
 
 
 ## Passt eins der Muster auf den Knoten, einen seiner Eltern oder eins seiner Materialien?
+## Stoffverdeck merken: Ruhelage jedes Teils und Drehpunkt (hinten unten am Verdeck, wo es im Verdeckkasten
+## verschwindet). Gemessen im ruhenden Auto (Modell = Auto-Koordinaten).
+func _init_soft_top(parts: Array[MeshInstance3D]) -> void:
+	_soft_top = parts
+	if parts.is_empty():
+		return
+	var box := _box_of(parts)
+	_soft_top_hinge = Vector3(box.get_center().x, box.position.y + box.size.y * 0.1, box.position.z + box.size.z * 0.08)
+	for mi in parts:
+		_soft_top_rest.append(_to_root(mi))
+		_soft_top_parent.append(_to_root(mi.get_parent() as Node3D).affine_inverse())
+
+
+## Verdeck öffnen (0 = zu, 1 = ganz offen): klappt um den Drehpunkt nach hinten, faltet sich dabei zusammen (wird
+## flacher und kürzer) und verschwindet am Ende im Verdeckkasten
+func set_roof(amount: float) -> void:
+	if _soft_top.is_empty() or absf(amount - _roof_shown) < 0.001:
+		return
+	_roof_shown = amount
+	var t := smoothstep(0.0, 1.0, amount)
+	var fold := Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-150.0) * t) \
+		* Basis.from_scale(Vector3(1.0, 1.0 - 0.8 * t, 1.0 - 0.8 * t)), Vector3.ZERO)
+	var move := Transform3D(Basis.IDENTITY, _soft_top_hinge) * fold * Transform3D(Basis.IDENTITY, -_soft_top_hinge)
+	for i in _soft_top.size():
+		var mi := _soft_top[i]
+		if not is_instance_valid(mi):
+			continue
+		mi.transform = _soft_top_parent[i] * move * _soft_top_rest[i]
+		mi.visible = amount < 0.97
+
+
+## Modelle mit Skelett (manche Sketchfab-Exporte, z. B. 911 Turbo S: die Räder sind Knochen, Teile hängen an
+## BoneAttachment3D oder werden vom Skelett verformt). Vor dem Messen das Skelett in die Ruhelage bringen, die
+## angehängten Teile nachziehen und verformte Meshes als feste Meshes übernehmen: Sonst liegen Räder und Karosserie
+## beim Messen woanders als später im Bild, und das Auto wird falsch skaliert.
+func _bake_skeletons(root: Node) -> void:
+	var skeletons := root.find_children("*", "Skeleton3D", true, false)
+	if skeletons.is_empty():
+		return
+	for skeleton: Skeleton3D in skeletons:
+		skeleton.reset_bone_poses()
+		skeleton.force_update_all_bone_transforms()
+	for attachment: BoneAttachment3D in root.find_children("*", "BoneAttachment3D", true, false):
+		attachment.on_skeleton_update()
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if mi.skin == null or not (mi.get_node_or_null(mi.skeleton) is Skeleton3D):
+			continue
+		var baked := mi.bake_mesh_from_current_skeleton_pose()
+		if baked == null:
+			continue
+		# Materialien bleiben (sie hängen am Mesh oder als Überschreibung am Knoten)
+		for s in mini(baked.get_surface_count(), mi.mesh.get_surface_count()):
+			if baked.surface_get_material(s) == null:
+				baked.surface_set_material(s, mi.mesh.surface_get_material(s))
+		mi.mesh = baked
+		mi.skin = null
+		mi.skeleton = NodePath()
+
+
 func _matches(mi: MeshInstance3D, patterns: PackedStringArray) -> bool:
 	if patterns.is_empty():
 		return false
@@ -1002,6 +1073,10 @@ func _make_materials() -> void:
 	_glass_box = AABB()
 	windshield = {}
 	wiper_meshes.clear()
+	_soft_top.clear()
+	_soft_top_rest.clear()
+	_soft_top_parent.clear()
+	_roof_shown = -1.0
 	_spin_base.clear()
 	_spin_angle = 0.0
 	_windshield_points.clear()
@@ -1471,9 +1546,47 @@ func _lamp_material(albedo: Color, glow_color: Color, indicator_point: Vector3) 
 ## des Scheinwerfer- bzw. Rücklichtglases oder eines eigenen Blinkerglases im Radius. Liegt der gemessene
 ## Punkt knapp daneben (bis 25 cm), rückt der leuchtende Bereich auf die nächste Stelle des Glases.
 ## Spiegel: ein eigenes Blinkerglas in 25 cm Umkreis.
+## Blinkerpunkte, wenn das Profil keine hat: außen im Scheinwerfer- bzw. Rücklichtglas (linke Seite, die äußersten
+## 12 cm), am Außenspiegel (sonst neben dem Scheinwerfer). Leer, wenn das Modell keine Leuchten hat.
+func _estimate_indicator_points() -> PackedVector3Array:
+	var sums: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+	var outer: Array[float] = [0.0, 0.0]
+	var points: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
+	for mi in _meshes_under(self):
+		for s in mi.mesh.get_surface_count():
+			var material := mi.get_surface_override_material(s)
+			var k := 0 if material == _head_glow else (1 if material == _tail_glow else -1)
+			if k < 0:
+				continue
+			var to_root := _to_root(mi)
+			var vertices: PackedVector3Array = mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+			for i in range(0, vertices.size(), 2):
+				var p := to_root * vertices[i]
+				if p.x > 0.0:
+					points[k].append(p)
+					outer[k] = maxf(outer[k], p.x)
+	for k in 2:
+		var count := 0
+		for p in points[k]:
+			if p.x > outer[k] - 0.12:
+				sums[k] += p
+				count += 1
+		if count == 0:
+			return PackedVector3Array()
+		sums[k] /= count
+	var mirror := _profile.mirror_side_position + Vector3(0.04, 0.0, 0.03) if _profile.mirror_side_position != Vector3.ZERO \
+		else sums[0] + Vector3(0.0, 0.0, -0.4)
+	return PackedVector3Array([sums[0], sums[1], mirror])
+
+
 func _measure_indicators() -> void:
 	indicator_covered = [false, false, false]
 	var points := _profile.indicator_points
+	if _car != null and points.size() < 3:
+		points = _estimate_indicator_points()
+		if points.size() >= 3:
+			_head_glow.set_shader_parameter("indicator_point", points[0])
+			_tail_glow.set_shader_parameter("indicator_point", points[1])
 	if _car == null or points.size() < 3:
 		return
 	var radius := _profile.indicator_radius

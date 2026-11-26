@@ -488,13 +488,25 @@ func _keep_available_cars() -> void:
 		cars = available
 
 
+## Ist ein eigenes Auto dasselbe Modell wie ein eingebautes (gleicher Sketchfab-Link)? Dann nicht doppelt zeigen
+func _is_built_in(profile: CarProfile) -> bool:
+	var url := str(profile.get_meta("source_url", ""))
+	if url == "":
+		return false
+	for base in _base_cars:
+		if base.credit.contains(url):
+			return true
+	return false
+
+
 ## Eigene Autos (CustomCars) hinten anhängen, unter der Marke „Eigene Autos“
 func _add_custom_cars() -> void:
 	var list: Array[CarProfile] = []
 	list.append_array(_base_cars)
 	if CustomCars.instance:
 		for profile in CustomCars.instance.profiles:
-			list.append(profile)
+			if not _is_built_in(profile):
+				list.append(profile)
 	cars = list
 
 

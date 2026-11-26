@@ -89,6 +89,8 @@ var assist_throttle: float = -1.0
 var assist_brake: float = 0.0
 ## Fenster offen (0 = zu, 1 = ganz unten; Taste V, OpenWindows)
 var windows_open: float = 0.0
+## Stoffverdeck offen (0–1, SoftTop; nur Cabrios)
+var roof_open: float = 0.0
 ## Lichthupe (F, setzt CarSignals): solange > 0 blendet das Licht auf (Sekunden)
 var flash_time: float = 0.0
 ## Wird gesendet, wenn der Fahrer die Lichthupe betätigt (für spontane Rennen; CarSignals sendet)

@@ -94,7 +94,7 @@ func _process(delta: float) -> void:
 	car.in_tunnel = car_cover > 0.3
 	if _reverb:
 		# Offene Fenster: im Tunnel hallt es stärker (nur dort; früher hallte es mit offenem Fenster überall)
-		_reverb.wet = minf(reverb_wet * car_cover * (1.0 + 0.55 * car.windows_open), 0.8)
+		_reverb.wet = minf(reverb_wet * car_cover * (1.0 + 0.55 * maxf(car.windows_open, car.roof_open)), 0.8)
 	_light_timer -= delta
 	if _light_timer <= 0.0:
 		_light_timer = light_update_interval

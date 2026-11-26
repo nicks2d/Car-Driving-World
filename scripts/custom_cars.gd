@@ -301,6 +301,9 @@ func _make_profile(id: String, file: String, config: ConfigFile) -> CarProfile:
 	p.model_folder = ""
 	p.custom_file = file
 	p.credit = Lang.t("Eigenes Modell: %s") % file.get_file()
+	# Sketchfab-Link aus der Datei: Ist dasselbe Modell schon als Garagen-Auto eingebaut, zeigt die Garage es nicht
+	# doppelt (Garage._add_custom_cars)
+	p.set_meta("source_url", source_url(file))
 	var value := func(key: String, fallback: Variant) -> Variant: return config.get_value("analyse", key, fallback)
 	p.model_rotation_deg = value.call("drehung", 0.0)
 	p.wheel_parts = PackedStringArray(value.call("raeder", PackedStringArray()))
@@ -346,6 +349,27 @@ func _make_profile(id: String, file: String, config: ConfigFile) -> CarProfile:
 		p.model_rotation_deg = fposmod(p.model_rotation_deg + 180.0, 360.0)
 	p.subtitle = "%s · %s" % [Lang.t(CLASS_NAMES[kind]), file.get_file()]
 	return p
+
+
+## Herkunft eines Modells (Sketchfab-GLBs: asset.extras.source), leer wenn unbekannt. Liest nur den JSON-Teil am
+## Anfang der Datei.
+static func source_url(file: String) -> String:
+	var handle := FileAccess.open(file, FileAccess.READ)
+	if handle == null or handle.get_length() < 20:
+		return ""
+	if handle.get_buffer(4).get_string_from_ascii() != "glTF":
+		return ""
+	handle.get_32()
+	handle.get_32()
+	var length := handle.get_32()
+	handle.get_32()
+	if length <= 0 or length > 64 * 1024 * 1024:
+		return ""
+	var parsed: Variant = JSON.parse_string(handle.get_buffer(length).get_string_from_utf8())
+	if not parsed is Dictionary:
+		return ""
+	var extras: Variant = ((parsed as Dictionary).get("asset", {}) as Dictionary).get("extras", {})
+	return str((extras as Dictionary).get("source", "")) if extras is Dictionary else ""
 
 
 ## Kollision: Karosserie unten bis zur Gürtellinie, Kabine darüber (Höhen relativ zum Auto-Ursprung)

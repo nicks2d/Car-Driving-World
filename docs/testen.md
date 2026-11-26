@@ -86,7 +86,8 @@ einzelne Themen (Orte, Koordinaten) stehen in der jeweiligen Themen-Datei unter 
   `--drifttest` (mit `--bench=12 --highway --car=f90 --2wd`) zeigt einen Power-Drift (`drift_1/2`),
   `--2wd` startet im 2WD-Modus, `--carfx=W,S,F` setzt Nässe, Schnee und Eis am Auto fürs Foto.
   `--wiper=P` hält die Scheibenwischer an dieser Stelle des Wischgangs an (0–1, z. B. `--view=cockpit
-  --weather=storm --wiper=0.3`).
+  --weather=storm --wiper=0.3`). `--roof` öffnet das Stoffverdeck (Boxster). Neues Auto prüfen:
+  `tools/new_car.gd -- --file=PFAD.glb` (Bericht in screenshots/).
   `--burnout=S` macht einen Burnout (Gas und Bremse), lässt nach S Sekunden die Bremse los und hält mit
   `--carview` die Kamera danach an (Gummifleck), z. B. `--burnout=5 --carview=120 --carzoom=4.5 --wait=8`.
   `--recordbus=Motor` nimmt mit `--record` nur die Geräusche des Autos auf (Innen/außen: dazu `--view=cockpit`).
