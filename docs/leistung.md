@@ -85,6 +85,11 @@ mindestens 60. Einzelne Kosten (SSR, Glas, Modelle …) stehen auch bei ihrem Th
   11 Verkehrsautos, `BENCH rueckspulen_ms`), Spiegel im Cockpit 1–2 FPS. Kontaktschatten, Lack-Tropfen
   (nur bei Nässe) und Glas-Tropfen (nur bei Nässe) sind einzeln nicht gemessen. Offen: Messung mit kühlem
   Mac am Netzteil (der alte Stand liegt importiert in `~/Godot-Projekte/.endlose-welt-vergleich-0c0e765`).
+- Version 1.2 (27.11.–01.12., Mac warm und gedrosselt, auf Akku, daher nicht gültig): Autobahn, Hoch, `--full`,
+  Verfolger: 911 Turbo S 46,9, M2 G87 40,0, zum Vergleich M4 CSL 35,9 FPS (nur grob: die Wärme streut stärker
+  als der Unterschied zwischen den Autos; teurer als die alten sind die neuen nicht). Heißluftballone und
+  Segelflieger: kein messbarer Unterschied (mit/ohne in derselben Runde). Kühle Messung am Netzteil weiter
+  offen (01.12.: Akku 17 %, nicht am Strom, Mac nach einer Stunde Welt-Prüfer warm).
 
 ## Ruckler suchen und Shader vorbereiten (17.11.)
 
