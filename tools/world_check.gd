@@ -13,6 +13,7 @@ extends SceneTree
 ## - Bäume, Büsche, Felsen und Häuser auf Straßen oder schwebend
 ## - Straßen im Wasser (ohne Brücke)
 ## - kaputte Kreuzungen: Lücke oder Höhensprung zwischen Kreuzungsfläche und Straße
+## - Stufen in der Autobahn: Ende eines Abschnitts und Anfang des nächsten nicht auf gleicher Höhe
 ## Ausgabe: Anzahl Stellen je Fehlerart (Stellen = 40-m-Felder), Beispiele mit Foto-Befehl,
 ## die ganze Liste in screenshots/world_check.txt.
 ##
@@ -219,6 +220,34 @@ func _check_tile(tile: Rect2) -> void:
 					var g1 := (seg.points[i + 1].y - seg.points[i].y) / 4.0
 					print("  %4d  y %8.2f  Steigung %+.3f  Knick %+.3f  Gelände %8.2f  Brücke %d Tunnel %d" % [i, seg.points[i].y,
 						g1, g1 - g0, seg.ground[i], seg.bridge[i], seg.tunnel[i]])
+	# --crossing=X,Z: alle Abschnitte bis 40 m um diese Stelle mit Höhe, Gelände, Tunnel und Höhengrenzen
+	# (Fehlersuche bei Kreuzungen und Portalen)
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--crossing="):
+			var v := arg.trim_prefix("--crossing=").split(",")
+			var q := Vector2(float(v[0]), float(v[1]))
+			if not tile.has_point(q):
+				continue
+			for k in segments.size():
+				var seg := segments[k]
+				var best_i := -1
+				var best_d := 40.0
+				for i in seg.points.size():
+					var d := Vector2(seg.points[i].x, seg.points[i].z).distance_to(q)
+					if d < best_d:
+						best_d = d
+						best_i = i
+				if best_i < 0:
+					continue
+				var bounds: PackedFloat32Array = seg.get("_bound_low")
+				var highs: PackedFloat32Array = seg.get("_bound_high")
+				print("KREUZUNG %s Punkt %d von %d (%.1f m entfernt), flach %d/%d, frei %s, Tunnel %s, Start %.1f Ende %.1f" % [
+					keys[k], best_i, seg.points.size(), best_d, seg.flat_points, seg.flat_end, seg.free_end, seg.tunnel_ranges,
+					seg.points[0].y, seg.points[-1].y])
+				for i in range(maxi(best_i - 6, 0), mini(best_i + 7, seg.points.size())):
+					print("  %4d  y %8.2f  Gelände %8.2f  Tunnel %d Brücke %d  Grenzen %s / %s" % [i, seg.points[i].y, seg.ground[i],
+						seg.tunnel[i], seg.bridge[i], "%.1f" % bounds[i] if not bounds.is_empty() else "-",
+						"%.1f" % highs[i] if not highs.is_empty() else "-"])
 	var junctions := _junctions_in(area)
 	var index := _point_index(segments)
 	times.append(Time.get_ticks_msec())
@@ -227,6 +256,7 @@ func _check_tile(tile: Rect2) -> void:
 	_check_water(tile, segments)
 	_measure_vertical(segments, keys)
 	_check_junctions(tile, junctions)
+	_check_highway_steps(tile, segments, keys)
 	times.append(Time.get_ticks_msec())
 	var jobs := _terrain_jobs(tile, segments)
 	times.append(Time.get_ticks_msec())
@@ -578,6 +608,27 @@ func _check_water(tile: Rect2, segments: Array[RoadSegment]) -> void:
 			var water := world_gen.water_level_at(p.x, p.z, lakes)
 			if water > WorldGen.NO_WATER and water > p.y - 0.2:
 				_bad("Straße im Wasser", p, "%s (%s): Wasser %.1f, Fahrbahn %.1f" % [_kind(seg.key), seg.key, water, p.y])
+
+
+# ---------------------------------------------------------------------------
+# Autobahn: treffen sich zwei Abschnitte am Stützpunkt auf gleicher Höhe?
+# ---------------------------------------------------------------------------
+
+func _check_highway_steps(tile: Rect2, segments: Array[RoadSegment], keys: Array[Vector3i]) -> void:
+	for a in segments.size():
+		if not RoadNetwork.is_highway_key(keys[a]):
+			continue
+		var next := Vector3i(keys[a].x + 1, keys[a].y, keys[a].z)
+		var b := keys.find(next)
+		if b < 0:
+			continue
+		var end := segments[a].points[segments[a].points.size() - 1]
+		var start := segments[b].points[0]
+		if not tile.has_point(Vector2(end.x, end.z)):
+			continue
+		if absf(end.y - start.y) > 0.05 or Vector2(end.x - start.x, end.z - start.z).length() > 0.5:
+			_bad("Autobahn: Stufe am Stützpunkt", end, "zwischen %s (Ende %.2f) und %s (Anfang %.2f)" % [
+				keys[a], end.y, next, start.y])
 
 
 # ---------------------------------------------------------------------------

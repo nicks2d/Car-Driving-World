@@ -36,7 +36,8 @@ einzelne Themen (Orte, Koordinaten) stehen in der jeweiligen Themen-Datei unter 
   nächsten Autobahn-Abschnitt weiterläuft), Loch im Gelände (Dreieck mit NaN-Ecke; Strahl nach
   unten: nichts = „Fall unter die Map“, mehr als 3 m tiefer = „Fall in die Röhre“), Baum/Busch/Fels
   auf Straße oder schwebend (Fuß > 0,15 m über dem Gelände), Haus auf Straße oder schwebend (Ecke
-  > 0,6 m über dem Gelände), Straße im Wasser, Kreuzung mit Lücke oder Höhensprung (> 0,25 m) am Arm.
+  > 0,6 m über dem Gelände), Straße im Wasser, Kreuzung mit Lücke oder Höhensprung (> 0,25 m) am Arm,
+  Autobahn-Stufe am Stützpunkt (Ende eines Abschnitts und Anfang des nächsten > 5 cm auseinander, seit 1.2).
 - Ausgabe: Anzahl je Fehlerart, je 4 Beispiele mit Foto-Befehl (`--pos --cam --lookat`), alle
   Stellen in `screenshots/world_check.txt`.
 
@@ -46,7 +47,9 @@ einzelne Themen (Orte, Koordinaten) stehen in der jeweiligen Themen-Datei unter 
   hinter dem Portal zwischen den Wänden). Häuser „schweben“ erst ab 1,4 m Luft (so tief reicht der
   Sockel). Über das Ende eines Abschnitts hinaus zählt nur 0,5 m Überstand.
 - Fehlersuche im Prüfer: `--info=X,Y,Z` (Angaben zu einem Abschnitt, Deckel-Flächen),
-  `--probe=X,Z,KX,KY,KZ` (Abstand zu den Leitplanken-Sperrzonen eines Abschnitts); wartet ein Feld
+  `--probe=X,Z,KX,KY,KZ` (Abstand zu den Leitplanken-Sperrzonen eines Abschnitts), `--crossing=X,Z` (alle
+  Abschnitte bis 40 m um die Stelle mit Höhe, Gelände, Tunnel und Höhengrenzen; mit `--size=4 --center=X,Z`
+  nur ein Feld); wartet ein Feld
   länger als 40 s auf Straßen, nennt er die unfertigen und laufenden Abschnitte.
 - Kennzeichen: `--car=ID --carview=0|180 --carzoom=4.2` (Nahaufnahme vorne/hinten),
   `--trafficview=s3|accord|id_buzz|aztek|lc500,0|180` (ein Verkehrsauto), `--noplate` (ohne

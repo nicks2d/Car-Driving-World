@@ -31,8 +31,20 @@
   erfundene Namen (`place_name`), Ausfahrt-Nummern zählen pro Linie hoch.
 - Kreuzungen: Nord–Süd wartet auf West–Ost, Landstraßen/Zubringer/Rampen auf alle Autobahnen.
   Wer später kommt, führt ≥ 7,5 m darüber (immer als Brücke) oder 7 m unter einer hohen Brücke
-  durch; liegt die andere im Tunnel, 9 m Abstand (gilt auch beim Begradigen des Tunnels).
-  Die Überlappungsprüfung übergeht Paare mit ≥ 6 m Höhenunterschied.
+  durch; liegt die andere im Tunnel, 10,5 m Abstand (bis 1.1: 9 m; gilt auch beim Begradigen des
+  Tunnels), über einem Portal 14,5 m. Die Überlappungsprüfung übergeht Paare mit ≥ 6 m Höhenunterschied.
+- Drüber oder drunter (seit 1.2): Die Straße nimmt die Richtung, die von ihren flachen Enden aus mit
+  der erlaubten Steigung erreichbar ist. Vorher hob bzw. senkte eine Kreuzung kurz vor dem Ende das flache
+  Ende einfach mit: an Orten ein Höhensprung zur Kreuzungsfläche, auf der Autobahn eine Stufe zum nächsten
+  Abschnitt (Welt 1337: 2,9 m bei (−5932, 0), der Welt-Prüfer prüft das jetzt: „Autobahn: Stufe am
+  Stützpunkt“).
+- Stützpunkte an Kreuzungen (seit 1.2, `RoadNetwork._crossing_control_height`): Kreuzt eine West-Ost-
+  Autobahn bis 500 m neben einem Stützpunkt der Nord-Süd-Autobahn und reicht die Steigung (4 % nach dem
+  flachen Stück von 100 m) nicht für den Abstand, liegt der Stützpunkt um das Fehlende (+ 1 m Reserve) höher
+  oder tiefer, die kleinere Änderung. Beide Abschnitte am Stützpunkt fragen dieselbe Funktion (gemerkt in
+  `_control_heights`), also keine Stufe. Anschlussstellen und Raststätten liegen dort nie (900 m Abstand).
+  Beispiel Welt 1337 (−5932, 0): Stützpunkt 146,8 → 150,7 m, die Nord-Süd-Autobahn führt jetzt über die
+  Brücke der West-Ost-Autobahn statt mit 3,6 m lichter Höhe darunter durch.
 - Schilder: blaue Schilderbrücken 2000 m und 500 m vor der Ausfahrt (Nummer, Ort, Entfernung),
   Ausfahrt-Schild am Rampenbeginn. Label3D zeigt Text nach +Z: mit
   `Basis.looking_at(Fahrtrichtung)` ist er für den Verkehr lesbar.

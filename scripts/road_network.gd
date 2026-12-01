@@ -110,6 +110,11 @@ const FORGET_DISTANCE: float = 5300.0
 ## einstreifige Rampe an einer echten Autobahn). Links liegt immer die Autobahn (die Punkte einer
 ## Rampe laufen in Fahrtrichtung).
 const HIGHWAY_WIDTH: float = 25.5
+## Autobahn: höchste Steigung, flaches Stück an jedem Stützpunkt (Punkte à 4 m)
+const HIGHWAY_GRADE: float = 0.04
+const HIGHWAY_FLAT: int = 25
+## So weit vom Stützpunkt einer Nord-Süd-Autobahn zählt eine kreuzende West-Ost-Autobahn für seine Höhe
+const CONTROL_CROSSING_REACH: float = 500.0
 const RAMP_WIDTH: float = 6.5
 const RAMP_EDGE_LEFT: float = 0.75
 const RAMP_EDGE_RIGHT: float = 1.25
@@ -143,6 +148,8 @@ var world_gen: WorldGen
 var target: Node3D
 ## Wo die Autobahnen verlaufen
 var highways: HighwayLayout
+## Stützpunkt-Höhen der Nord-Süd-Autobahn an Kreuzungen (_crossing_control_height): Vector2i(Linie, k) -> float
+var _control_heights: Dictionary = {}
 var _nodes: Dictionary = {}  # Vector2i -> Vector3 (Ort) oder null (kein Ort in der Zelle)
 var _entries: Dictionary = {}  # Vector3i (Zelle x, Zelle z, Richtung) -> Entry
 ## Abschnitte der zuletzt mit route_from geplanten Route (der Autopilot merkt sie sich)
@@ -1445,17 +1452,24 @@ func _make_highway_segment(key: Vector3i) -> RoadSegment:
 	segment.kind = RoadSegment.Kind.HIGHWAY
 	segment.start = highways.control_point(axis, key.y, key.x)
 	segment.end = highways.control_point(axis, key.y, key.x + 1)
+	if axis == 1:
+		var start_height: Variant = _crossing_control_height(key.y, key.x)
+		var end_height: Variant = _crossing_control_height(key.y, key.x + 1)
+		if start_height == null or end_height == null:
+			return null
+		segment.start.y = start_height
+		segment.end.y = end_height
 	segment.start_direction = highways.direction_at(axis, key.y, key.x)
 	segment.end_direction = -highways.direction_at(axis, key.y, key.x + 1)
 	segment.road_width = HIGHWAY_WIDTH
 	segment.shoulder_width = shoulder_width
-	segment.max_grade = 0.04
+	segment.max_grade = HIGHWAY_GRADE
 	segment.grid_step = 40.0
 	segment.curve_radius = 1500.0
 	segment.min_curve_radius = 900.0
 	segment.max_bank = 0.025
 	segment.lead = 150.0
-	segment.flat_points = 25
+	segment.flat_points = HIGHWAY_FLAT
 	segment.max_fill = 120.0
 	segment.profile_window = 25
 	segment.vertical_window = 40
@@ -1505,6 +1519,64 @@ func _make_highway_segment(key: Vector3i) -> RoadSegment:
 	var climb := absf(segment.end.y - segment.start.y)
 	segment.max_grade = maxf(segment.max_grade, climb / maxf(length - flat - 150.0, 200.0))
 	return segment
+
+
+## Höhe eines Stützpunkts der Nord-Süd-Autobahn (Achse 1). Kreuzt kurz daneben eine West-Ost-Autobahn,
+## reicht die Steigung (4 %) vom flachen Stück am Stützpunkt bis zur Kreuzung oft nicht für den Abstand
+## (7,5 m über einer offenen Fahrbahn, 7 m unter einer Brücke, 10,5 m an einer Röhre, 14,5 m über einem
+## Portal). Dann liegt der Stützpunkt so viel höher bzw. tiefer, wie fehlt (die kleinere Änderung). Beide
+## Abschnitte an diesem Stützpunkt fragen hier und sehen denselben Wert, sonst gäbe es eine Stufe.
+## Anschlussstellen und Raststätten liegen nie so nah an einer Kreuzung (HighwayLayout.CROSSING_FREE).
+## null, solange eine West-Ost-Autobahn in der Nähe noch fehlt (sie wird angefordert).
+func _crossing_control_height(line: int, k: int) -> Variant:
+	var id := Vector2i(line, k)
+	if _control_heights.has(id):
+		return _control_heights[id]
+	var point := highways.control_point(1, line, k)
+	var p := Vector2(point.x, point.z)
+	var area := Rect2(p - Vector2.ONE * CONTROL_CROSSING_REACH, Vector2.ONE * CONTROL_CROSSING_REACH * 2.0)
+	var crossings := _built_crossings(area, 0)
+	if crossings.size() == 1 and crossings[0] == null:
+		return null
+	var height := point.y
+	var flat := HIGHWAY_FLAT * RoadSegment.POINT_SPACING
+	# Die beiden Abschnitte am Stützpunkt: der davor endet dort, der danach beginnt dort
+	for side: int in [-1, 0]:
+		var path := highways.centerline(1, line, k + side).duplicate()
+		if side == -1:
+			path.reverse()
+		var along := 0.0
+		for i in path.size() - 1:
+			if along > CONTROL_CROSSING_REACH:
+				break
+			for other: RoadSegment in crossings:
+				for j in other.points.size() - 1:
+					var a := Vector2(other.points[j].x, other.points[j].z)
+					var b := Vector2(other.points[j + 1].x, other.points[j + 1].z)
+					var hit: Variant = Geometry2D.segment_intersects_segment(path[i], path[i + 1], a, b)
+					if hit == null:
+						continue
+					var d := along + path[i].distance_to(hit as Vector2)
+					var t := (hit as Vector2).distance_to(a) / maxf(a.distance_to(b), 0.001)
+					var h_other := lerpf(other.points[j].y, other.points[j + 1].y, t)
+					var in_tunnel := other.tunnel[j] == 1
+					var elevated := other.points[j].y - other.ground[j] > 9.0
+					var clear_over := RoadSegment.TUNNEL_CROSS_CLEARANCE if in_tunnel else 7.5
+					for r: Vector2i in other.tunnel_ranges:
+						for portal: int in [r.x, r.y]:
+							if portal > 0 and portal < other.points.size() - 1 and absi(portal - j) <= 8:
+								clear_over = RoadSegment.TUBE_APEX + RoadSegment.HEADWALL_TOP + RoadSegment.DECK_THICKNESS + 1.0
+					var clear_under := RoadSegment.TUNNEL_CROSS_CLEARANCE if in_tunnel else 7.0
+					# 1 m Reserve (Ausrunden, Querneigung)
+					var reach := maxf(d - flat, 0.0) * HIGHWAY_GRADE
+					var raise := h_other + clear_over + 1.0 - reach - height
+					var lower := height - (h_other - clear_under - 1.0 + reach) if in_tunnel or elevated else INF
+					if raise <= 0.0 or lower <= 0.0:
+						continue
+					height += raise if raise <= lower else -lower
+			along += path[i].distance_to(path[i + 1])
+	_control_heights[id] = height
+	return height
 
 
 ## Zusatzfahrstreifen an einem Stützpunkt, für RoadSegment.aux_lanes: [Punkt, an dem die Rampe
@@ -1568,6 +1640,7 @@ func _make_interchange_segment(key: Vector3i) -> RoadSegment:
 		segment.fixed_path = connector_path
 		segment.height_constraints = [[x, HIGHWAY_WIDTH * 0.5 + 4.0, point.y + 7.5]]
 		segment.flat_points = RoadSegment.JUNCTION_FLAT
+		segment.free_end = true
 		return segment
 	# Rampen: 1 = Ausfahrt links, 2 = Einfahrt links, 3 = Ausfahrt rechts, 4 = Einfahrt rechts
 	# (links/rechts von der Autobahn aus gesehen; rechts fährt man in Richtung d)

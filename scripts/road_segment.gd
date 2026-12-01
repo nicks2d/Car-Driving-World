@@ -44,6 +44,8 @@ var lead: float = LEAD
 var lead_end: float = -1.0
 var flat_points: int = JUNCTION_FLAT
 var flat_end: int = -1
+## Das Ende hängt an nichts (Zubringer hinter der Autobahn): Eine Kreuzung kurz davor darf es anheben
+var free_end: bool = false
 ## Höchste erlaubte Höhe über dem Gelände (Brücke)
 var max_fill: float = MAX_FILL
 ## Das Höhenprofil wird über ±profile_window Punkte geglättet
@@ -193,6 +195,9 @@ const BRIDGE_HEIGHT: float = 7.0
 const TUNNEL_DEPTH: float = 25.0
 ## An den Portalen liegt die Fahrbahn mindestens so tief unter dem Gelände (Platz für Röhre und Portal)
 const PORTAL_DEPTH: float = 12.0
+## So weit kreuzen Straßen über oder unter einer Röhre vorbei: Scheitel 7,6 m + Deckel 0,9 m, darüber
+## noch 2 m für Fahrbahn und Querneigung (mit 9 m lag der Deckel nur 0,5 m unter der Fahrbahn)
+const TUNNEL_CROSS_CLEARANCE: float = 10.5
 ## Röhre: Höhe der senkrechten Wand und des Scheitels über der Fahrbahn, Abstand Wand–Bankett
 const TUBE_WALL: float = 4.6
 const TUBE_APEX: float = 7.6
@@ -1028,6 +1033,13 @@ func _make_profile(allow_tunnels: bool) -> bool:
 	var max_step := max_grade * POINT_SPACING
 	# Kreuzende Straßen: Mindest- bzw. Höchsthöhen, mit Rampen davor und dahinter
 	_apply_crossings(smooth, max_step)
+	# Die flachen Enden bleiben auf Ortshöhe, auch wenn eine Kreuzung kurz davor sie anheben will
+	# (sonst Höhensprung zur Kreuzungsfläche). Die Steigung davor gleicht das unten aus.
+	for i in n:
+		if i < flat_points:
+			smooth[i] = start.y
+		elif i >= n - flat_b and not free_end:
+			smooth[i] = end.y
 	# Steigung begrenzen: vorwärts und rückwärts durchgehen
 	for i in range(flat_points, n - flat_b):
 		if fixed[i] == 0:
@@ -1285,13 +1297,14 @@ func _apply_crossings(smooth: PackedFloat32Array, max_step: float) -> void:
 	var high := PackedFloat32Array()
 	high.resize(n)
 	high.fill(INF)
+	var flat_b := flat_end if flat_end >= 0 else flat_points
 	for other: RoadSegment in crossings:
 		var other_half := other.road_width * 0.5 + other.shoulder_width + 3.0
 		for hit: Dictionary in _crossing_points(other):
 			var j: int = hit["other_index"]
 			var h_other: float = hit["height"]
 			var under := other.points[j].y - other.ground[j] > 9.0
-			# Die andere Straße liegt dort im Tunnel: 9 m darüber oder darunter vorbei, je
+			# Die andere Straße liegt dort im Tunnel: TUNNEL_CROSS_CLEARANCE darüber oder darunter vorbei, je
 			# nachdem, wo diese Straße ohnehin eher liegt (keine Brücke nötig)
 			var in_tunnel := other.tunnel[j] == 1
 			if in_tunnel:
@@ -1303,17 +1316,58 @@ func _apply_crossings(smooth: PackedFloat32Array, max_step: float) -> void:
 				var water := world_gen.water_level_at(where.x, where.y, lakes)
 				if water > WorldGen.NO_WATER and h_other - 7.0 < water + 4.5:
 					under = false
+			# Was ist von den flachen Enden aus mit der erlaubten Steigung überhaupt erreichbar? Geht nur
+			# die andere Richtung, dann die (sonst hob bzw. senkte die Kreuzung früher das flache Ende an:
+			# Höhensprung zur Kreuzung, auf der Autobahn eine Stufe zum nächsten Abschnitt)
+			var can_under := under or in_tunnel
+			var index: int = hit["index"]
+			var from_start := maxf(index - (flat_points - 1), 0) * max_step
+			var from_end := maxf(n - flat_b - index, 0) * max_step
+			var reach_high := start.y + from_start
+			var reach_low := start.y - from_start
+			if not free_end:
+				reach_high = minf(reach_high, end.y + from_end)
+				reach_low = maxf(reach_low, end.y - from_end)
+			var over_ok := h_other + (TUNNEL_CROSS_CLEARANCE if in_tunnel else 7.5) <= reach_high
+			var under_ok := can_under and h_other - (TUNNEL_CROSS_CLEARANCE if in_tunnel else 7.0) >= reach_low
+			if under and not under_ok and over_ok:
+				under = false
+			elif not under and not over_ok and under_ok:
+				under = true
 			no_pillars.append(Vector3(where.x, where.y, other_half + 2.0))
-			# Alle Punkte, die über der anderen Straße liegen
-			for k in range(maxi(hit["index"] - 30, 0), mini(hit["index"] + 31, n)):
-				if other.distance_to_centerline(Vector2(points[k].x, points[k].z), j) > other_half:
-					continue
-				if under:
-					high[k] = minf(high[k], h_other - (9.0 if in_tunnel else 7.0))
-				else:
-					low[k] = maxf(low[k], h_other + (9.0 if in_tunnel else 7.5))
-					if not in_tunnel:
-						_over_crossing[k] = 1
+			# Über einer Röhre zählt ihr Deckel (TunnelShell, REACH neben der Wand) und die Breite dieser
+			# Fahrbahn: Bei schrägen Kreuzungen ragte er sonst neben der Mitte in sie hinein
+			var zone := other_half
+			if in_tunnel:
+				zone = maxf(zone, other.tube_half_width() + TunnelShell.REACH + road_width * 0.5 + shoulder_width + 0.5)
+			# Alle Punkte, die über bzw. unter der anderen Straße liegen: von der Kreuzung aus nach beiden
+			# Seiten (mindestens 30 Punkte, weiter, solange sie noch in der Zone liegen), dabei mitlaufend
+			# die nächste Stelle der anderen Straße
+			var start: int = hit["index"]
+			# Über/unter einer Röhre: die höchste bzw. tiefste Stelle der anderen Straße unter der ganzen
+			# Breite dieser Fahrbahn (sie steigt dort vielleicht an)
+			var reach := ceili((road_width * 0.5 + shoulder_width) / POINT_SPACING) + 1
+			for direction: int in [1, -1]:
+				var near := j
+				var k := start if direction == 1 else start - 1
+				while k >= 0 and k < n and absi(k - start) <= 150:
+					var found := other.nearest_on_centerline(Vector2(points[k].x, points[k].z), near)
+					near = int(found.y)
+					if found.x <= zone:
+						var h_ref := h_other
+						if in_tunnel:
+							for jj in range(maxi(near - reach, 0), mini(near + reach + 1, other.points.size())):
+								h_ref = minf(h_ref, other.points[jj].y) if under else maxf(h_ref, other.points[jj].y)
+						if under:
+							high[k] = minf(high[k], h_ref - (TUNNEL_CROSS_CLEARANCE if in_tunnel else 7.0))
+						else:
+							low[k] = maxf(low[k], h_ref + (TUNNEL_CROSS_CLEARANCE if in_tunnel else 7.5))
+							if not in_tunnel:
+								_over_crossing[k] = 1
+					elif absi(k - start) > 30:
+						break
+					k += direction
+	_apply_portals(low, high, smooth)
 	for constraint: Array in height_constraints:
 		var where: Vector2 = constraint[0]
 		var radius: float = constraint[1]
@@ -1333,6 +1387,44 @@ func _apply_crossings(smooth: PackedFloat32Array, max_step: float) -> void:
 		smooth[k] = minf(maxf(smooth[k], low[k]), high[k])
 	_bound_low = low
 	_bound_high = high
+
+
+## Portale der kreuzenden Straßen: Die Stirnwand ragt TUBE_APEX + HEADWALL_TOP (12 m) über deren
+## Fahrbahn und steht HEADWALL_SIDE breiter als die Röhre. Kreuzt diese Straße nah am Portal (im
+## Einschnitt davor oder knapp dahinter über dem Berg), reichen 7,5 bzw. 10,5 m nicht: Dann führt sie
+## als Brücke über die Stirnwand hinweg (oder, liegt sie ohnehin tief im Berg, darunter durch).
+func _apply_portals(low: PackedFloat32Array, high: PackedFloat32Array, smooth: PackedFloat32Array) -> void:
+	var n := points.size()
+	var my_half := road_width * 0.5 + shoulder_width + 1.5
+	for other: RoadSegment in crossings:
+		var wall_half := other.tube_half_width() + HEADWALL_SIDE
+		var last := other.points.size() - 1
+		for r: Vector2i in other.tunnel_ranges:
+			for p: int in [r.x, r.y]:
+				# Am Abschnittsende läuft die Röhre im nächsten Abschnitt weiter: dort kein Portal
+				if p == 0 or p == last:
+					continue
+				var center := Vector2(other.points[p].x, other.points[p].z)
+				var ahead := other.points[mini(p + 1, last)] - other.points[maxi(p - 1, 0)]
+				var along := Vector2(ahead.x, ahead.z).normalized()
+				var side := Vector2(-along.y, along.x)
+				var portal_y := other.points[p].y
+				var touched := false
+				for k in n:
+					var rel := Vector2(points[k].x, points[k].z) - center
+					# Abstand zur Grundfläche der Stirnwand (± 1,5 m tief, wall_half breit)
+					var outside := Vector2(maxf(absf(rel.dot(along)) - 1.5, 0.0), maxf(absf(rel.dot(side)) - wall_half, 0.0))
+					if outside.length() > my_half:
+						continue
+					touched = true
+					if smooth[k] < portal_y - TUNNEL_CROSS_CLEARANCE:
+						high[k] = minf(high[k], portal_y - TUNNEL_CROSS_CLEARANCE)
+					else:
+						low[k] = maxf(low[k], portal_y + TUBE_APEX + HEADWALL_TOP + DECK_THICKNESS + 1.0)
+						_over_crossing[k] = 1
+				# Keine Pfeiler vor dem Portal auf der Fahrbahn der anderen Straße
+				if touched:
+					no_pillars.append(Vector3(center.x, center.y, other.road_width * 0.5 + other.shoulder_width + 6.0))
 
 
 ## Wo schneidet diese Mittellinie die einer anderen Straße? Liste aus
@@ -1365,6 +1457,23 @@ func _crossing_points(other: RoadSegment) -> Array:
 					result.append({"index": i, "other_index": j,
 						"height": lerpf(other.points[j].y, other.points[j + 1].y, t), "position": hit})
 	return result
+
+
+## Abstand eines Punkts (x/z) zur Mittellinie und der Punkt, an dem sie am nächsten ist (gesucht rund um
+## den Punkt near): Vector2(Abstand, Punkt)
+func nearest_on_centerline(p: Vector2, near: int) -> Vector2:
+	var best := INF
+	var best_j := near
+	for j in range(maxi(near - 12, 0), mini(near + 12, points.size() - 1)):
+		var a := Vector2(points[j].x, points[j].z)
+		var b := Vector2(points[j + 1].x, points[j + 1].z)
+		var ab := b - a
+		var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+		var d := p.distance_to(a + ab * t)
+		if d < best:
+			best = d
+			best_j = j
+	return Vector2(best, best_j)
 
 
 ## Abstand eines Punkts (x/z) zur Mittellinie, gesucht rund um den Punkt near
@@ -2007,7 +2116,7 @@ func _build_portal(p: int, outward: Vector3, left: Vector3) -> void:
 		at.call(Vector2(-rect_w, rect_h), -1.5), at.call(Vector2(rect_w, rect_h), -1.5), Vector3.UP, PORTAL_COLOR)
 	# Kollision: die Stirnwand links, rechts und über der Öffnung und ihre Seiten bis zur Höhe des
 	# Tunnel-Deckels (so fährt niemand in den Hang und rutscht niemand neben der Röhre hinunter).
-	# Darüber nicht: Straßen kreuzen 9 m über einer Röhre, auch nah am Portal.
+	# Darüber nicht: Straßen kreuzen TUNNEL_CROSS_CLEARANCE über einer Röhre, auch nah am Portal.
 	var top_h := TUBE_APEX + TunnelShell.COVER
 	var collision := func(q0: Vector2, q1: Vector2, q2: Vector2, q3: Vector2, d0: float, d1: float) -> void:
 		var c0: Vector3 = at.call(q0, d0) + origin

@@ -116,7 +116,7 @@
 - Deckel (`tunnel_shell.gd`, `TunnelShell`): Betonplatte über der ganzen Röhre mit Kollision,
   Oberkante 0,9 m über dem Scheitel (`COVER`, knapp unter der Loch-Grenze Scheitel + 1 m, die groben
   Detailstufen heben ihr Gelände dorthin), seitlich 3,5 m über die Wand hinaus (`REACH`), Seitenwände
-  bis 4 m unter die Fahrbahn. Überall gleich hoch: Straßen kreuzen 9 m über einer Röhre, ein höherer
+  bis 4 m unter die Fahrbahn. Überall gleich hoch: Straßen kreuzen 9 m (seit 1.2: 10,5 m) über einer Röhre, ein höherer
   Portalkopf (erster Versuch: Stirnwandhöhe 12,1 m) ragte durch sie hindurch. Meist liegt der
   Deckel unsichtbar im Berg; durch Löcher sieht man ihn statt der Röhre.
 - Stirnwand: Kollision links, rechts und über der Öffnung bis Deckelhöhe, ihre Seiten 1,5 m in den
@@ -143,3 +143,34 @@
   Tunnelkreuzungen, siehe oben, und ein Portal an einer Landstraße), 1 Höhensprung an einer Kreuzung
   (0,3 m bei (−11.510, −4070)), 1 Zubringer durch eine Kreuzung (−16.307, −1385), 1 Landstraße 0,3 m
   unter Wasser (5231, −512).
+
+## Kreuzungen an Röhren und Portalen in anderen Welten (1.2, 01.12.)
+
+Aufgefallen beim Welt-Prüfer mit anderen Seeds (Teil 5, „Neue Welt“); alles in `RoadSegment._apply_crossings`.
+
+- **Brücke über ein Portal:** Kreuzte eine Straße eine andere direkt am Portal, ragte deren Stirnwand
+  (12,1 m hoch, 9 m breiter als die Röhre) durch die Brücke (7,5 m über offener Straße, 9 m über der Röhre).
+  Neu `_apply_portals`: Liegt ein Punkt dieser Straße samt Fahrbahnbreite über der Grundfläche einer
+  fremden Stirnwand (± 1,5 m tief), muss er über die Wand (Scheitel + Wand + Brückendeck + 1 m = 14,5 m über
+  der Fahrbahn am Portal, als Brücke) oder, liegt er ohnehin tief im Berg, 10,5 m darunter. Keine Pfeiler
+  vor dem Portal. Beispiel Seed 0 bei (−4901, −4104).
+- **Abstand über/unter einer Röhre 10,5 m statt 9 m** (`TUNNEL_CROSS_CLEARANCE`): Der Deckel (Scheitel 7,6 m +
+  0,9 m) lag bei 9 m nur 0,5 m unter der kreuzenden Fahrbahn, bei Querneigung fast darin. Beispiel Seed 1
+  bei (1355, 4942): zwei Autobahn-Tunnel im Berg, genau 9,2 m übereinander.
+- **Schräge Kreuzungen über einer Röhre:** Die Mindesthöhe galt nur bis 17 m neben der Mitte der anderen
+  Straße (Fahrbahn + 3 m) und nur 30 Punkte vor und nach der Kreuzung. Der Deckel reicht aber 18,2 m weit,
+  und bei flachem Winkel liegt die Straße lange daneben. Jetzt: Zone = Röhre + Deckel + halbe eigene
+  Fahrbahn, und von der Kreuzung aus weiter, solange die Punkte noch in der Zone liegen (bis 150 Punkte),
+  mit mitlaufender nächster Stelle der anderen Straße (`nearest_on_centerline`). Beispiel Seed 4242 bei
+  (−2976, 392): Landstraße im Tunnel schräg über dem Autobahntunnel, 8,5 m darüber, Deckel in der Fahrbahn.
+- **Flache Enden bleiben auf Ortshöhe:** Eine Kreuzung kurz vor dem Ende hob das flache Ende mit an
+  (Höhensprung zur Kreuzungsfläche, Seed 1 bei (3196, −323): 0,37 m; auf der Autobahn eine Stufe zum
+  nächsten Abschnitt). Jetzt werden die flachen Enden danach wieder auf Ortshöhe gesetzt; die Steigung davor
+  gleicht es aus. Ausnahme `free_end`: Der Zubringer endet hinter der Autobahn frei, dort darf eine weitere
+  Autobahn das Ende anheben (sonst lag er 2,4 m über ihr).
+- Drüber oder drunter nach Erreichbarkeit, Stützpunkte an Autobahn-Kreuzungen: siehe `docs/autobahn.md`
+  („Anschlussstellen, Kreuzungen, Schilder“). Damit ist auch der bekannte Fall unten (zwei Autobahn-Tunnel
+  kreuzen sich kurz hinter einem Stützpunkt mit zu wenig Abstand) behoben.
+- Prüfhilfe: `world_check.gd -- --size=4 --seed=N --center=X,Z --crossing=X,Z` zeigt alle Abschnitte bis
+  40 m um die Stelle mit Höhe, Gelände, Tunnel und Höhengrenzen.
+
