@@ -3,6 +3,28 @@
 Alle wichtigen Änderungen an **Car Driving World** (Projekt „Endlose Welt“). Die Versionen vor 1.0 sind grob
 aus der Git-Geschichte zusammengefasst.
 
+## 1.2.0 – 01.12.2026
+
+### Neu
+- **Fünf neue Autos**: Porsche 911 GT3 (992), 911 Turbo S (992) und 718 Boxster GTS unter der neuen Marke Porsche,
+  dazu BMW M2 G87 mit ADRO-Carbon-Bodykit und BMW M3 E46. Mit echten Fahrwerten, eigenem Motorklang (Boxer bei den
+  Porsche, Heck- und Mittelmotor klingen im Cockpit näher), Cockpit, Lenkrad, Kombiinstrument im Stil des Autos.
+- **Boxster offen fahren**: Taste C klappt das Stoffverdeck weg (bis 50 km/h). Offen hört man mehr Motor und Wind,
+  und Regen fällt ins Auto.
+- **Heißluftballone** an klaren Morgen über den Tälern, der Brenner leuchtet und faucht. **Segelflieger** kreisen an
+  sonnigen Nachmittagen über den Bergkämmen, manchmal schleppt ein Motorflugzeug einen hoch.
+- **Routenvorschläge** in der Karte (M): Panoramarunde, Seenrunde, Dörfertour, Tunneltour, Autobahn-Etappe und abends
+  zum Sonnenuntergang, mit Länge, Dauer und was unterwegs kommt. Das Navi führt über alle Stationen und zeigt am Ende
+  eine Zusammenfassung.
+- **Neue Welt**: Im Pausemenü eine andere Welt würfeln oder ihre Zahl eingeben. Jede Welt hat ihren eigenen
+  Fortschritt, die Standard-Welt 1337 bleibt, wie sie ist.
+
+### Verbessert
+- Das HUD zeigt wieder den Glas-Tacho; das Kombiinstrument im Cockpit bleibt im Stil des Autos.
+- Eigene Autos, die es schon in der Garage gibt (gleiches Sketchfab-Modell), stehen nicht mehr doppelt da.
+- Straßen: Kreuzungen über Tunneln und direkt an Tunnelportalen haben genug Abstand, und eine 3 m hohe Stufe in
+  einer Autobahn ist weg (die Nord-Süd-Autobahn führt dort jetzt über die Brücke).
+
 ## 1.1.0 – 26.11.2026
 
 ### Neu
