@@ -3,7 +3,7 @@
 #   Vollversion (Vorlage „macOS“) → build/Car Driving World.app, mit allen Autos (teils NC/ND-Lizenz:
 #     nur für diesen Mac, nie hochladen). Mit --install danach nach /Applications kopieren.
 #   Download-Version (--download, Vorlage „macOS Download“) → build/download/Car Driving World.app, nur Modelle
-#     mit CC-BY-Lizenz (E30, E92, M5 F90, M4 CSL, Audi S3, Tankstelle), dazu CREDITS.txt, LICENSE.txt und
+#     mit CC-BY-Lizenz (E30, E92, M5 F90, M4 CSL, M2 G87, Audi S3, Tankstelle), dazu CREDITS.txt, LICENSE.txt und
 #     Inter-LICENSE.txt im App-Paket und ein ZIP für GitHub: build/Car-Driving-World-VERSION-macOS.zip
 # Schritte: Export (Godot liefert nur eine Universal-App), nur Apple Silicon behalten (lipo -thin arm64),
 # App-Name in der Info.plist setzen (Godot nimmt den Projektnamen „Endlose Welt“; der bleibt, weil danach der
