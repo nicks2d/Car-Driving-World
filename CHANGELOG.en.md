@@ -10,7 +10,7 @@ All notable changes to **Car Driving World** (project "Endlose Welt"). The Germa
   the BMW M2 G87 with the ADRO carbon body kit and the BMW M3 E46. With real specs, their own engine sound (flat-six and
   flat-four boxers for the Porsche, rear and mid engines sound closer in the cockpit), cockpit, steering wheel and an
   instrument cluster in the style of the car.
-- **Drive the Boxster open**: C folds the soft top away (up to 50 km/h). With the top open you hear more engine and
+- **Drive the Boxster open**: I folds the soft top away (up to 50 km/h). With the top open you hear more engine and
   wind, and rain falls into the car.
 - **Hot-air balloons** over the valleys on clear mornings, their burners glow and roar. **Gliders** circle over the
   ridges on sunny afternoons, sometimes a tow plane pulls one up.

@@ -124,6 +124,9 @@
   (einziges neues Modell, CC-BY), M4 CSL, M5 F90, E30, Raststätte, Verkehr (Audi S3); keine Porsche, kein E46.
   Testlauf `tools/test.sh --app` und `--app="build/download/Car Driving World.app"` beide OK; Start danach 1,7–4,0 s,
   Median 3,3 s, 0 Hänger (`tools/start_check.sh 3 --app`).
+- Neu gebaut 03.12. (Verdeck von C auf I, weil C schon Lackfarbe war): volle App 392 MB, Download-App 259 MB, ZIP
+  140,7 MB, Download-Paket wie oben. `tools/test.sh --app` OK; Download-App im ersten Lauf einmal „Jolt Physics job
+  system exceeded the maximum number of jobs“ ganz am Anfang des Logs (vor der Godot-Zeile), zweiter Lauf OK.
 
 ## Release auf GitHub (Teil 4, 17.11.)
 

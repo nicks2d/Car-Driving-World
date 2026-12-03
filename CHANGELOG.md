@@ -9,7 +9,7 @@ aus der Git-Geschichte zusammengefasst.
 - **Fünf neue Autos**: Porsche 911 GT3 (992), 911 Turbo S (992) und 718 Boxster GTS unter der neuen Marke Porsche,
   dazu BMW M2 G87 mit ADRO-Carbon-Bodykit und BMW M3 E46. Mit echten Fahrwerten, eigenem Motorklang (Boxer bei den
   Porsche, Heck- und Mittelmotor klingen im Cockpit näher), Cockpit, Lenkrad, Kombiinstrument im Stil des Autos.
-- **Boxster offen fahren**: Taste C klappt das Stoffverdeck weg (bis 50 km/h). Offen hört man mehr Motor und Wind,
+- **Boxster offen fahren**: Taste I klappt das Stoffverdeck weg (bis 50 km/h). Offen hört man mehr Motor und Wind,
   und Regen fällt ins Auto.
 - **Heißluftballone** an klaren Morgen über den Tälern, der Brenner leuchtet und faucht. **Segelflieger** kreisen an
   sonnigen Nachmittagen über den Bergkämmen, manchmal schleppt ein Motorflugzeug einen hoch.

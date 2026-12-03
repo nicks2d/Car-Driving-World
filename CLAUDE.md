@@ -91,7 +91,7 @@ bis dahin Platzhalter. Automodelle liegen wegen ihrer Lizenzen nie im Repo
 
 WASD fahren, Leertaste Handbremse, R Reset, Esc Pausemenü (Einstellungen), G Garage, M Karte,
 P Fotomodus, L Licht, F Lichthupe, Q/E Blinker, X Warnblinker, H Hupe, N Tempomat (+/−, B Abstand),
-V Fenster, C Verdeck (Boxster), Tab Kamera (Verfolger/Cockpit/Ego), U 2WD (M5), Rücktaste halten = zurückspulen,
+V Fenster, I Verdeck (Boxster), Tab Kamera (Verfolger/Cockpit/Ego), U 2WD (M5), Rücktaste halten = zurückspulen,
 F5 Wetter, J Jahreszeit, T Zeitraffer, F3 FPS. Controller (Xbox/PS/Switch): siehe `docs/hud-menues.md`.
 Alle Tasten: `docs/hud-menues.md`.
 
@@ -153,7 +153,7 @@ Alle Argumente im Kopf von `scripts/debug_tools.gd`, mehr in `docs/testen.md`.
   mit Dunst · Gras bis 110 m, Wiesenblumen, Laub/Blüten aus den Bäumen, Kaminrauch, Steinschlagnetze, Fels an
   Einschnitten · Changelog 1.1.0, beide Apps gebaut (noch ohne Push und Release)
 - [x] HUD wieder mit Glas-Tacho (Kombiinstrument im Stil des Autos) · fünf neue Autos (911 GT3, 911 Turbo S, 718 Boxster
-  GTS mit Verdeck auf C, M2 G87 ADRO, M3 E46), Werkzeug `tools/new_car.gd` · Heißluftballone und Segelflieger ·
+  GTS mit Verdeck auf I, M2 G87 ADRO, M3 E46), Werkzeug `tools/new_car.gd` · Heißluftballone und Segelflieger ·
   Routenvorschläge in der Karte · Neue Welt (Würfel oder Zahl, Fortschritt je Welt, `--seed=N`), Welt-Prüfer mit
   Seeds 0, 1, 4242, 2147483647 ohne Fehler (Kreuzungen an Tunneln, Portalen, Stützpunkten) · Changelog 1.2.0, beide
   Apps gebaut (noch ohne Push und Release)

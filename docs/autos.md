@@ -443,7 +443,7 @@ Auftrag „Neues Auto in Dokumente: name.glb“ heißt:
 - E46: Reifen, Felgen und Scheiben stecken je in einem Teil für alle vier Räder, CarModel teilt sie nach Ecken. Eigenes
   Kennzeichen „LEXYC3D“ ist `Material.029` (in `plate_hide`). Der Innenraum ist sehr einfach (ein Teil), deshalb dreht
   sich das Lenkrad nicht (das Herausschneiden nahm Armaturenbrett mit).
-- Boxster: Stoffverdeck `SM_SoftTop*` (`soft_top_parts`), Taste C (`toggle_roof`, Einstellungen > Steuerung, ohne
+- Boxster: Stoffverdeck `SM_SoftTop*` (`soft_top_parts`), Taste I (`toggle_roof`, Einstellungen > Steuerung, ohne
   Controller-Standard), `soft_top.gd`: bis 50 km/h, 2,5 s, klappt um die hintere Unterkante nach hinten, wird flacher
   und kürzer und verschwindet (`CarModel.set_roof`). Offen: Innenklang nur noch 20 % (Fenster 45 %), Wind +4 dB,
   Regen/Schnee bis 12–35 cm an die Kamera (`precipitation.gdshader` `near_start/near_end`). Test `--roof`.
