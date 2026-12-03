@@ -107,13 +107,13 @@
 
 - Versionsnummer an zwei Stellen gleich halten: `project.godot` → `application/config/version` (Pausemenü,
   „Was ist neu“, `WhatsNew.version()`) und `export_presets.cfg` → `application/short_version` und
-  `application/version` (Finder > Informationen, „Über Car Driving World“). Stand: 1.2.0 (01.12.2026, noch ohne Tag und Release;
-  1.1.0 ebenfalls ohne).
+  `application/version` (Finder > Informationen, „Über Car Driving World“). Stand: 1.2.0 (01.12.2026, Tag und Release
+  03.12.; 1.1.0 hat keinen eigenen Tag und kein eigenes Release).
 - `CHANGELOG.md` im Projektordner: neueste Version oben, Abschnitte `## 1.0.0 – Datum` mit `### Neu` /
   `### Verbessert` und Punkten (`- **Fett** Text`, Fortsetzung eingerückt). Kommt per `include_filter` mit in
   die App (ist keine Godot-Ressource). Neue Version: Nummer an beiden Stellen erhöhen, Abschnitt oben
   anlegen, Git-Tag `vX.Y.Z`.
-- Git-Tag `v1.0.0` (17.11.2026, Release siehe unten).
+- Git-Tags `v1.0.0` (17.11.2026) und `v1.2.0` (03.12.2026), Releases siehe unten.
 - Changelog-Stolperfalle: Jede Version braucht ihre `## X.Y.Z – Datum`-Zeile; fehlt sie (wie bis 26.11. bei 1.0.0),
   zeigt „Was ist neu“ die Punkte der älteren Version mit an. Prüfen: `--whatsnew --shot=NAME`.
 - Build 1.1.0 (26.11.): volle App 345 MB, Download-App 245 MB, ZIP `build/Car-Driving-World-1.1.0-macOS.zip`
@@ -138,6 +138,13 @@
   keine privaten Daten in den Diffs (E-Mail, Pfade), alle Commits mit `Nick Aldinger
   <279333490+nicks2d@users.noreply.github.com>` (wie `git config` im Spielordner). Der Tag `v1.0.0` zeigt auf
   den README-Commit (nach Teil 2 gesetzt, vor dem Push auf den Stand der gebauten App umgesetzt).
+- Release v1.2.0 (03.12.2026): https://github.com/nicks2d/Car-Driving-World/releases/tag/v1.2.0 mit
+  `Car-Driving-World-1.2.0-macOS.zip` (Download-Version, 140,7 MB, SHA-256 nach dem Hochladen gleich wie lokal).
+  Beschreibung: Abschnitte 1.2.0 und 1.1.0 aus CHANGELOG.md (1.1.0 war nie einzeln veröffentlicht), Link auf
+  CHANGELOG.en.md, Download-Hinweise. Tag `v1.2.0` (annotiert) zeigt auf den README-Commit 62d5eba; die ZIP ist vom
+  selben Stand gebaut (Verdeck auf I). Vorher dieselben Prüfungen wie bei 1.0.0 (28 Commits, alle mit der
+  noreply-Adresse, keine Modelle, keine privaten Daten). README auf 1.2: dreizehn Autos (fünf im Download),
+  Porsche in Credits und Markenhinweis, neue Funktionen aus 1.1 und 1.2, Taste I für das Verdeck.
 - README: Download-Abschnitt (nicht notarisiert: Rechtsklick > Öffnen bzw. Datenschutz & Sicherheit >
   „Trotzdem öffnen“), neue Funktionen, Foto `docs/screenshots/cockpit.jpg` (M4 CSL, `--traffic=0`).
 
